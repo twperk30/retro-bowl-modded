@@ -155,11 +155,11 @@
   var smartRoll = {key: null, ok: false};
   function callKey(c) {
     var sc = c.gmlteam_score || [];
-    return [c.gmlquarter, c.gmlpossession, c.gmldown, c.gmlyards, c.gmlscrimmage, sc[0], sc[1]].join('|');
+    return [c.rbDefensePlanSerial,c.gmlquarter,c.gmlminutes,c.gmlseconds,c.gmlpossession,c.gmldown,c.gmlyards,c.gmlscrimmage,sc[0],sc[1]].join('|');
   }
   function smartCall(c) {
     var key = callKey(c);
-    if (smartRoll.key !== key) smartRoll = {key: key, ok: Math.random() < smarts(c)};
+    if (smartRoll.cont !== c || smartRoll.key !== key) smartRoll = {cont:c,key:key,ok:Math.random() < smarts(c)};
     return smartRoll.ok;
   }
   function list(id) {
@@ -238,7 +238,7 @@
     try { return root.RBDefenseRework.classifySituation(cont); } catch (_) { return 'any'; }
   }
   function snapKey(cont) {
-    return [cont.gmlquarter, cont.gmlminutes, cont.gmlseconds, cont.gmldown, cont.gmlscrimmage].join('|');
+    return [cont.rbDefensePlanSerial,cont.gmlplay_start,cont.gmlquarter,cont.gmlpossession,cont.gmldown,cont.gmlscrimmage].join('|');
   }
   function count(cont, kind) {
     var key = snapKey(cont);
@@ -246,7 +246,8 @@
     counted.key = key;
     [situation(cont), 'all'].forEach(function (s) {
       var h = habits[s] || (habits[s] = {run: 0, pass: 0});
-      h[kind]++;
+      // Recency matters: older calls fade instead of dominating an entire game.
+      h.run*=.94;h.pass*=.94;h[kind]++;
     });
   }
   // Smoothed run share for this situation, falling back to the whole game.
@@ -277,7 +278,9 @@
     var cont = ctx && ctx.cont;
     if (!cont || !humanHasBall(cont) || !on('cpuLearnsYou', cont)) return delay;
     freshMatch(cont);
-    var s = runShare(cont), k = scale(cont);
+    var key=snapKey(cont),k=scale(cont);
+    if(counted.readKey!==key){counted.readKey=key;counted.readShare=runShare(cont);}
+    var s=counted.readShare;
     count(cont, 'run');
     // Expecting the run: read it up to 50% sooner. Expecting the pass: up
     // to 30% later, so a well-timed run catches them sitting back.
@@ -293,13 +296,17 @@
   // it up (40-60%) and the native calls stand. Nobody reads faster or runs
   // faster for it: the right call just puts bodies where you have been going.
   var RUN_ROW = [30, 50, 15, 5, 0], PASS_ROW = [0, 15, 40, 45, 0];
+  function tendencyPull(s,level,weight){
+    return Math.abs(s-.5)>=.1?Math.max(-1,Math.min(1,(s-.5)*2))*Math.min(1,level)*weight:0;
+  }
   function habitPull(cont) {
     if (!cont || !humanHasBall(cont) || !managesGame(cont) || !on('cpuLearnsYou', cont)) return 0;
     freshMatch(cont);
-    var h = habits[situation(cont)];
-    if (!h || h.run + h.pass < 4 || !smartCall(cont)) return 0;
-    var s = (h.run + 1) / (h.run + h.pass + 2);
-    return s >= .6 ? Math.min(1, (s - .5) * 2) : s <= .4 ? -Math.min(1, (.5 - s) * 2) : 0;
+    var h=habits[situation(cont)],weight=1;
+    if(!h||h.run+h.pass<4){h=habits.all;weight=.65;}
+    if(!h||h.run+h.pass<4||!smartCall(cont))return 0;
+    var s=(h.run+1)/(h.run+h.pass+2);
+    return tendencyPull(s,scale(cont),weight);
   }
   RBC27.modifiers('defense.coverageWeights').add('cpuBrainHabits', function (row, ctx) {
     var pull = habitPull(ctx && ctx.cont);
@@ -610,22 +617,24 @@
   var runResults = [], lastRunBall = null, changeupSnaps = 0, ownSnaps = [], ownSnap = null;
   function openSnap(D, c) {
     freshMatch(c);
-    ownSnap = {type: D.playType === 'pass' ? 'pass' : 'run', yards: 0};
+    ownSnap = {key:snapKey(c),type: D.playType === 'pass' ? 'pass' : 'run', yards: 0, resolved:false};
     ownSnaps.push(ownSnap);
     if (ownSnaps.length > 24) ownSnaps.shift();
   }
   RBC27.modifiers('play.resolved').add('cpuBrainOffenseReview', function (result, ctx) {
     var c = ctx && ctx.cont, ball = ctx && ctx.ball, carrier = ctx && ctx.holder;
-    if (!c || !ball || !cpuSide(c) || !managesGame(c) || !carrier || Number(c.gmlkicking) !== 0) return;
+    if (!c || !ball || !cpuSide(c) || !managesGame(c) || Number(c.gmlkicking) !== 0) return;
     freshMatch(c);
     var dir = Number(c.gmldrivedir), yards = (Number(ball.gmlxdead) - Number(c.gmlx_scrim)) * dir / 20;
     if (Math.abs(dir) !== 1 || !Number.isFinite(yards)) return;
-    if (ownSnap) ownSnap.yards = carrier.gmloffense ? RBC27.clamp(yards, -15, 25) : -10;
+    if(ownSnap&&!ownSnap.resolved){ownSnap.resolved=true;ownSnap.yards=carrier?(carrier.gmloffense?RBC27.clamp(yards,-15,25):-10):0;}
+    if(!carrier)return;
     // Stuffed handoffs: a back's carry on a called run.
     if (!carrier.gmloffense || !c.gmlrunning_play || Number(carrier.gmlanim) === 19 ||
         Number(carrier.gmlposition) !== 2 || root.RBDefense.playType !== 'run') return;
-    if (lastRunBall === ball) return;
-    lastRunBall = ball;
+    var key=ownSnap?.key||snapKey(c);
+    if(lastRunBall===key)return;
+    lastRunBall=key;
     runResults.push(yards < Math.min(3, Math.max(1, Number(c.gmlyards) || 10)) ? 1 : 0);
     if (runResults.length > 4) runResults.shift();
     if (runResults.reduce(function (total, stopped) { return total + stopped; }, 0) >= 3) {
@@ -641,8 +650,8 @@
   // cpuIdentity's lean in RBDefense.passChance; this only adds results.)
   function scoutTilt() {
     var run = [], pass = [];
-    ownSnaps.forEach(function (s) { (s.type === 'pass' ? pass : run).push(s.yards); });
-    if (run.length < 4 || pass.length < 4) return 0;
+    ownSnaps.forEach(function(s){if(s.resolved)(s.type==='pass'?pass:run).push(s.yards);});
+    if (run.length < 3 || pass.length < 3) return 0;
     var w = RBC27.value('cpuGameManagement', 'cpuScoutWeight');
     return RBC27.clamp((avg(pass) - avg(run)) * w, -.12, .12);
   }
@@ -658,7 +667,7 @@
     freshMatch(c);
     if (changeupSnaps) return Math.max(base, .75);
     var tilt = scoutTilt() + scriptTilt(c) + (aggression(c) - .5) * .08;
-    return RBC27.clamp(base + RBC27.clamp(tilt, -.17, .17), .10, .92);
+    return RBC27.clamp(base + RBC27.clamp(tilt, -.20, .20)*Math.min(1,scale(c)), .10, .92);
   }
 
   // ---- cpuClock ----------------------------------------------------------
