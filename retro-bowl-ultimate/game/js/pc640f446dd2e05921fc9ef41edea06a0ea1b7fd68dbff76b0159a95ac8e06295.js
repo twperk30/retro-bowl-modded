@@ -468,8 +468,17 @@
     var sections=[['TALENTS',(gem?.trait.label||'Gem path')+'  /  '+count+' signatures','talents'],
       ['LOCKER','Appearance, gear and the field store','equipment'],
       ['CAREER RECORD','Stats, awards, headlines and photos','legacy']];
+    if(x.pro)sections=[
+      ['ABILITIES','Select and upgrade your signature','signature'],
+      ['CONTRACT','Salary, trade and retirement','contractInfo'],
+      ['STAT LINE','NFL production and development','proGame'],
+      ['CAREER RECORD','Awards, records and legacy','legacy'],
+      ['LOCKER','Gear and appearance','equipment'],
+      ['TALENTS','Other player traits','traits']
+    ];
     sections.forEach(function(section,i){
-      out+=H.rowLink(section[0],section[1],go(section[2]),184,119+i*37,286,36);
+      if(x.pro)out+=H.button(section[0],184+(i%2)*145,119+Math.floor(i/2)*37,141,35,go(section[2]),'j-tab');
+      else out+=H.rowLink(section[0],section[1],go(section[2]),184,119+i*37,286,36);
     });
     return {title:'MY PLAYER',extra:out,destinations:!x.setup};
   });
