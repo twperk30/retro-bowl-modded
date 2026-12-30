@@ -179,7 +179,7 @@
       const [rbSkill,rbStrength,rbSpeed,rbStamina,rbMaxSkill,rbMaxStrength,rbMaxSpeed,rbMaxStamina]=C.abilities(p,value);
       const {skin,face_x,face_y}=C.portrait(p);
       return {name:p.name,pos:p.pos,rb_community_first:first,rb_community_last:last,
-        rb_franchise_id:p.id,rbEliteAbility:root.RBC27Elite?.ability(p.pos,p.ovr)||'',rbFranchiseMorale:p.rbMorale,face_x,face_y,
+        rb_franchise_id:p.id,rbEliteAbility:root.RBC27Elite?.ability(p.pos,p.ovr,p)||'',rbFranchiseMorale:p.rbMorale,face_x,face_y,
         age:p.age,skin,stars:value/2,rbSkill,rbStrength,rbSpeed,rbStamina,
         rbMaxSkill,rbMaxStrength,rbMaxSpeed,rbMaxStamina};
     });
@@ -339,7 +339,9 @@
           for(const [key,value] of Object.entries(options.career.fields))root.ds_map_set(player,key,value);
         }
         if(Number.isFinite(morale))root.ds_map_set(player,'attitude',morale);
-        root.ds_map_set(player,'rbEliteAbility',eliteById.get(root.ds_map_find_value(player,'rb_franchise_id'))||'');
+        const controlled=options.career&&i===run.side&&root.ds_map_find_value(player,'rb_franchise_id')===options.career.id;
+        root.ds_map_set(player,'rbEliteAbility',(controlled&&options.career.fields.rbEliteAbility)||eliteById.get(root.ds_map_find_value(player,'rb_franchise_id'))||'');
+        root.ds_map_set(player,'rbEliteTier',controlled?Number(options.career.fields.rbEliteTier)||1:1);
         // Native star assignment and the defensive HUD use this marker
         // to recognize the opponent's ball carrier on a scheduled drive.
         if(i!==run.side)root.ds_map_set(player,'rb_dynasty_cpu_match',1);
