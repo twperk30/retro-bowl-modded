@@ -17,7 +17,7 @@
 <style>
 @font-face{font-family:RBUPixel;src:url(game/beta/PixelOperator8-Bold.woff2) format("woff2");font-display:swap}
 html,body{margin:0;height:100%;overflow:hidden;background:#392751}
-#stage{position:fixed;top:env(safe-area-inset-top,0px);left:env(safe-area-inset-left,0px);width:calc(var(--app-w,100vw) - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));height:calc(var(--app-h,100vh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:hidden}
+#stage{position:fixed;top:0;left:0;width:var(--app-w,100vw);height:var(--app-h,100vh);overflow:hidden}
 #game{position:absolute;inset:0;display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;border:0;transform:none}
 #rotate-hint{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;box-sizing:border-box;background:#392751;color:white;font:14px/1.7 RBUPixel,monospace}
 #rotate-hint[hidden]{display:none}
@@ -36,7 +36,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#392751}
 (function () {
   var frame = document.getElementById("game"), stage = document.getElementById("stage");
   var gameUrl = new URL("game/" + location.search + location.hash, location.href);
-  gameUrl.searchParams.set("displayBuild", "safe-fit-4");
+  gameUrl.searchParams.set("displayBuild", "edge-fit-5");
   frame.src = gameUrl.href;
   // Let iOS rotate the actual app. Rotating the iframe with a CSS transform
   // can leave its child viewport in the previous orientation on WebKit.
