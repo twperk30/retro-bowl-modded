@@ -11,7 +11,7 @@
       const w=history[year];
       function add(title,a){
         if(a&&String(a.n).trim().toLowerCase()===String(name).trim().toLowerCase()&&(x.pro||Number(year)!==Number(x.m.gmlyear)||Number(a.uid)===Number(x.m.gmlmyteam_id)))
-          earned.push({...a,title:'Y'+year+'   '+title});
+          earned.push({...a,title:String((Number(x.s?.calendarStartYear)||2026)+year-1)+'   '+title});
       }
       add('HEISMAN',w.heisman);
       for(const k in w.best)add('BEST '+k,w.best[k]);
@@ -34,7 +34,7 @@
     const s=x.s.season||{};
     const winner=board?.winner;
     const summary=winner?winner.n===name&&Number(winner.uid)===Number(m.gmlmyteam_id)?'HEISMAN WINNER':'VOTING CLOSED':
-      race?'HEISMAN   #'+race.place:'YEAR '+m.gmlyear;
+      race?'HEISMAN   #'+race.place:String((Number(x.s?.calendarStartYear)||2026)+Number(m.gmlyear||1)-1);
     let out=box(10,70,147,159)+portrait(x,47,76,73)+
       t(name.toUpperCase(),16,151,135,17,9,gold,'center')+
       t(x.pos+'    '+(s.g||0)+' GP    '+(s.w||0)+' W',16,168,135,16,8,muted,'center')+
