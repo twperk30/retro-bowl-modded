@@ -188,10 +188,11 @@
     // shadows what you can press).
     ".rbc-ui-panel{box-shadow:none;clip-path:" + FACE + ";background:" + face("var(--rbc-ui-fill,var(--rbu-fill,#05326e))", false) + "}",
     // ---- Native screen grammar (see the comment at the top) ----
-    ".rbc-ui-screen{position:fixed;left:0;top:0;right:auto;bottom:auto;width:var(--rbc-view-w,100vw);height:var(--rbc-view-h,100vh);display:none;align-items:center;justify-content:center;overflow:hidden;" +
+    ".rbc-ui-screen{position:fixed;left:0;top:0;right:auto;bottom:auto;width:var(--rbc-view-w,100vw);height:var(--rbc-view-h,100vh);box-sizing:border-box;display:none;align-items:center;justify-content:center;overflow:hidden;" +
       "background:var(--rbc-ui-fill,var(--rbu-fill,#0b3069));color:#fff;font-family:RBCOperator8,monospace;font-size:calc(var(--rbc-gp)*8);line-height:1;" +
       "-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}",
     ".rbc-ui-screen *{box-sizing:border-box}",
+    "html[data-rbu-safe-frame] #rbc-journey{padding:0}",
     ".rbc-ui-stage{position:relative;flex:none;width:calc(var(--rbc-gp)*480);height:calc(var(--rbc-gp)*270)}",
     ".rbc-ui-stage>*{position:absolute}",
     ".rbc-ui-stage .rbc-ui-btn{display:flex;align-items:center;justify-content:center;text-align:center;padding:0;font-size:calc(var(--rbc-gp)*8);line-height:calc(var(--rbc-gp)*10);letter-spacing:calc(var(--rbc-gp)*.5)}",
@@ -445,6 +446,7 @@
     // are authoritative, not iOS's sometimes stale visual viewport.
     var frame = null;
     try { frame = window.frameElement; } catch (_) {}
+    document.documentElement.toggleAttribute("data-rbu-safe-frame",!!(frame && frame.id === "game" && frame.parentElement?.id === "stage"));
     if (frame && frame.clientWidth > 0 && frame.clientHeight > 0) {
       w = frame.clientWidth; h = frame.clientHeight;
     } else if (window.visualViewport) {
