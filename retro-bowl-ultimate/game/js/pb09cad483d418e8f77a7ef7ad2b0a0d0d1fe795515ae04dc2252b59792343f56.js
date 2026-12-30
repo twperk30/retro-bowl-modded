@@ -1171,6 +1171,9 @@
     var spot = Number(c.gmlscrimmage), yards = Number(c.gmlyards), q = Number(c.gmlquarter);
     if (!Number.isFinite(spot) || !(yards > 0) || yards > 5 || q > 4) return false;
     var deficit = cpuDeficit(c), sec = secondsLeft(c);
+    if(q===4&&deficit===0&&sec>0&&sec<=20&&inKickRange(c)){
+      c.gmlcomm_stage=6;evStats.kick++;return true;
+    }
     if (q === 4 && deficit > 0) return false;          // cpuSmartFourth / native comeback rules
     if (q === 4 && clockPlan(c)) return false;          // late lead: the clock rules decide
     if (q === 2 && sec <= 30) return false;             // end of the half: native kick or punt
@@ -1237,6 +1240,10 @@
     return true;
   }
   // Price a shot and a kick together on live drives with spare downs.
+  function lateShotAllowed(seconds,down,hasStop,running,spot){
+    if(down<1||down>=4)return false;
+    return hasStop?seconds>=15:!running&&seconds>=(spot>=20?16:20);
+  }
   function closingDrive(c) {
     var q = Number(c.gmlquarter), sec = secondsLeft(c), deficit = cpuDeficit(c);
     if ((q !== 2 && q !== 4) || !(sec > 0 && sec <= 24) ||
@@ -1244,8 +1251,7 @@
     var down = Number(c.gmldown), running = c.rbCpuKickRunningQuarter === q && !c.gmltimeout_called;
     var inRange = inKickRange(c);
     var hasStop = Number(c.gmltimeouts_p2) > 0;
-    var shot = down >= 1 && down < 4 && inRange &&
-      (hasStop ? sec >= 15 : !running && sec >= (Number(c.gmlscrimmage) >= 20 ? 16 : 20));
+    var shot=inRange&&lateShotAllowed(sec,down,hasStop,running,Number(c.gmlscrimmage));
     return {seconds: sec, deficit: deficit, running: running,
       play: !inRange ? 'continue' : shot ? 'take-shot' : 'kick'};
   }
