@@ -1413,7 +1413,7 @@
       p.rbDBUnderConfirmed=false;
     } else if (backward) {
       if (!p.rbDBUnderSince) p.rbDBUnderSince=now;
-      if (now-p.rbDBUnderSince>=coverageReaction(iq,skill)) p.rbDBUnderConfirmed=true;
+      if (now-p.rbDBUnderSince>=Math.max(45,coverageReaction(iq,skill)-(root.RBC27Elite?.live(p)==='Lockdown'?15:0))) p.rbDBUnderConfirmed=true;
     }
     var underneath=backward && !!p.rbDBUnderConfirmed;
     var vertical=!underneath && (forward > 0.14 || backward);
