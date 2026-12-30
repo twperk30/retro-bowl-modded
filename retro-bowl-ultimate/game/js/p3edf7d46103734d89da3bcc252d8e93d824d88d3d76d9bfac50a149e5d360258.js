@@ -357,7 +357,7 @@
         // elusiveness until dedicated move ratings are available.
         var elusive=speed*.85+power*.15;
         var tracking=attr(threat,'speed')*.85+attr(threat,'strength')*.15;
-        var chance=Math.max(.30,Math.min(.97,.82+(elusive-tracking)*.07+(root.RBC27Elite?.live(p)==='Ankle Breaker' ? .04 : 0)));
+        var chance=Math.max(.30,Math.min(.97,.82+(elusive-tracking)*.07+(root.RBC27Elite?.live(p)==='Ankle Breaker' ? .025*(root.RBC27Elite.tier(p)||1) : 0)));
         p.rbJukeNext=t+620;
         if(Math.random()<chance){
           var cross=Math.abs(vy)>0.7&&Math.sign(vy)===sign;
