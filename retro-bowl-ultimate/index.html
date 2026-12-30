@@ -36,30 +36,25 @@ html,body{margin:0;height:100%;overflow:hidden;background:#392751}
 (function () {
   var frame = document.getElementById("game"), stage = document.getElementById("stage");
   var gameUrl = new URL("game/" + location.search + location.hash, location.href);
-  gameUrl.searchParams.set("displayBuild", "2026.12.30.19");
+  gameUrl.searchParams.set("displayBuild", "2026.12.30.20");
   var recovery = document.createElement("button");
-  recovery.textContent = "SAVE RECOVERY";
+  recovery.textContent = "RETRY LOADING";
   recovery.style.cssText = "position:fixed;z-index:100;top:max(12px,env(safe-area-inset-top));right:max(20px,env(safe-area-inset-right));background:#392751;color:white;border:2px solid white;padding:8px;font:12px monospace";
   recovery.hidden = true;
   document.body.appendChild(recovery);
-  setTimeout(function(){try{if(!frame.contentWindow.RBC27Home?.state?.ready) recovery.hidden=false;}catch(e){recovery.hidden=false;}},35000);
-  recovery.onclick = function(){
-    if(!confirm("Remove ALL local career and dynasty save slots on this device? Only continue if Alabama and Brevard are your only saves and you have backups.")) return;
-    frame.src="about:blank";
-    recovery.disabled=true;
-    setTimeout(function(){
-      var req=indexedDB.open("RBC27_DynastySaves");
-      req.onerror=function(){alert("Could not open save storage.");recovery.disabled=false;};
-      req.onsuccess=function(){
-        var db=req.result;
-        if(!db.objectStoreNames.contains("game_files")){db.close();alert("Save store not found.");recovery.disabled=false;return;}
-        var tx=db.transaction("game_files","readwrite"), store=tx.objectStore("game_files");
-        var cursor=store.openCursor(), count=0;
-        cursor.onsuccess=function(){var item=cursor.result;if(!item)return;var key=String(item.primaryKey);if(/^(backup_)?savedata(?:[2-9]|10)?\.ini$/i.test(key)){item.delete();count++;}item.continue();};
-        tx.oncomplete=function(){db.close();try{sessionStorage.removeItem("rbc27-open-dynasty");sessionStorage.removeItem("rbc27-loading-career");}catch(e){}alert("Removed "+count+" save records. Restarting.");location.reload();};
-        tx.onerror=tx.onabort=function(){db.close();alert("Save removal failed.");recovery.disabled=false;};
-      };
-    },500);
+  var bootStarted=Date.now(),bootReady=false;
+  function checkBoot(){
+    try{if(frame.contentWindow.RBC27Home?.state?.ready===true)bootReady=true;}catch(e){}
+    recovery.hidden=bootReady||Date.now()-bootStarted<60000;
+  }
+  setInterval(checkBoot,1000);
+  frame.addEventListener("load",function(){checkBoot();});
+  recovery.onclick=function(){
+    if(bootReady)return;
+    if(!confirm("Retry loading? No saved careers will be deleted. Unsaved progress may be lost."))return;
+    bootStarted=Date.now();recovery.hidden=true;
+    var retry=new URL(gameUrl.href);retry.searchParams.set("retry",Date.now().toString(36));
+    frame.src=retry.href;
   };
   frame.src = gameUrl.href;
   // Let iOS rotate the actual app. Rotating the iframe with a CSS transform
@@ -150,7 +145,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#392751}
 /* Independent updater: never participates in game boot or storage. */
 (function(){
   "use strict";
-  var running="2026.12.30.19", latest=null, busy=false, checked=0;
+  var running="2026.12.30.20", latest=null, busy=false, checked=0;
   var frame=document.getElementById("game");
   var button=document.createElement("button"), panel=document.createElement("div");
   var status=document.createElement("div"), apply=document.createElement("button"), checkButton=document.createElement("button"), close=document.createElement("button");
