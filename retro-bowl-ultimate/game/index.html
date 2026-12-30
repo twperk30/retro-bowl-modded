@@ -31,7 +31,6 @@
 
 <head>
     <!-- Splash art and font are fetched first, so the splash appears whole. -->
-    <link rel="preload" href="taz-network.png" as="image">
     <link rel="preload" href="icons/menu-logo.png" as="image">
     <script>
     // Phones and browsers drop a background tab's graphics context, and the
@@ -235,14 +234,9 @@
 
 
 <body>
-    <div id="rbu-boot" role="img" aria-label="Taz Network presents Retro Bowl Ultimate by Jaxson Bunch. Original mod by TFM">
+    <div id="rbu-boot" aria-label="Retro Bowl Ultimate loading">
         <div class="rbu-card">
-            <img src="taz-network.png" alt="" width="132" height="132">
-            <h2>TAZ NETWORK</h2>
-            <p class="rbu-sub">PRESENTS</p>
             <h1>RETRO BOWL ULTIMATE</h1>
-            <p class="rbu-by">BY JAXSON BUNCH</p>
-            <p class="rbu-by">ORIGINAL MOD BY TFM</p>
         </div>
         <div class="rbu-bar"><i></i></div>
         <p class="rbu-msg" id="rbu-msg">LOADING</p>
@@ -272,10 +266,9 @@
         var boot = document.getElementById("rbu-boot"), t0 = Date.now(), seen = false, done = false;
         try { seen = sessionStorage.getItem("rbu-boot-seen") === "1"; sessionStorage.setItem("rbu-boot-seen", "1"); } catch (e) {}
         if (seen) {
-            boot.querySelector(".rbu-card").style.display = "none";
-            boot.querySelector(".rbu-msg").textContent = "LOADING SAVE";
+            boot.querySelector(".rbu-msg").textContent = "LOADING";
         }
-        var min = seen ? 300 : 2200;
+        var min = 300;
         // Reveal the card only once its logo and font are in, then time it from there.
         var shown = false;
         function reveal() {
@@ -283,8 +276,7 @@
             t0 = Date.now();
             boot.classList.add("rbu-ready");
         }
-        var logo = boot.querySelector("img");
-        var waits = [logo.decode ? logo.decode() : Promise.resolve()];
+        var waits = [];
         if (document.fonts && document.fonts.load) waits.push(document.fonts.load("16px RBUBoot"));
         // The main menu logo is decoded behind the splash, so it never pops in late.
         var menuLogo = new Image(); menuLogo.src = "icons/menu-logo.png";
