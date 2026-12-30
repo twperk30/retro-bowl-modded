@@ -27,16 +27,99 @@ html,body{margin:0;height:100%;overflow:hidden;background:#392751}
   color:#fff;background:#3b2850;border:3px solid #fff;box-shadow:-3px 3px #5c5c5c;font:11px/1.6 RBUPixel,monospace;text-transform:uppercase}
 #tip[hidden]{display:none}
 #tip button{flex:none;width:32px;height:32px;color:#fff;background:#3b2850;border:3px solid #fff;font:inherit}
+
+#updates{position:fixed;z-index:90;top:max(5px,env(safe-area-inset-top));left:max(5px,env(safe-area-inset-left));font:10px/1.4 system-ui,sans-serif;color:#fff}
+#updates button{background:#392751;color:#fff;border:1px solid #b59b5f;border-radius:4px;padding:5px 8px;font:inherit;cursor:pointer}
+#update-panel{margin-top:4px;padding:10px;background:#392751;border:2px solid #b59b5f;max-width:260px;box-shadow:0 4px 16px #0008}
+#update-panel p{margin:0 0 8px}#updates [hidden]{display:none}
 </style>
 </head>
 <body>
 <div id="stage"><iframe id="game" title="Retro Bowl Ultimate" allow="fullscreen; autoplay; gamepad"></iframe><div id="rotate-hint" hidden>Turn your phone sideways to play.<br>Turn off Rotation Lock if needed.</div></div>
+<div id="updates"><button id="build-label" type="button" aria-expanded="false">BUILD ...</button><div id="update-panel" hidden><p id="update-status">Checking for updates...</p><button id="update-check" type="button">CHECK</button> <button id="update-now" type="button" hidden>UPDATE NOW</button> <button id="update-close" type="button">CLOSE</button></div></div>
 <div id="tip" hidden><span></span><button type="button" aria-label="Close">X</button></div>
 <script>
 (function () {
   var frame = document.getElementById("game"), stage = document.getElementById("stage");
   var gameUrl = new URL("game/" + location.search + location.hash, location.href);
-  gameUrl.searchParams.set("displayBuild", "edge-fit-9-fourth-trust");
+  // Detect the build actually served by this host, not an unpublished GitHub commit.
+  var buildLabel=document.getElementById("build-label"), updatePanel=document.getElementById("update-panel");
+  var status=document.getElementById("update-status"), updateNow=document.getElementById("update-now");
+  var current=null, latest=null, checking=false, booted=false, lastCheck=0;
+  var fallback="legacy-9";
+  var shellUrl=new URL(location.pathname,location.origin);
+  var gameEntry=new URL("game/index.html",shellUrl);
+  function fresh(url){var u=new URL(url.href);u.searchParams.set("_rbu_check",Date.now().toString(36));return u.href;}
+  async function getText(url){
+    var ctl=new AbortController(), timer=setTimeout(function(){ctl.abort();},8000);
+    try{
+      var response=await fetch(fresh(url),{cache:"no-store",signal:ctl.signal,credentials:"same-origin"});
+      if(!response.ok)throw Error("HTTP "+response.status);
+      return await response.text();
+    }finally{clearTimeout(timer);}
+  }
+  async function fingerprint(text){
+    if(window.crypto&&crypto.subtle){
+      var bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(bytes)).map(function(v){return v.toString(16).padStart(2,"0");}).join("").slice(0,16);
+    }
+    var h=2166136261;for(var i=0;i<text.length;i++){h=Math.imul(h^text.charCodeAt(i),16777619);}
+    return (h>>>0).toString(16);
+  }
+  async function deployed(){
+    // Optional deploy-generated manifest is preferred. Static hosts without
+    // a build step still detect changes to the two entry documents.
+    try{
+      var raw=await getText(new URL("build-version.json",shellUrl)), info=JSON.parse(raw);
+      if(typeof info.version==="string"&&/^[a-zA-Z0-9._-]{6,100}$/.test(info.version))return info.version;
+    }catch(e){}
+    var docs=await Promise.all([getText(shellUrl),getText(gameEntry)]);
+    if(!docs[0].includes('id="game"')||!docs[1].includes("GameMaker_Init"))throw Error("Deployment not ready");
+    return fingerprint(docs.join("\\n"));
+  }
+  function boot(version){
+    if(booted)return;booted=true;current=version;
+    buildLabel.textContent="BUILD "+version.slice(0,8);
+    gameUrl.searchParams.set("displayBuild",version);
+    frame.src=gameUrl.href;
+  }
+  function openPanel(){updatePanel.hidden=false;buildLabel.setAttribute("aria-expanded","true");}
+  function closePanel(){updatePanel.hidden=true;buildLabel.setAttribute("aria-expanded","false");}
+  async function check(initial){
+    if(checking)return;
+    checking=true;lastCheck=Date.now();
+    status.textContent="Checking for updates...";
+    try{
+      var version=await deployed();
+      if(!booted){boot(version);status.textContent="Up to date.";return;}
+      latest=version;
+      var available=latest!==current;
+      updateNow.hidden=!available;
+      buildLabel.textContent=available?"UPDATE AVAILABLE":"BUILD "+current.slice(0,8);
+      status.textContent=available?"New build "+latest.slice(0,8)+". Finish your game before updating.":"Up to date. Build "+current.slice(0,8)+".";
+    }catch(e){
+      if(!booted)boot(fallback);
+      status.textContent="Update check unavailable. Your current game is unchanged.";
+    }finally{checking=false;}
+  }
+  buildLabel.onclick=function(){if(updatePanel.hidden){openPanel();check(false);}else closePanel();};
+  document.getElementById("update-close").onclick=closePanel;
+  document.getElementById("update-check").onclick=function(){check(false);};
+  updateNow.onclick=function(){
+    // Never interrupt a match or an online session, even after a tap.
+    try{
+      var w=frame.contentWindow;
+      if(w.RBC27?.controller?.()||w.RBC27?.online?.()||w.RBC27Journey?.proMatch?.()){
+        status.textContent="Finish the current match first.";return;
+      }
+    }catch(e){status.textContent="Return to the main menu before updating.";return;}
+    if(!confirm("Update Retro Bowl Ultimate? Return to the main menu and save first. Your saved careers will not be deleted."))return;
+    var u=new URL(location.href);u.searchParams.set("_rbu_reload",latest||Date.now().toString(36));location.replace(u.href);
+  };
+  addEventListener("pageshow",function(){if(Date.now()-lastCheck>30000)check(false);});
+  document.addEventListener("visibilitychange",function(){if(!document.hidden&&Date.now()-lastCheck>30000)check(false);});
+  setInterval(function(){if(!document.hidden)check(false);},120000);
+  check(true);
   var recovery = document.createElement("button");
   recovery.textContent = "SAVE RECOVERY";
   recovery.style.cssText = "position:fixed;z-index:100;top:max(12px,env(safe-area-inset-top));right:max(20px,env(safe-area-inset-right));background:#392751;color:white;border:2px solid white;padding:8px;font:12px monospace";
@@ -61,7 +144,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#392751}
       };
     },500);
   };
-  frame.src = gameUrl.href;
+  // Initial navigation is owned by boot() after the version check.
   // Let iOS rotate the actual app. Rotating the iframe with a CSS transform
   // can leave its child viewport in the previous orientation on WebKit.
   var coarse = matchMedia("(pointer: coarse)");
