@@ -327,7 +327,12 @@
       slot: slot, year: info.year, week: info.week, teamId: info.teamId, team: teamName || null,
       ini: text, hs: highSchool(slot)
     });
-    return download(envelope, fileName({slot: label(slot), year: info.year, week: info.week, teamName: teamName}));
+    // The college INI stays intact; only the visible export filename follows the pro career.
+    var pro = info.proCareer;
+    var proClub = pro && pro.club >= 0 ? root.RBC27Franchise?.club(pro.club) : null;
+    var exportTeam = pro ? (proClub?.name || (pro.club < 0 ? 'NFL-Free-Agent' : 'NFL-Club-' + pro.club)) : teamName;
+    return download(envelope, fileName({slot: label(slot), year: pro ? pro.year : info.year,
+      week: pro ? pro.week : info.week, teamName: exportTeam}));
   }
   // A high-school career lives in localStorage beside its save file.
   function highSchool(slot) { return root.RBC27Career?.hsSaved?.(fileFor(slot)) || null; }
