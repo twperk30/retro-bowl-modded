@@ -388,7 +388,7 @@
     const rooms=[['STANDINGS','trophy',x.preview?null:()=>leagueTable(x)],['MEDIA','info',()=>H.open('media')],
       ['NFL','helmet',x.preview?(x.pro?()=>H.open('pros'):null):()=>{H.close();root.RBC27ProLeague.open('afc');}]];
     rooms.forEach(([label,icon,go],i)=>{out+=H.ui.tile(label,icon,240+i*78,112,74,56,go);});
-    if(x.pro)out+=btn('NFL AWARDS','nflLeagueAwards',240,177,110,35,'j-tab')+btn('NFL RECORDS','nflRecords',356,177,110,35,'j-tab');
+    if(x.pro)out+=btn('NFL AWARDS','nflLeagueAwards',240,177,110,24,'j-tab')+btn('NFL RECORDS','nflRecords',356,177,110,24,'j-tab')+btn('LEAGUE ROSTERS','nflRosterTeams',240,204,226,25,'j-primary');
     return {title:'LEAGUE',extra:out,footer:x.preview?t('Sign in a test slot for league standings',151,237,318,26,8,muted,'right'):''};
   });
   // SCHEDULE: the next game on top, the season in two columns of logos and
@@ -595,6 +595,33 @@
   // Sources: NFL.com player stats, Pro Football Hall of Fame, PFR leaders,
   // Opta Analyst all-time records and StatMuse tackle game data (since 2001).
   const realNFLRecords={"game":{"pass_yards":["Norm Van Brocklin",554],"rush_yards":["Adrian Peterson",296],"rush_touchdowns":["Kamara / Nevers",6],"rec_yards":["Flipper Anderson",336],"rec_touchdowns":["Jerry Rice (tied)",5],"receptions":["Brandon Marshall",21],"pass_touchdowns":["Multiple players",7],"completions":["Jacoby Brissett",47],"sacks":["Derrick Thomas",7],"int":["Multiple players",4]},"season":{"pass_yards":["Peyton Manning",5477],"pass_touchdowns":["Peyton Manning",55],"completions":["Tom Brady",490],"rush_yards":["Eric Dickerson",2105],"rec_yards":["Calvin Johnson",1964],"receptions":["Michael Thomas",149],"sacks":["Myles Garrett",23],"rush_touchdowns":["LaDainian Tomlinson",28],"rec_touchdowns":["Randy Moss",23],"int":["Night Train Lane",14]},"career":{"pass_yards":["Tom Brady",89214],"pass_touchdowns":["Tom Brady",649],"completions":["Tom Brady",7753],"rush_yards":["Emmitt Smith",18355],"rush_touchdowns":["Emmitt Smith",164],"rec_yards":["Jerry Rice",22895],"rec_touchdowns":["Jerry Rice",197],"receptions":["Jerry Rice",1549],"sacks":["Bruce Smith",200],"int":["Paul Krause",81]}};
+  const nflClubName=id=>String(root.RBC27ProLeague?.team?.(id)||'TEAM '+(id+1));
+  H.page('nflRosterTeams',x=>{
+    const f=H.frame(),league=x.preview?null:root.RBC27ProLeague?.state?.(),teams=league?.teams||[];
+    const page=Math.max(0,Math.min(3,Number(f.teamPage)||0));
+    let out=t('SELECT A TEAM TO VIEW ITS PLAYERS',10,35,460,21,9,gold,'center');
+    teams.slice(page*8,page*8+8).forEach((roster,i)=>{
+      const id=page*8+i,l=10+(i%2)*232,y=62+Math.floor(i/2)*42;
+      const count=(roster||[]).filter(p=>!p.retired&&Number(p.ovr)>=95).length;
+      out+=box(l,y,228,39)+logo(id,l+4,y+5,29,true)+btn(nflClubName(id).toUpperCase(),()=>{H.open('nflRoster');const g=H.frame();g.club=id;g.playerPage=0;H.refresh();},l+38,y+2,186,23,'j-tab')+
+        t(count+' ELITE  /  '+(roster||[]).filter(p=>!p.retired).length+' PLAYERS',l+40,y+25,184,12,7,muted);
+    });
+    if(!teams.length)out+=t('No NFL roster data available.',10,100,460,30,9,muted,'center');
+    return {title:'NFL LEAGUE ROSTERS',extra:out,footer:btn('PREV',()=>{f.teamPage=(page+3)%4;H.refresh();},153,237,95,28,'j-tab')+t((page+1)+'/4',250,237,90,28,8,gold,'center')+btn('NEXT',()=>{f.teamPage=(page+1)%4;H.refresh();},350,237,120,28,'j-tab')};
+  });
+  H.page('nflRoster',x=>{
+    const f=H.frame(),league=x.preview?null:root.RBC27ProLeague?.state?.(),id=Number(f.club??x.pro?.club??0);
+    const all=(league?.teams?.[id]||[]).filter(p=>p&&!p.retired),rows=all.filter(p=>!f.eliteOnly||Number(p.ovr)>=95).slice().sort((a,b)=>Number(b.ovr)-Number(a.ovr));
+    const pages=Math.max(1,Math.ceil(rows.length/7)),page=Math.max(0,Math.min(pages-1,Number(f.playerPage)||0));
+    let out=logo(id,12,36,32,true)+t(nflClubName(id).toUpperCase(),50,36,246,25,11,gold)+btn(f.eliteOnly?'SHOW ALL':'95+ ONLY',()=>{f.eliteOnly=!f.eliteOnly;f.playerPage=0;H.refresh();},338,36,130,25,'j-tab');
+    out+=t('PLAYER',14,68,205,13,7,muted)+t('POS',217,68,44,13,7,muted)+t('OVR',262,68,38,13,7,muted)+t('SIGNATURE ABILITY',304,68,164,13,7,muted);
+    rows.slice(page*7,page*7+7).forEach((p,i)=>{
+      const y=82+i*21,ability=root.RBC27Elite?.ability?.(p.pos,p.ovr)||'';
+      out+=box(10,y,460,20,i%2?'var(--j-strip,#372a50)':'var(--j-pane,#281e3c)')+t(String(p.name||'UNKNOWN'),14,y,201,20,8)+t(p.pos,217,y,42,20,8)+t(String(p.ovr),262,y,38,20,9,ability?gold:'#fff')+t(ability.toUpperCase()||'--',304,y,164,20,7,ability?gold:muted);
+    });
+    if(!rows.length)out+=t('No eligible players.',10,120,460,30,9,muted,'center');
+    return {title:'TEAM ROSTER',extra:out,footer:btn('PREV',()=>{f.playerPage=(page+pages-1)%pages;H.refresh();},153,237,95,28,'j-tab')+t((page+1)+'/'+pages,250,237,90,28,8,gold,'center')+btn('NEXT',()=>{f.playerPage=(page+1)%pages;H.refresh();},350,237,120,28,'j-tab')};
+  });
   H.page('nflRecords',x=>{
     const f=H.frame(),s=!x.preview&&root.RBC27ProLeague.state(),scopes=['game','season','career'];
     const tab=Math.max(0,Math.min(2,f.recTab||0)),scope=scopes[tab],book={...(s?.rbRecordBook||{})};
