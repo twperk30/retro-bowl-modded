@@ -484,29 +484,47 @@
     if (hot && depth >= 1 && depth <= 9) score += down >= 3 && depth < yards ? 6 : 21;
     return score;
   }
+  // Only evaluate eligible targets and visible pressure. The QB's skill
+  // and difficulty govern how quickly and reliably he reaches the outlet.
+  function progressionTiming(level,skill){
+    var k=Math.max(0,Math.min(1,level)),q=Math.max(1,Math.min(10,skill));
+    return {hotMs:Math.round(1050-300*k-25*(q-5)),
+      calmMs:Math.round(1850-400*k-35*(q-5)),
+      margin:Math.round(12-5*k),separation:Math.round(40-9*k)};
+  }
   function tacticalRead(ai, qb, c, original, elapsed, pressure) {
     var down = Number(c.gmldown), yards = Math.max(1, Number(c.gmlyards) || 10);
     var goal = 50 - Number(c.gmlscrimmage);
     var close = closingDrive(c), shot = close && close.play === 'take-shot';
-    var hot = repeatedRush(c, elapsed, pressure) && pressure <= 50;
-    if (!original.target) {
-      if (!hot || elapsed < 520 || elapsed - hotScanAt < 100) return original;
-      hotScanAt = elapsed;
-    } else if (!hot && !shot && down < 3 && !(goal <= 20)) return original;
+    var timing=progressionTiming(scale(c),attr(qb,'skill'));
+    var immediate=Number.isFinite(Number(pressure))&&Number(pressure)<=48;
+    var hot=repeatedRush(c,elapsed,pressure)&&pressure<=50;
+    var outlet=immediate&&elapsed>=timing.hotMs;
+    var lateRead=elapsed>=timing.calmMs;
+    if(!original.target){
+      if(!(hot&&elapsed>=520||outlet||lateRead)||elapsed-hotScanAt<125)return original;
+      hotScanAt=elapsed;
+    }else if(!original.release&&!outlet&&!hot&&!lateRead)return original;
+    else if(!hot&&!outlet&&!lateRead&&!shot&&down<3&&!(goal<=20))return original;
     var defenders = list(DEFENSE), best = null, bestScore = -Infinity;
     var current = original.target && ai.receiverRead(original.target, defenders, qb, c);
-    if (current) bestScore = gameReadScore(current, yards, down, goal, hot, shot) + 5;
+    if(current&&current.open&&!current.dangerous&&!ai.cpuThrowLaneBlocked(qb,original.target,defenders))
+      bestScore=gameReadScore(current,yards,down,goal,hot||outlet,shot)+timing.margin;
     var distanceLimit = ai.qbMaxPassPixels(qb, c);
     list(OFFENSE).forEach(function (receiver) {
-      if (!receiver || receiver === original.target || receiver.gmldead ||
-          Math.hypot(receiver.x - qb.x, receiver.y - qb.y) > distanceLimit) return;
+      if(!receiver||receiver===original.target||receiver.gmldead||
+          ![2,3,4].includes(Number(receiver.gmlposition))||
+          Math.hypot(receiver.x-qb.x,receiver.y-qb.y)>distanceLimit)return;
       var read = ai.receiverRead(receiver, defenders, qb, c);
-      if (!read || !read.open || read.dangerous || Number(read.projectedSeparation) < 31 ||
-          ai.cpuThrowLaneBlocked(qb, receiver, defenders)) return;
-      var depth = readDepth(read);
-      if (hot && !original.target && !(depth >= 1 && depth <= 9)) return;
-      if (!hot && Number(receiver.gmlposition) === 2 && !ai.cpuCheckdownAllowed(c, elapsed, pressure)) return;
-      var score = gameReadScore(read, yards, down, goal, hot, shot);
+      if(!read||!read.open||read.dangerous||Number(read.projectedSeparation)<timing.separation||
+          ai.cpuThrowLaneBlocked(qb,receiver,defenders))return;
+      var depth=readDepth(read);
+      if(down===4&&depth<yards)return;
+      if((hot||outlet)&&!original.target&&!lateRead&&!(depth>=0&&depth<=10))return;
+      if(Number(receiver.gmlposition)===2&&!hot&&!outlet&&!ai.cpuCheckdownAllowed(c,elapsed,pressure))return;
+      var score=gameReadScore(read,yards,down,goal,hot||outlet,shot);
+      // Prefer actual route depth on money downs, not speculative YAC.
+      if(down>=3&&Number(read.depth)<yards)score-=Math.min(12,(yards-Number(read.depth))*2);
       if (score > bestScore) { bestScore = score; best = read; }
     });
     if (!best) return original;
@@ -593,7 +611,7 @@
     var bestScore = current ? sidelineScore(current, c, u) + RBC27.value('cpuSidelineReads', 'cpuSidelineSwitch') : -Infinity;
     var best = null;
     list(OFFENSE).forEach(function (receiver) {
-      if (receiver === plan.target) return;
+      if(receiver===plan.target||![2,3,4].includes(Number(receiver&&receiver.gmlposition)))return;
       if (Number(receiver && receiver.gmlposition) === 2 && !ai.cpuCheckdownAllowed(c, elapsed, 100)) return;
       var read = safeRead(ai, receiver, defenders, qb, c, limit);
       if (!read || (down === 4 && readDepth(read) < yards)) return;
