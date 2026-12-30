@@ -574,7 +574,28 @@
     });
     return {title:'COLLEGE STATS',extra:out,footer:x.pro?btn('NFL SEASONS','proHistory',166,237,147,28)+btn('NFL STATS','proStats',320,237,150,28):''};
   });
-  H.page('proHistory',x=>({title:'NFL SEASONS',body:(x.j.proLog||[]).map(a=>a.summary).join('\n\n')||'Finish an NFL season to see your year in review.'}));
+  H.page('proHistory',x=>{
+    const rows=(x.j.proLog||[]),f=H.frame(),format=H.displayProStat||((k,v)=>String(Math.round(Number(v)||0)));
+    const footer=btn('COLLEGE STATS','stats',153,237,155,28,'j-tab')+btn('NFL STATS','proStats',313,237,157,28,'j-tab');
+    if(!rows.length)return {title:'NFL SEASONS',extra:box(10,35,460,195)+t('Finish an NFL season to see your year in review.',18,107,444,32,9,muted,'center'),footer};
+    const selected=Math.max(0,Math.min(rows.length-1,f.nflSeason??rows.length-1)),r=rows[selected],stats=r.stats||{};
+    const club=root.RBC27ProLeague?.team(r.club)||'UNSIGNED';
+    const entries=Object.entries(stats).filter(([k,v])=>Number.isFinite(v));
+    const pages=Math.max(1,Math.ceil(entries.length/12)),page=Math.max(0,Math.min(pages-1,f.nflStatPage||0));
+    let out=box(10,35,460,44)+logo(r.club,16,39,36,true)+t('NFL YEAR '+(r.year||selected+1),58,39,195,16,10,gold)+t(club,58,56,195,16,8)+
+      btn('PREV',()=>{f.nflSeason=Math.max(0,selected-1);f.nflStatPage=0;H.refresh();},263,43,59,27,'j-tab')+
+      t((selected+1)+'/'+rows.length,323,43,58,27,8,muted,'center')+
+      btn('NEXT',()=>{f.nflSeason=Math.min(rows.length-1,selected+1);f.nflStatPage=0;H.refresh();},384,43,76,27,'j-tab');
+    out+=box(10,83,227,121)+box(243,83,227,121);
+    entries.slice(page*12,page*12+12).forEach(([key,value],i)=>{
+      const l=i<6?10:243,y=87+(i%6)*19;
+      if(i%2===0)out+=box(l+3,y,221,18,'var(--j-strip,#372a50)');
+      out+=t(key.replace(/_/g,' ').toUpperCase(),l+7,y,148,18,7,muted)+t(format(key,value),l+154,y,66,18,9,green,'right');
+    });
+    if(!entries.length)out+=t('No recorded statistics.',18,120,444,24,9,muted,'center');
+    if(pages>1)out+=btn('MORE STATS  '+(page+1)+'/'+pages,()=>{f.nflStatPage=(page+1)%pages;H.refresh();},145,208,190,22,'j-tab');
+    return {title:'NFL SEASON HISTORY',extra:out,footer};
+  });
   // NEWSSTAND: the newest story as a front page with the player's photo,
   // the older ones as headlines down the side.
   function frontPage(x,story,others){
