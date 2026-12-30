@@ -651,6 +651,23 @@
       for(const [key,value] of Object.entries(stats))totals[key]=(totals[key]||0)+value;
     }
   }
+  // Record holders survive trades, retirement and offseason roster cleanup.
+  function archiveRecords(s,p,club){
+    const book=s.rbRecordBook||(s.rbRecordBook={});
+    const keys=['yards','touchdowns','completions','rush_yards','rush_touchdowns','rec_yards','rec_touchdowns','receptions','tackles','sacks','int'];
+    for(const [scope,stats] of [['game',p.lastGame],['season',p.seasonStats],['career',p.careerStats]]){
+      for(const key of keys){
+        // The shared box-score yards/TD fields depend on position.
+        if(['yards','touchdowns','int'].includes(key)&&
+          (key==='int'?!['DL','OLB','MLB','DB','S'].includes(p.pos):!['QB','RB','WR','TE'].includes(p.pos)))continue;
+        const label=key==='yards'||key==='touchdowns'?(p.pos==='QB'?'pass_':'rec_')+key:key;
+        const value=Number(stats?.[key]);
+        if(!Number.isFinite(value)||value<=0)continue;
+        const id=scope+':'+label,old=book[id];
+        if(!old||value>old.value)book[id]={value,id:p.id,name:p.name,pos:p.pos,club,year:s.year,week:s.week};
+      }
+    }
+  }
   function recordGame(s,g,played,lines){
     const box=root?.RBC27BoxScore;
     if(!box)return;
@@ -660,13 +677,13 @@
       const id=g[side],active=lineup(s,id);
       if(played){
         // Never substitute a simulated line for missing live data.
-        for(const p of active)if(lines?.has(p.id))record(p,lines.get(p.id),week);
+        for(const p of active)if(lines?.has(p.id)){record(p,lines.get(p.id),week);archiveRecords(s,p,id);}
         continue;
       }
       const depth=active.map(p=>({role:p.pos,stars:unitRating(s,id,p)/2,speed:abilities(p,unitRating(s,id,p))[2],status:'active'}));
       const split=box.split(depth,sim[side],sim[side==='away'?'home':'away'],box.sideRng(seed,side));
       if(split.punter!==undefined)split.lines[split.punter].attempts=split.punts;
-      active.forEach((p,i)=>record(p,split.lines[i],week));
+      active.forEach((p,i)=>{record(p,split.lines[i],week);archiveRecords(s,p,id);});
     }
   }
   // A league inside a dynasty asks for the shared sim (state.rbSim, set by
