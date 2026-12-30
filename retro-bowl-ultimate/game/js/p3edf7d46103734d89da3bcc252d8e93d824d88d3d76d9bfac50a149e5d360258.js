@@ -286,7 +286,7 @@
     var dir=Number(c.gmldrivedir)||Number(p.gmlfacing)||1;
     if(Math.abs(dir)!==1)return;
     var key=carryKey(p),t=now();
-    if(p.rbVisionKey!==key){p.rbVisionKey=key;p.rbVisionNext=0;p.rbVisionAngle=0;}
+    if(p.rbVisionKey!==key){p.rbVisionKey=key;p.rbVisionNext=0;p.rbVisionAngle=0;p.rbJukeNext=0;p.rbJukeUntil=0;p.rbJukeCount=0;}
     if(t>=p.rbVisionNext){
       function attr(q,k){try{var v=Number(root.gml_Script_s_get_attribute(q,c,q.gmlpmap,k));return Number.isFinite(v)?Math.max(1,Math.min(10,v)):5;}catch(_){return 5;}}
       var speed=attr(p,'speed'),power=attr(p,'strength');
@@ -307,9 +307,20 @@
         });
         if(score>best){best=score;angle=a;}
       });
+      // Short evasive burst when a free defender threatens the chosen lane.
+      var threat=ds.filter(function(d){var x=(d.x-p.x)*dir;return x>8&&x<36&&Math.abs(d.y-p.y)<19;})
+        .sort(function(a,b){return Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y);})[0];
+      if(threat&&t>=p.rbJukeNext&&p.rbJukeCount<3&&Math.abs(angle)>=22){
+        p.rbJukeNext=t+850;
+        var chance=Math.max(.15,Math.min(.75,.42+(speed-attr(threat,'speed'))*.055));
+        if(Math.random()<chance){
+          p.rbJukeCount++;p.rbJukeUntil=t+145;
+          p.rbJukeAngle=(angle<0?-1:1)*78;
+        }
+      }
       p.rbVisionAngle=angle;p.rbVisionNext=t+Math.max(100,250-speed*12);
     }
-    var a=p.rbVisionAngle*Math.PI/180;
+    var a=(t<p.rbJukeUntil?p.rbJukeAngle:p.rbVisionAngle)*Math.PI/180;
     p.gmljdir=root.point_direction(0,0,dir*Math.cos(a),Math.sin(a));
     p.gmljforce=1;
   }
