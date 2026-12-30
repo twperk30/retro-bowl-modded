@@ -323,14 +323,14 @@
       var threat=ds.filter(function(d){
         if(d.gmltackling&&d.gmltackling!==-4)return false;
         var x=d.x-p.x,y=d.y-p.y,dist=Math.hypot(x,y);
-        if(x*dir< -5||dist>30)return false;
+        if(x*dir< -5||dist>36)return false;
         var vx=(Number(d.hspeed)||0)-(Number(p.hspeed)||0);
         var vy=(Number(d.vspeed)||0)-(Number(p.vspeed)||0);
         var v2=vx*vx+vy*vy,closing=x*vx+y*vy;
         if(dist<=15)return true;
         if(closing>=0||v2<.01)return false;
-        var eta=Math.min(6,-closing/v2);
-        return Math.hypot(x+vx*eta,y+vy*eta)<=16;
+        var eta=Math.min(8,-closing/v2);
+        return Math.hypot(x+vx*eta,y+vy*eta)<=19;
       })
         .sort(function(a,b){return Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y);})[0];
       if(threat&&t>=p.rbJukeNext&&p.rbJukeCount<4){
@@ -350,7 +350,13 @@
           if(cross)sign=-sign;
           p.rbJukeCount++;p.rbJukeUntil=t+(move==='STEPBACK!'?110:190);
           p.rbJukeAngle=move==='STEPBACK!'?sign*115:sign*(move==='JIVE!'?58:76);
-          // Attempt text is not a guaranteed tackle escape; native pursuit stays live.
+          // A won move beats this defender only. Use the same native stagger
+          // as a broken tackle; other defenders remain fully able to tackle.
+          threat.gmltackling=-4;
+          try{root.gml_Script_s_set_anim(threat,p,4);}catch(_){}
+          threat.gmltackle_time=t;
+          threat.hspeed=(Number(threat.hspeed)||0)*0.35;
+          threat.vspeed=-sign*1.3;
           try{root.gml_Script_s_fieldtxt(p,p,move);}catch(_){}
         }
       }
