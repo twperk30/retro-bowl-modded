@@ -80,7 +80,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#392751}
   function boot(version){
     if(booted)return;booted=true;current=version;
     buildLabel.textContent="BUILD "+version.slice(0,8);
-    gameUrl.searchParams.set("displayBuild",version);
+    // Preserve the last known-good game navigation; the detected fingerprint is display-only.
+    gameUrl.searchParams.set("displayBuild","edge-fit-9-fourth-trust");
     frame.src=gameUrl.href;
   }
   function openPanel(){updatePanel.hidden=false;buildLabel.setAttribute("aria-expanded","true");}
@@ -91,7 +92,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#392751}
     status.textContent="Checking for updates...";
     try{
       var version=await deployed();
-      if(!booted){boot(version);status.textContent="Up to date.";return;}
+      if(initial&&current===fallback){current=version;buildLabel.textContent="BUILD "+version.slice(0,8);status.textContent="Up to date.";return;}
       latest=version;
       var available=latest!==current;
       updateNow.hidden=!available;
@@ -119,6 +120,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#392751}
   addEventListener("pageshow",function(){if(Date.now()-lastCheck>30000)check(false);});
   document.addEventListener("visibilitychange",function(){if(!document.hidden&&Date.now()-lastCheck>30000)check(false);});
   setInterval(function(){if(!document.hidden)check(false);},120000);
+  // Start the game immediately, as in the stable launcher. Network checks must never block boot.
+  boot(fallback);
   check(true);
   var recovery = document.createElement("button");
   recovery.textContent = "SAVE RECOVERY";
