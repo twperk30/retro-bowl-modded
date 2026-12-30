@@ -740,6 +740,14 @@
     var stage=c.gmlcomm_stage;
     root.gml_Script_s_go_for_it_or_not(c,other);
     var choice=Number(c.gmlcomm_stage);c.gmlcomm_stage=stage;
+    if(Number(c.gmldown)===4){
+      var recommendation=choice===5?'Punt':choice===6?'Field goal':'Go for it';
+      var answer=root.prompt('Fourth down | Coach recommends: '+recommendation+
+        '\n1 = Go for it   2 = Punt   3 = Field goal',choice===5?'2':choice===6?'3':'1');
+      if(answer==='1')return false;
+      if(answer==='2')choice=5;
+      else if(answer==='3')choice=6;
+    }
     if(choice===5)root.gml_Script_s_action_result(c,other,5);
     else if(choice===6){
       if(!playKick(c,other,1))root.gml_Script_s_action_result(c,other,10);
