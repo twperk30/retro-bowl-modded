@@ -528,6 +528,18 @@
     if (!p || !p.rbGameplaySpeed) return originalCap.apply(this, arguments);
     if (!p.gmloffense || !cont || Number(cont.gmlstate) !== 2) return;
     var scale = 1;
+    // Career teammate RB routes only: never alter roster ratings or live carries.
+    if (Number(p.gmlposition) === 2) {
+      var b=defense.ball&&defense.ball(),career=root.RBC27CareerMatchday;
+      var route=!!(b&&career&&career.careerMatch()&&!career.mine(p,cont)&&
+        !root.RBC27.online()&&Number(cont.gmlpossession)===Number(cont.gmlhuman_team)&&
+        !cont.gmlrunning_play&&b.gmlholder!=p.id&&Number(cont.gmlkicking)===0);
+      if(route||p.rbRouteSlowed){
+        if(Number.isFinite(p.rbRatedAcceleration))p.gmlmy_accel=p.rbRatedAcceleration*(route ? .85 : 1);
+        p.rbRouteSlowed=route;
+      }
+      if(route)scale=.85;
+    }
     if (Number(p.gmlposition) === 4 && releaseBurst) {
       scale = releaseBurst.apply(1, {player:p, cont:cont, ball:defense.ball ? defense.ball() : null});
       if (scale !== 1 || p.rbRatedBurst) p.gmlmy_accel = p.rbRatedAcceleration * scale;
