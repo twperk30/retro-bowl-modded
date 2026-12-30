@@ -36,7 +36,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#392751}
 (function () {
   var frame = document.getElementById("game"), stage = document.getElementById("stage");
   var gameUrl = new URL("game/" + location.search + location.hash, location.href);
-  gameUrl.searchParams.set("displayBuild", "2026.12.30.3");
+  gameUrl.searchParams.set("displayBuild", "2026.12.30.4");
   var recovery = document.createElement("button");
   recovery.textContent = "SAVE RECOVERY";
   recovery.style.cssText = "position:fixed;z-index:100;top:max(12px,env(safe-area-inset-top));right:max(20px,env(safe-area-inset-right));background:#392751;color:white;border:2px solid white;padding:8px;font:12px monospace";
@@ -150,7 +150,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#392751}
 /* Independent updater: never participates in game boot or storage. */
 (function(){
   "use strict";
-  var running="2026.12.30.3", latest=null, busy=false, checked=0;
+  var running="2026.12.30.4", latest=null, busy=false, checked=0;
   var frame=document.getElementById("game");
   var button=document.createElement("button"), panel=document.createElement("div");
   var status=document.createElement("div"), apply=document.createElement("button"), checkButton=document.createElement("button"), close=document.createElement("button");
