@@ -8,7 +8,16 @@
   const row=(label,detail,target)=>({label,detail,go:typeof target==='function'?target:()=>H.open(target)});
   const grade=x=>B()?.grade(x.s)||60;
   const name=x=>[x.s.fname||C.get(x.p,'fname'),x.s.lname||C.get(x.p,'lname')].filter(Boolean).join(' ')||'JORDAN HILL';
-  const when=x=>x.pro?'NFL '+(x.j.proYear||1)+'  WEEK '+x.pro.week:'YEAR '+x.m.gmlyear+'  WEEK '+x.m.gmlweek;
+  // Native season numbers remain unchanged; only display calendar labels.
+  H.calendarYear=(x,nflYear)=>{
+    const start=Number(x.s?.calendarStartYear)||2026;
+    if(!x.pro)return start+Math.max(0,Number(x.m.gmlyear||1)-1);
+    const q=x.pro,entry=q.entry||{};
+    const match=String(entry.ref||'').match(/^career-entry:(\d+)$/);
+    const rookie=Number(entry.rookieCalendarYear)||(match?start+Number(match[1]):start+Math.max(0,Number(x.m.gmlyear||1)-1));
+    return rookie+Number(nflYear??q.year)-Number(entry.rookieYear??(q.year-(Number(x.j.proYear||1)-1)));
+  };
+  const when=x=>x.pro?'NFL '+H.calendarYear(x)+'  WEEK '+x.pro.week:H.calendarYear(x)+'  WEEK '+x.m.gmlweek;
   const stageNames=['WINTER LIFTS','SPRING PRACTICE','SPRING GAME','SUMMER TRAINING','NIL WEEK','MEDIA DAYS','FALL CAMP'];
   const stages=['work','practice','spring','attributes','nil','media','camp'];
   const narr=['Regain strength after bowl season','Learn the new playbook','Earn reps with the ones','Choose a skill to sharpen','Meet sponsors before camp','Talk to the press','Set the opening depth chart'];
@@ -329,7 +338,7 @@
       ['PRACTICE','practice',d.used===x.key],['FILM ROOM','film',d.film===x.key]];
     const completed=sessions.filter(a=>a[2]).length;
     let out=box(10,36,221,144)+logo(club.uid,21,46,42)+
-      t(String(club.name).toUpperCase(),71,47,151,18,10)+t('YEAR '+x.m.gmlyear,71,67,151,16,8,gold)+
+      t(String(club.name).toUpperCase(),71,47,151,18,10)+t(String((Number(x.s?.calendarStartYear)||2026)+Number(x.m.gmlyear||1)-1),71,67,151,16,8,gold)+
       t(role(x,p),21,94,199,19,10,green)+t('COACH TRUST   '+H.trust(x).hc,21,116,199,17)+
       t('PLAYBOOK      '+(x.s.playbook||0),21,135,199,17)+
       t(completed+' OF 3 SESSIONS COMPLETE',21,154,200,19,8,muted)+
@@ -562,7 +571,7 @@
     if(!rows.length)out+=t('College stats appear after your first game.',18,92,444,24,9,muted,'center');
     rows.slice(0,5).forEach((r,i)=>{
       const y=54+i*24,me=i===top&&rows.length>1;
-      out+=t('YEAR '+(i+1),18,y,66,20,8,me?gold:'#fff')+box(90,y+6,200,8,'var(--j-well,#160e28)')+box(90,y+6,200*(r.yds||0)/best,8,me?gold:green)+
+      out+=t(String((Number(x.s?.calendarStartYear)||2026)+Number(x.s.enrollmentYear||1)+i-1),18,y,66,20,8,me?gold:'#fff')+box(90,y+6,200,8,'var(--j-well,#160e28)')+box(90,y+6,200*(r.yds||0)/best,8,me?gold:green)+
         t(back?(r.yds||0)+' = '+(r.rushYds||0)+' RUSH + '+(r.recYds||0)+' CATCH':r.yds||0,90,y+16,200,8,6,muted)+t(r.g||0,300,y,30,20,8,'#fff','right')+t(r.w||0,330,y,26,20,8,'#fff','right')+
         t(r.td||0,360,y,30,20,8,'#fff','right')+t(back?r.rec||0:r.int||0,392,y,30,20,8,'#fff','right')+
         t(((r.rating||0)/Math.max(1,r.g||0)).toFixed(1),426,y,38,20,8,me?gold:'#fff','right');
@@ -585,7 +594,7 @@
   // Historical regular-season benchmarks through 2025; separate from save data.
   // Sources: NFL.com player stats, Pro Football Hall of Fame, PFR leaders,
   // Opta Analyst all-time records and StatMuse tackle game data (since 2001).
-  const realNFLRecords={"game":{"pass_yards":["Norm Van Brocklin",554],"rush_yards":["Adrian Peterson",296],"rush_touchdowns":["Kamara / Nevers",6],"rec_yards":["Flipper Anderson",336],"rec_touchdowns":["Jerry Rice (tied)",5],"receptions":["Brandon Marshall",21],"tackles":["Kuechly / Harris",24]},"season":{"pass_yards":["Peyton Manning",5477],"pass_touchdowns":["Peyton Manning",55],"completions":["Tom Brady",490],"rush_yards":["Eric Dickerson",2105],"rec_yards":["Calvin Johnson",1964],"receptions":["Michael Thomas",149],"tackles":["Hardy Nickerson",214],"sacks":["Myles Garrett",23]},"career":{"pass_yards":["Tom Brady",89214],"pass_touchdowns":["Tom Brady",649],"completions":["Tom Brady",7753],"rush_yards":["Emmitt Smith",18355],"rush_touchdowns":["Emmitt Smith",164],"rec_yards":["Jerry Rice",22895],"rec_touchdowns":["Jerry Rice",197],"receptions":["Jerry Rice",1549],"tackles":["Ray Lewis",2059]}};
+  const realNFLRecords={"game":{"pass_yards":["Norm Van Brocklin",554],"rush_yards":["Adrian Peterson",296],"rush_touchdowns":["Kamara / Nevers",6],"rec_yards":["Flipper Anderson",336],"rec_touchdowns":["Jerry Rice (tied)",5],"receptions":["Brandon Marshall",21],"pass_touchdowns":["Multiple players",7],"completions":["Jacoby Brissett",47],"sacks":["Derrick Thomas",7],"int":["Multiple players",4]},"season":{"pass_yards":["Peyton Manning",5477],"pass_touchdowns":["Peyton Manning",55],"completions":["Tom Brady",490],"rush_yards":["Eric Dickerson",2105],"rec_yards":["Calvin Johnson",1964],"receptions":["Michael Thomas",149],"sacks":["Myles Garrett",23],"rush_touchdowns":["LaDainian Tomlinson",28],"rec_touchdowns":["Randy Moss",23],"int":["Night Train Lane",14]},"career":{"pass_yards":["Tom Brady",89214],"pass_touchdowns":["Tom Brady",649],"completions":["Tom Brady",7753],"rush_yards":["Emmitt Smith",18355],"rush_touchdowns":["Emmitt Smith",164],"rec_yards":["Jerry Rice",22895],"rec_touchdowns":["Jerry Rice",197],"receptions":["Jerry Rice",1549],"sacks":["Bruce Smith",200],"int":["Paul Krause",81]}};
   H.page('nflRecords',x=>{
     const f=H.frame(),s=!x.preview&&root.RBC27ProLeague.state(),scopes=['game','season','career'];
     const tab=Math.max(0,Math.min(2,f.recTab||0)),scope=scopes[tab],book={...(s?.rbRecordBook||{})};
@@ -624,7 +633,7 @@
     const club=root.RBC27ProLeague?.team(r.club)||'UNSIGNED';
     const entries=Object.entries(stats).filter(([k,v])=>Number.isFinite(v));
     const pages=Math.max(1,Math.ceil(entries.length/12)),page=Math.max(0,Math.min(pages-1,f.nflStatPage||0));
-    let out=box(10,35,460,44)+logo(r.club,16,39,36,true)+t('NFL YEAR '+(r.year||selected+1),58,39,195,16,10,gold)+t(club,58,56,195,16,8)+
+    let out=box(10,35,460,44)+logo(r.club,16,39,36,true)+t('NFL '+H.calendarYear(x,r.leagueYear??(x.pro.year-((x.j.proYear||1)-(r.year||selected+1)))),58,39,195,16,10,gold)+t(club,58,56,195,16,8)+
       btn('PREV',()=>{f.nflSeason=Math.max(0,selected-1);f.nflStatPage=0;H.refresh();},263,43,59,27,'j-tab')+
       t((selected+1)+'/'+rows.length,323,43,58,27,8,muted,'center')+
       btn('NEXT',()=>{f.nflSeason=Math.min(rows.length-1,selected+1);f.nflStatPage=0;H.refresh();},384,43,76,27,'j-tab');
