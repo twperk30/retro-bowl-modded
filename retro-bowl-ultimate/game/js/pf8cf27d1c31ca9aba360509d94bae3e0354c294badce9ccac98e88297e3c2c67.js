@@ -136,14 +136,14 @@
     if (s.phase !== 'season' || s.week - 1 < N.RULES.from) return null;
     try { return N.awards(s, ctx(s), null, false); } catch (e) { console.warn('[NFL news] Award race failed', e); return null; }
   }
-  function openAwards(s) {
+  function openAwards(s,playerClub,onClose) {
     var S = root.RBC27ProAwardsScreen;
     if (!S) return;
     var aw = s.rbAwards || {}, cur = current(s);
     var past = Object.keys(aw).map(Number).filter(function (y) { return !cur || y !== cur.year; })
       .sort(function (a, b) { return b - a; }).map(function (y) { return aw[y]; });
     var week = (s.rbNews?.weeks || []).find(function (d) { return d.year === s.year && d.week === s.week - 1; });
-    S.open({current: cur, past: past, move: cur && !cur.final ? week?.raceMove : null, you: ctx(s).you,
+    S.open({current: cur, past: past, move: cur && !cur.final ? week?.raceMove : null, you: playerClub??ctx(s).you,onClose:onClose,
       fill: fill(), chip: 'Y' + s.year + (s.phase === 'season' && s.week <= 18 ? ' WK ' + (week?.week || s.week) : '')});
   }
   function openNews(s) {
@@ -158,7 +158,7 @@
   // Its own id: a modifier list keeps one function per id, and pro-owner.js
   // listens to this list too.
   R.modifiers('proLeague.advanced').add('proNews', function (v, c) {
-    if (on() && c && c.state) {
+    if(c&&c.state&&(on()||c.source==='playerCareer')) {
       try { sync(c.state, true); } catch (e) { console.warn('[NFL news] Week failed', e); }
     }
     return v;
@@ -166,5 +166,5 @@
   R.modifiers('proLeague.news').add(ID, function (v) { return on() ? openNews : v; });
 
   root.RBC27ProNews = {open: function () { var s = L() && L().state(); if (s) openNews(s); },
-    awards: function () { var s = L() && L().state(); if (s) openAwards(s); }, sync: sync};
+    awards: function (club,onClose) { var s = L() && L().state(); if (s) openAwards(s,club,onClose); }, sync: sync};
 })(typeof window !== 'undefined' ? window : null);
