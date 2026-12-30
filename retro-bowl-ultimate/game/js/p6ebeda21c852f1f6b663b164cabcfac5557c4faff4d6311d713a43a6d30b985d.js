@@ -9,60 +9,6 @@
   const team=i=>i>=0?L().team(i):'FREE AGENT';
   let draft,match=false;
   H.proMatch=()=>match;
-  // NFL career fourth-down decisions: preserve native buttons and settle
-  // trust against the actual result, then save on successful fixture exit.
-  let fourthTrust=null;
-  const R=root.RBC27;
-  const human=c=>Number(c.gmlhuman_team);
-  const own=c=>Number(c.gmlpossession)===human(c);
-  const score=c=>Number(c.gmlteam_score?.[human(c)])||0;
-  function snapshot(c,against){
-    const sec=Number(c.gmlminutes)*60+Number(c.gmlseconds);
-    return {c,against,desperate:Number(c.gmlquarter)>=4&&sec<=120&&
-      (Number(c.gmlteam_score?.[1-human(c)])||0)>score(c),
-      score:score(c),spot:Number(c.gmlscrimmage),yards:Number(c.gmlyards)};
-  }
-  function settle(c,success){
-    const t=fourthTrust,p=t?.pending;
-    if(!p||p.c!==c)return;
-    t.pending=null;
-    t.delta+=success?(p.against?3:1):(p.against?(p.desperate?-2:-4):-1);
-  }
-  R.modifiers('message.choiceHandled').add('career/pro-fourth-trust',function(handled,ctx){
-    const c=R.controller(),t=fourthTrust;
-    if(!match||!t||handled||!c||!own(c)||Number(c.gmldown)!==4)return handled;
-    const no=typeof kgml_Script_btn_response_kick_no==='undefined'?100999:kgml_Script_btn_response_kick_no;
-    const punt=typeof kgml_Script_btn_response_punt_yes==='undefined'?101001:kgml_Script_btn_response_punt_yes;
-    const fg=typeof kgml_Script_btn_response_fg_yes==='undefined'?101003:kgml_Script_btn_response_fg_yes;
-    if(ctx.left===no&&[punt,fg].includes(ctx.right))t.offer=snapshot(c,true);
-    return handled;
-  });
-  R.modifiers('gameplay.beforeSnap').add('career/pro-fourth-trust',function(handled,ctx){
-    const c=ctx.cont,t=fourthTrust;
-    if(!match||!t||handled||!c||!own(c)||Number(c.gmldown)!==4||Number(c.gmlkicking)!==0||!ctx.force)return handled;
-    if(!t.pending){
-      const o=t.offer;
-      t.pending=o?.c===c&&o.spot===Number(c.gmlscrimmage)?o:snapshot(c,false);
-      t.offer=null;
-    }
-    return handled;
-  });
-  R.modifiers('play.resolved').add('career/pro-fourth-trust',function(_,ctx){
-    const c=ctx.cont,p=fourthTrust?.pending,b=ctx.ball;
-    if(!p||p.c!==c||!b)return;
-    const gain=(Number(b.gmlxdead)-Number(c.gmlx_scrim))*Number(c.gmldrivedir)/20;
-    if(Number(ctx.state)===6&&ctx.holder?.gmloffense)settle(c,true);
-    else if(Number(ctx.state)===4&&ctx.holder?.gmloffense&&Number.isFinite(gain))settle(c,Math.round(gain)>=p.yards);
-  });
-  function checkFourth(){
-    const p=fourthTrust?.pending,c=p?.c;
-    if(!match||!c)return;
-    if(score(c)>p.score)settle(c,true);
-    else if(!own(c))settle(c,false);
-    else if(Number(c.gmldown)===1&&Number(c.gmlscrimmage)>=p.spot+p.yards)settle(c,true);
-  }
-  setInterval(checkFourth,100);
-
   // NFL player career: score a real fourth-down attempt once, then apply
   // its trust consequences to the saved athlete only after a valid game.
   // Native callbacks remain in charge of every football result.
@@ -371,7 +317,7 @@
     for(const k of ['rb_career','skin','face_x','face_y','face_set','fname','lname','rb_depth_pos']){
       const v=C.get(x.p,k);if(v!=null)fields[k]=v;
     }
-    H.close();match=true;fourthTrust={delta:0,offer:null,pending:null};
+    H.close();match=true;
     fourthGame={pos:x.pos,pending:null,entries:[]};
     const done=(score,error,lines)=>{
       const fourthTrust=fourthGame?.entries||[];
