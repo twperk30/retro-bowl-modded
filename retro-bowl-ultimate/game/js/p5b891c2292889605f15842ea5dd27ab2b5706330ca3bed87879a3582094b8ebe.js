@@ -583,7 +583,7 @@
         if (game) { release(game); game = null; }
         return native.apply(this,arguments);
       }
-      if (!R.on(ID)) { if (game) { release(game); game = null; } return native.apply(this,arguments); }
+      if (!(root.RBC27FranchiseMatch?.crowd?.() ?? R.on(ID))) { if (game) { release(game); game = null; } return native.apply(this,arguments); }
       try {
         var m = R.master();
         if (!c || !m || m.gmlgamepractice || !c.gmlteam || !c.gmlteam[1] || !c.gmlteam[0])
