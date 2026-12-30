@@ -233,12 +233,41 @@
       stats.losses++;
     }
   }
+  // Career teammates can initiate the same native-compatible truck window.
+  function autoTruck(p, cont, b) {
+    var career = root.RBC27CareerMatchday;
+    if (!on() || online() || !career || !career.careerMatch() ||
+        !humanCarrier(p, cont, b) || career.mine(p, cont)) return;
+    var key = carryKey(p, cont), t = now();
+    if (p.rbTruckKey !== key) {
+      p.rbTruckKey = key; p.rbTrucksUsed = 0; p.rbTruckUntil = 0;
+      p.rbAutoTruckNext = 0;
+    }
+    if (p.rbTruckUntil > 0 || p.rbTrucksUsed >= trucksAllowed(p, cont) ||
+        t < (p.rbAutoTruckNext || 0) || p.gmlanim === 4 ||
+        (p.gmltackling && p.gmltackling !== -4)) return;
+    var dir = attackDir(p, cont), d = frontDefender(p, dir);
+    if (!d || (d.gmltackling && d.gmltackling !== -4)) return;
+    var ahead = (Number(d.x) - Number(p.x)) * dir;
+    if (ahead < 10 || ahead > 24 || Math.abs(Number(d.y)-Number(p.y)) > 8 ||
+        Number(p.hspeed)*dir <= 0) return;
+    p.rbAutoTruckNext = t + 450;
+    if (defenders().some(function(other) {
+      return other !== d && (!other.gmltackling || other.gmltackling === -4) &&
+        Math.hypot(Number(other.x)-Number(p.x),Number(other.y)-Number(p.y)) < CROWD_PX;
+    })) return;
+    if (Math.random() >= 0.25 + 0.055 * strength(p, cont)) return;
+    p.rbTrucksUsed++; p.rbTruckUntil = t + WINDOW_MS; p.rbTruckDir = dir;
+    stats.started++;
+  }
+
   function installStep() {
     var defense = root.RBDefense;
     if (!defense || typeof defense.applyCarrierCutBraking !== 'function' ||
         defense.applyCarrierCutBraking.rbTrucking) return false;
     var step = defense.applyCarrierCutBraking;
     var wrapped = function (p, cont, b) {
+      try { autoTruck(p, cont, b); } catch (_) {}
       if (p && p.rbTruckPadHold && !padDiveHeld()) p.rbTruckPadHold = false;
       if (p && p.rbTruckUntil > 0) {
         try { resolve(p, cont, b); } catch (_) { p.rbTruckUntil = 0; }
