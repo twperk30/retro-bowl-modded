@@ -247,10 +247,10 @@
       const H=root.RBC27Journey,actions=H.proWeekActions?.(x),league=root.RBC27ProLeague?.state?.();
       if(league&&actions){
         save();close();
-        try{root.RBC27Franchise.careerHub({...league,user:q.club},{name:q.player.name,pos:x.pos,ovr:q.rating,role:q.player.start?'STARTER':'BACKUP',trust:H.trust?.(x)?.hc??'-'},{
+        try{root.RBC27Franchise.careerHub({...league,user:q.club},{name:q.player.name,player:q.player,pos:x.pos,ovr:q.rating,role:q.player.start?'STARTER':'BACKUP',trust:H.trust?.(x)?.hc??'-'},{
           back:()=>{root.RBC27Home?.tab('home');root.RBC27Home?.open();},
           play:actions.play,sim:actions.sim,practice:()=>open('practice'),settings:()=>open('settings'),
-          page:key=>open(key==='roster'?'depth':key)
+          page:key=>{const aliases={roster:'depth',nflLeagueAwards:'proAwards',nflRecords:'legacy'};const target=pages.has(key)?key:aliases[key];if(target&&pages.has(target))open(target);else home('hub');}
         });return true;}catch(e){C.warn('native career hub',e);}
       }
     }
