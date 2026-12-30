@@ -1149,25 +1149,27 @@
   }
   function careerHub(state,info,actions){
     let leaving=false;
+    const club=clubs[state.user],tint='#'+club.primary;
     const exit=fn=>{if(leaving||!fn)return;leaving=true;UI.park(fn);};
     let tab='HOME';
-    const draw=()=>UI.open('hub',({btn,top,label,frame,matchline})=>{
+    const draw=()=>UI.open('hub',({btn,top,label,frame,matchline,card})=>{
       top('NFL CAREER / '+tab,()=>exit(actions.back));
       const nav=['HOME','TEAM','PLAYER','LEAGUE','PHONE'];
-      nav.forEach((name,i)=>btn(name,6+i*95,232,90,()=>{tab=name;draw();},32));
+      nav.forEach((name,i)=>btn(name,6+i*95,232,90,()=>{tab=name;draw();},32,tint));
       if(tab==='HOME'){
         matchline(state,clubs,stage);
-        label(info.name+'  /  '+info.pos+'  /  '+info.ovr+' OVR',12,112,456,10);
-        label(info.role+'  /  COACH TRUST '+info.trust,12,133,456,9);
-        btn('PRACTICE',12,160,110,()=>exit(actions.practice),30);
-        btn('PLAY GAME',128,160,170,()=>exit(actions.play),30);
-        btn('QUICK SIM',304,160,164,()=>exit(actions.sim),30);
-        btn('SETTINGS',12,195,110,()=>exit(actions.settings),28);
+        if(info.player)card(18,110,club,info.player,({QB:1,RB:2,TE:3,WR:4,OL:5,DL:6,OLB:7,MLB:7,DB:8,S:9,K:10,P:11})[info.pos]||1,Math.max(1,Math.min(10,Math.round(info.ovr/10))),info.trust||50,()=>exit(()=>actions.page('player')));
+        label(info.name+'  /  '+info.pos+'  /  '+info.ovr+' OVR',112,112,356,10);
+        label(info.role+'  /  COACH TRUST '+info.trust,112,133,356,9);
+        btn('PRACTICE',112,160,110,()=>exit(actions.practice),30);
+        btn('PLAY GAME',228,160,116,()=>exit(actions.play),30);
+        btn('QUICK SIM',350,160,118,()=>exit(actions.sim),30);
+        btn('SETTINGS',112,195,110,()=>exit(actions.settings),28);
       }else{
         const entries={TEAM:[['DEPTH CHART','depth'],['SCHEDULE','schedule'],['PRACTICE','practice'],['TEAM ROSTER','roster']],PLAYER:[['ATTRIBUTES','player'],['ABILITIES','signature'],['STATISTICS','proStats'],['CONTRACT','contractInfo'],['CAREER LEGACY','legacy']],LEAGUE:[['STANDINGS','nflStandings'],['LEAGUE ROSTERS','nflRosterTeams'],['AWARDS','nflLeagueAwards'],['RECORDS','nflRecords']],PHONE:[['MESSAGES','messages'],['NEWS','news'],['ENDORSEMENTS','nil'],['WEEK PLAN','calendar']]}[tab];
-        entries.forEach(([name,key],i)=>btn(name,12+(i%2)*232,48+Math.floor(i/2)*53,224,44,()=>exit(()=>actions.page(key)),32));
+        entries.forEach(([name,key],i)=>btn(name,12+(i%2)*232,48+Math.floor(i/2)*53,224,44,()=>exit(()=>actions.page(key)),32,tint));
       }
-    },()=>exit(actions.back),'',undefined,true);
+    },()=>exit(actions.back),'',undefined,true,true);
     draw();
   }
   root.RBC27Franchise={careerHub,careerPregame,open,openEmbedded,showDecision,showDraft,enabled,club:id=>clubs[id],menuClub,menuColors:()=>menuClub()?s.teamColors:undefined};
