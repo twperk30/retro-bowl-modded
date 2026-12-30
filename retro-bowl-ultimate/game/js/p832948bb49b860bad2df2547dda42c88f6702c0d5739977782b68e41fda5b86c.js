@@ -922,7 +922,7 @@
     var fixture = state.phase === 'season' && state.weeks[state.week - 1]?.find(function (g) { return g.away === club || g.home === club; });
     var order=club>=0&&state.phase==='season'&&entry.order?.year===state.year&&entry.order.club===club?entry.order:null;
     var lineup=club>=0&&state.phase==='season'?C.lineup(order?Object.assign({},state,{user:club,rbDepthChart:order}):state,club):[];
-    return {entry: Object.assign({}, entry), club: club, week: state.week, year:state.year, finished: state.phase !== 'season', order:order,
+    return {entry: Object.assign({}, entry), club: club, week: state.week, year:state.year, finished: state.phase !== 'season', order:order, job:entry.job?.year===state.year&&entry.job.club===club?Object.assign({},entry.job):null,
       age:p?.age, salary:p?.salary, years:p?.years, rating:p?.ovr, retired:!!p?.retired,
       player: p ? {id: p.id, name: p.name, pos: p.pos, stats: p.seasonStats, last: p.lastGame,
         start: lineup.some(function (q) { return q.id === p.id; })} : null,
@@ -1035,6 +1035,7 @@
       // A camp or battle decision holds for the season, not merely one fixture.
       // Trade and season changes invalidate it; native lineup still filters unavailable IDs.
       entry.order={year:state.year,week:state.week,club:club,ids:ids};
+      if(kind==='camp'||won)delete entry.job;
     }
     writeSoon();
   }
@@ -1081,6 +1082,34 @@
     var info = careerStatus(m);
     return !!info && info.rating < 99 && careerSpend(m, UPGRADE_COST, banked);
   }
+  // Evaluate only completed, recorded appearances. No penalty for bye weeks,
+  // missing live stat lines, or sitting on the bench. Keep the existing lineup owner.
+  function careerJobGrade(pos, line) {
+    var n=function(k){return Number(line[k])||0;};
+    if(pos==='QB')return 55+n('yards')/12+12*n('touchdowns')-18*n('int')+n('rush_yards')/10+10*n('rush_touchdowns');
+    if(pos==='RB'||pos==='WR'||pos==='TE')return 48+(n('yards')+n('rush_yards'))/3+15*(n('touchdowns')+n('rush_touchdowns'))-15*n('fumbles');
+    if(['DL','OLB','MLB','DB','S'].indexOf(pos)>=0)return 52+5*n('tackles')+16*n('sacks')+20*n('int');
+    return null; // No reliable comparable production measure for OL/K/P yet.
+  }
+  function careerReviewJob(info, week) {
+    if(!info.player?.start||info.club<0||info.opponent<0)return;
+    var entry=state.rbPlayerCareer, found=careerPlayer(entry.ref), p=found?.player;
+    if(!p||found.club!==info.club||p.lastGameWeek!==info.year*100+week||!p.lastGame)return;
+    var grade=careerJobGrade(p.pos,p.lastGame);
+    if(grade===null)return;
+    var job=entry.job;
+    if(!job||job.year!==info.year||job.club!==info.club)job=entry.job={year:info.year,club:info.club,poor:0};
+    job.grade=Math.max(0,Math.min(100,Math.round(grade)));
+    job.poor=grade<65?(job.poor||0)+1:grade>=80?0:Math.max(0,(job.poor||0)-1);
+    var limit=p.age>=28?3:2;
+    if(job.poor<limit||state.phase!=='season')return;
+    var roster=state.teams[info.club].filter(function(q){return q!==p&&q.pos===p.pos&&!q.retired&&q.years>0;})
+      .sort(function(a,b){return b.ovr-a.ovr||a.id-b.id;});
+    var count=C.starters(state.teams[info.club]).filter(function(q){return q.pos===p.pos;}).length;
+    if(!count||roster.length<count||roster[count-1].ovr<p.ovr-10)return;
+    entry.order={year:state.year,week:state.week,club:info.club,ids:roster.slice(0,count).map(function(q){return q.id;})};
+    job.poor=0;job.benched=true;
+  }
   function careerWeek(m, week, match) {
     var info = careerStatus(m);
     if (!info || info.finished || info.week !== week || (info.club < 0 && info.offers.length)) return false;
@@ -1095,6 +1124,7 @@
         try{C.advance(state,match?.score,match?.lines);}finally{state.user=C.SPECTATOR;state.rbDepthChart=depth;}
       }else C.advance(state);
       earnPoints(week, !!match);
+      careerReviewJob(info, week);
       advanced('playerCareer');
       if (!writeDynasty()) throw Error('Could not save this NFL week');
       return true;
