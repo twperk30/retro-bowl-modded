@@ -379,6 +379,7 @@
     const rooms=[['STANDINGS','trophy',x.preview?null:()=>leagueTable(x)],['MEDIA','info',()=>H.open('media')],
       ['NFL','helmet',x.preview?(x.pro?()=>H.open('pros'):null):()=>{H.close();root.RBC27ProLeague.open('afc');}]];
     rooms.forEach(([label,icon,go],i)=>{out+=H.ui.tile(label,icon,240+i*78,112,74,56,go);});
+    if(x.pro)out+=btn('NFL AWARDS','nflLeagueAwards',240,177,110,35,'j-tab')+btn('NFL RECORDS','nflRecords',356,177,110,35,'j-tab');
     return {title:'LEAGUE',extra:out,footer:x.preview?t('Sign in a test slot for league standings',151,237,318,26,8,muted,'right'):''};
   });
   // SCHEDULE: the next game on top, the season in two columns of logos and
@@ -573,6 +574,39 @@
       out+=box(10+i*77.5,180,73,51)+t(v,10+i*77.5,186,73,22,13,i===2?gold:'#fff','center')+t(k,10+i*77.5,212,73,12,7,muted,'center');
     });
     return {title:'COLLEGE STATS',extra:out,footer:x.pro?btn('NFL SEASONS','proHistory',166,237,147,28)+btn('NFL STATS','proStats',320,237,150,28):''};
+  });
+  H.page('nflLeagueAwards',x=>{
+    if(!x.preview&&root.RBC27ProNews){
+      const club=x.pro?.club??-1;
+      H.close();root.RBC27ProNews.awards(club,()=>H.open('league'));
+    }
+    return {title:'NFL AWARDS',extra:t('League awards are available in a signed NFL career.',10,90,460,40,9,muted,'center')};
+  });
+  H.page('nflRecords',x=>{
+    const f=H.frame(),s=!x.preview&&root.RBC27ProLeague.state(),scopes=['game','season','career'];
+    const tab=Math.max(0,Math.min(2,f.recTab||0)),scope=scopes[tab],book={...(s?.rbRecordBook||{})};
+    const keys=['pass_yards','pass_touchdowns','completions','rush_yards','rush_touchdowns','rec_yards','rec_touchdowns','receptions','tackles','sacks','int'];
+    // Older saves: recover available current-player totals, never invent missing years.
+    (s?.teams||[]).forEach((team,club)=>team.forEach(p=>{
+      const stats=scope==='game'?p.lastGame:scope==='season'?p.seasonStats:p.careerStats;
+      for(const k of keys){
+        if(k.startsWith('pass_')&&p.pos!=='QB'||k.startsWith('rec_')&&!['RB','WR','TE'].includes(p.pos)||k==='int'&&!['DL','OLB','MLB','DB','S'].includes(p.pos))continue;
+        const key=k.replace(/^pass_/,'').replace(/^rec_/,'');
+        const v=Number(stats?.[k]??stats?.[key]),id=scope+':'+k;
+        if(Number.isFinite(v)&&v>0&&(!book[id]||v>book[id].value))book[id]={value:v,name:p.name,club,id:p.id};
+      }
+    }));
+    const page=Math.max(0,Math.min(1,f.recPage||0));
+    let out='';
+    ['GAME','SEASON','CAREER'].forEach((label,i)=>{out+=btn(label,()=>{f.recTab=i;f.recPage=0;H.refresh();},10+i*154,35,148,29,i===tab?'j-selected':'j-tab');});
+    keys.slice(page*6,page*6+6).forEach((key,i)=>{
+      const a=book[scope+':'+key],y=70+i*25;
+      out+=box(10,y,460,24,i%2?'var(--j-strip,#372a50)':'var(--j-pane,#281e3c)')+
+        t(key.replace(/_/g,' ').toUpperCase(),15,y,153,24,8,muted)+
+        (a?logo(a.club,171,y+2,20,true):'')+t(a?.name||'NO RECORD',196,y,178,24,8)+
+        t(a?Math.round(a.value).toLocaleString('en-US'):'--',377,y,87,24,9,gold,'right');
+    });
+    return {title:'NFL RECORD BOOK',extra:out,footer:btn('MORE RECORDS',()=>{f.recPage=1-page;H.refresh();},153,237,155,28,'j-tab')+btn('NFL AWARDS','nflLeagueAwards',313,237,157,28,'j-tab')};
   });
   H.page('proHistory',x=>{
     const rows=(x.j.proLog||[]),f=H.frame(),format=H.displayProStat||((k,v)=>String(Math.round(Number(v)||0)));
