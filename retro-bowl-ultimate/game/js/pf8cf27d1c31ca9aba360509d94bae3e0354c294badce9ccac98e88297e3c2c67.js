@@ -143,8 +143,11 @@
     var past = Object.keys(aw).map(Number).filter(function (y) { return !cur || y !== cur.year; })
       .sort(function (a, b) { return b - a; }).map(function (y) { return aw[y]; });
     var week = (s.rbNews?.weeks || []).find(function (d) { return d.year === s.year && d.week === s.week - 1; });
-    S.open({current: cur, past: past, move: cur && !cur.final ? week?.raceMove : null, you: playerClub??ctx(s).you,onClose:onClose,
-      fill: fill(), chip: 'Y' + s.year + (s.phase === 'season' && s.week <= 18 ? ' WK ' + (week?.week || s.week) : '')});
+    var entry=s.rbPlayerCareer,match=String(entry?.ref||'').match(/^career-entry:(\d+)$/);
+    var offset=entry&&match?2026+Number(match[1])-Number(entry.rookieYear):2025;
+    var display=function(a){return a?Object.assign({},a,{year:a.year+offset}):a;};
+    S.open({current: display(cur), past: past.map(display), move: cur && !cur.final ? week?.raceMove : null, you: playerClub??ctx(s).you,onClose:onClose,
+      fill: fill(), chip: String(s.year+offset) + (s.phase === 'season' && s.week <= 18 ? ' WK ' + (week?.week || s.week) : '')});
   }
   function openNews(s) {
     var S = root.RBC27NewsScreen;
