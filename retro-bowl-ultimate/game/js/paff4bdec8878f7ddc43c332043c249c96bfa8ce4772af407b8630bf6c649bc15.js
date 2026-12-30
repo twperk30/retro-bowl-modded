@@ -84,6 +84,27 @@
     defense.capCpuDefenderVelocity = function () {};
   }
   noNativeDifficulty();
+  // Signature abilities use actual roster OVR, never the boosted match rating.
+  const eliteNames={QB:'Pocket General',RB:'Ankle Breaker',WR:'Route Technician',TE:'Secure Hands',OL:'Iron Wall',DL:'Pocket Crusher',OLB:'Field General',MLB:'Field General',LB:'Field General',DB:'Lockdown',CB:'Lockdown',S:'Ball Hawk',K:'Ice Cold',P:'Pinpoint'};
+  function ability(pos,ovr){return Number(ovr)>=95?eliteNames[pos]||'':'';}
+  function liveAbility(p){
+    try{if(!p||root.RBC27.online()||!p.gmlpmap)return '';
+      const v=root.ds_map_find_value(p.gmlpmap,'rbEliteAbility');
+      return typeof v==='string'?v:'';
+    }catch(_){return '';}
+  }
+  root.RBC27Elite={ability:ability,live:liveAbility};
+  root.RBC27.modifiers('blocking.resistance').add('eliteSignature',function(v,c){
+    return liveAbility(c.player)==='Iron Wall'&&!c.run?v*1.08:v;
+  });
+  root.RBC27.modifiers('tackle.strength').add('eliteSignature',function(v,c){
+    return liveAbility(c.attacker)==='Pocket Crusher'&&c.target?.gmloffense&&Number(c.target.gmlposition)===5?v*1.07:v;
+  });
+  root.RBC27.modifiers('catch.reach').add('eliteSignature',function(v,c){
+    const a=liveAbility(c.player);
+    return v+(a==='Secure Hands'||a==='Lockdown'?1.5:0);
+  });
+
 
   // Defensive line speed is reduced in gameplay-ratings at spawn. Keep
   // pursuit assists from bypassing the current 60%-of-baseline ceiling.
