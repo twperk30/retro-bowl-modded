@@ -22,6 +22,7 @@
   }
 
   if (onOfficialSite()) return;
+  try { if (localStorage.getItem('rbu-host-notice-seen') === '1') return; } catch (e) {}
 
   var CSS =
     "#rbu-host-notice{position:fixed;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));" +
@@ -72,6 +73,7 @@
     notice.appendChild(text);
     notice.appendChild(close);
     document.body.appendChild(notice);
+    try { localStorage.setItem('rbu-host-notice-seen', '1'); } catch (e) {}
 
     var timer;
     function startTimer() {
