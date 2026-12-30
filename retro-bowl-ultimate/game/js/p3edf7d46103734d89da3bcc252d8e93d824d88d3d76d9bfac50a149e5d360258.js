@@ -307,7 +307,7 @@
         if(!hurry){
           var projectedY=p.y+dy*45;
           var margin=Math.min(projectedY-132,468-projectedY);
-          score-=Math.max(0,24-margin)*4;
+          score-=Math.max(0,7-margin)*5;
         }else if(edge<55&&dy*out>0){score+=18*dy*out;}
         ds.forEach(function(d){
           var x=d.x-p.x+Math.max(-18,Math.min(18,(Number(d.hspeed)||0)*6)),y=d.y-p.y+Math.max(-18,Math.min(18,(Number(d.vspeed)||0)*6)),along=x*dx+y*dy;
@@ -358,8 +358,12 @@
     }
     var a=(t<p.rbJukeUntil?p.rbJukeAngle:p.rbVisionAngle)*Math.PI/180;
     // Apply every frame, including during a juke, without changing the move roll.
-    if(!hurry&&edge<24&&Math.sin(a)*out>0)a=-out*Math.PI/8;
-    if(!hurry&&edge<10)a=-out*Math.PI/4;
+    // Let runners hug the boundary; account for outward momentum rather
+    // than forcing a wide cut. Contact and native physics remain authoritative.
+    var drift=Math.max(0,(Number(p.vspeed)||0)*out);
+    var cushion=5+Math.min(9,drift*3);
+    if(!hurry&&edge<cushion&&Math.sin(a)*out>0)a=0;
+    if(!hurry&&edge<3+Math.min(5,drift*2))a=-out*Math.PI/9;
     p.gmljdir=root.point_direction(0,0,dir*Math.cos(a),Math.sin(a));
     p.gmljforce=1;
   }
