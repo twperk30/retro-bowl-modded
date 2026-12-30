@@ -275,13 +275,35 @@
     }else p.gmljforce=0;
     return true;
   }
-  // Career teammate vision: choose a forward lane only after possession.
+  function visionLane(angle,prior,dir,y,defenders,blockers,level,hurry,protect,need){
+    var a=angle*Math.PI/180,dx=dir*Math.cos(a),dy=Math.sin(a);
+    var score=35*Math.cos(a)-Math.abs(angle-prior)*.16;
+    var edge=Math.min(y-132,468-y),out=y<300?-1:1;
+    var horizon=85+45*level,margin=Math.min(y+dy*55-132,468-y-dy*55);
+    if(!hurry)score-=Math.max(0,12-margin)*(protect?9:5);
+    else if(edge<85&&dy*out>0)score+=25*dy*out*level;
+    if(need>=0&&need<=60)score+=12*Math.cos(a)*level;
+    defenders.forEach(function(d){
+      var x=d.x+d.vx*8*level,y=d.y+d.vy*8*level,along=x*dx+y*dy;
+      if(along< -8||along>horizon)return;
+      var side=Math.abs(x*dy-y*dx);
+      score-=Math.max(0,34-side)*Math.max(0,1-along/(horizon+15))*d.risk*(d.blocked?.35:1)*1.9;
+    });
+    blockers.forEach(function(b){
+      var along=b.x*dx+b.y*dy,side=Math.abs(b.x*dy-b.y*dx);
+      if(along>18&&along<95&&side<28&&b.engaged)score+=(1-side/28)*7*level;
+    });
+    return score;
+  }
+  // Offline AI carrier vision: choose a forward lane only after possession.
   function cpuCarry(p,c,b) {
     var career=root.RBC27CareerMatchday;
-    if(!career||!career.careerMatch()||root.RBC27.online()||
-       !p.gmloffense||p.gmldead||!carrying(p,b)||career.mine(p,c)||
-       Number(c.gmlstate)!==2||Number(c.gmlkicking)!==0||
-       Number(c.gmlpossession)!==Number(c.gmlhuman_team)||c.rbLivePunt||
+    var enemy=Number(c.gmlpossession)!==Number(c.gmlhuman_team);
+    var teammate=!enemy&&career?.careerMatch()&&!career.mine(p,c);
+    if(root.RBC27.online()||root.RBC27.bothHuman()||(!teammate&&(!enemy||!root.RBC27Realism?.active(c)))||
+       !p.gmloffense||p.gmldead||!carrying(p,b)||
+       root.RBC27.modifiers('control.manualMovement').apply(false,{player:p,cont:c})||
+       Number(c.gmlstate)!==2||Number(c.gmlkicking)!==0||c.rbLivePunt||
        (p.gmltackling&&p.gmltackling!==-4)||p.rbTruckUntil>now())return;
     var dir=Number(c.gmldrivedir)||Number(p.gmlfacing)||1;
     if(Math.abs(dir)!==1)return;
@@ -292,31 +314,25 @@
     var hurry=Number.isFinite(own)&&Number.isFinite(opp)&&sec>0&&
       ((q===2&&sec<=30)||(q===4&&sec<=120&&own<opp));
     var edge=Math.min(p.y-132,468-p.y),out=p.y<300?-1:1;
+    var protect=q===4&&sec>0&&sec<=120&&own>opp;
+    var level=.75;try{level=Math.max(.25,Math.min(1,(Number(root.RBC27Difficulty.brain(c))||3)/4));}catch(_){}
+    if(teammate)level=Math.max(.65,level);
+    var need=(Number(c.gmlx_scrim)-p.x)*dir+Math.max(1,Number(c.gmlyards)||10)*20;
     var key=carryKey(p),t=now();
     if(p.rbVisionKey!==key){p.rbVisionKey=key;p.rbVisionNext=0;p.rbVisionAngle=0;p.rbJukeNext=0;p.rbJukeUntil=0;p.rbJukeCount=0;}
     if(t>=p.rbVisionNext){
       function attr(q,k){try{var v=Number(root.gml_Script_s_get_attribute(q,c,q.gmlpmap,k));return Number.isFinite(v)?Math.max(1,Math.min(10,v)):5;}catch(_){return 5;}}
       var speed=attr(p,'speed'),power=attr(p,'strength');
       var ds=(root.GetWithArray(root.YYASSET_REF(0x6d))||[]).filter(function(d){
-        return d&&!d.gmldead&&Number(d.gmlanim)!==4&&Math.hypot(d.x-p.x,d.y-p.y)<115;
+        return d&&!d.gmldead&&Number(d.gmlanim)!==4&&Math.hypot(d.x-p.x,d.y-p.y)<150;
       });
+      var blockers=(root.GetWithArray(root.YYASSET_REF(0x6c))||[]).filter(function(b){return b&&b!==p&&!b.gmldead&&Math.hypot(b.x-p.x,b.y-p.y)<120;});
+      var byId=new Set(blockers.map(function(b){return b.id;}));
+      var reads=ds.map(function(d){return {x:d.x-p.x,y:d.y-p.y,vx:Number(d.hspeed)||0,vy:Number(d.vspeed)||0,risk:1+(attr(d,'speed')-speed)*.045+(attr(d,'strength')-power)*.035,blocked:byId.has(d.gmltackling)};});
+      var blocks=blockers.map(function(b){return {x:b.x-p.x,y:b.y-p.y,engaged:ds.some(function(d){return d.gmltackling===b.id;})};});
       var best=-Infinity,angle=0;
-      [0,-22,22,-42,42,-65,65].forEach(function(a){
-        var rad=a*Math.PI/180,dx=dir*Math.cos(rad),dy=Math.sin(rad);
-        var score=35*Math.cos(rad)-Math.abs(a-p.rbVisionAngle)*0.12;
-        if(!hurry){
-          var projectedY=p.y+dy*45;
-          var margin=Math.min(projectedY-132,468-projectedY);
-          score-=Math.max(0,7-margin)*5;
-        }else if(edge<55&&dy*out>0){score+=18*dy*out;}
-        ds.forEach(function(d){
-          var x=d.x-p.x+Math.max(-18,Math.min(18,(Number(d.hspeed)||0)*6)),y=d.y-p.y+Math.max(-18,Math.min(18,(Number(d.vspeed)||0)*6)),along=x*dx+y*dy;
-          if(along< -8||along>100)return;
-          var lateral=Math.abs(x*dy-y*dx);
-          var tracking=attr(d,'speed'),tackle=attr(d,'strength');
-          var risk=1+(tracking-speed)*0.045+(tackle-power)*0.035;
-          score-=Math.max(0,32-lateral)*Math.max(0,1-along/115)*risk*1.8;
-        });
+      [0,-15,15,-30,30,-48,48,-65,65].forEach(function(a){
+        var score=visionLane(a,p.rbVisionAngle,dir,p.y,reads,blocks,level,hurry,protect,need);
         if(score>best){best=score;angle=a;}
       });
       // Read approaching defenders and choose a bounded evasive move.
@@ -333,7 +349,7 @@
         return Math.hypot(x+vx*eta,y+vy*eta)<=19;
       })
         .sort(function(a,b){return Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y);})[0];
-      if(threat&&t>=p.rbJukeNext&&p.rbJukeCount<4){
+      if(teammate&&threat&&t>=p.rbJukeNext&&p.rbJukeCount<4&&t>=p.rbJukeUntil){
         var side=threat.y-p.y,vy=Number(threat.vspeed)||0;
         var projected=side+vy*7;
         var sign=Math.abs(angle)>=22?Math.sign(angle):(projected>=0?-1:1);
@@ -360,7 +376,7 @@
           try{root.gml_Script_s_fieldtxt(p,p,move);}catch(_){}
         }
       }
-      p.rbVisionAngle=angle;p.rbVisionNext=t+Math.max(100,250-speed*12);
+      p.rbVisionAngle=angle;p.rbVisionNext=t+Math.max(105,290-speed*9-level*85);
     }
     var a=(t<p.rbJukeUntil?p.rbJukeAngle:p.rbVisionAngle)*Math.PI/180;
     // Apply every frame, including during a juke, without changing the move roll.
