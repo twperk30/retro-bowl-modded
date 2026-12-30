@@ -209,7 +209,7 @@
       title=x.pro?'PRO LEAGUE':'COLLEGE LEAGUE';
       detail=x.pro?'Follow the standings and your club.':'Follow the standings and season news.';
       primary=['VIEW LEAGUE','league'];
-      links=x.pro?[['CONTRACT','Review your pay and years remaining','contractInfo'],['PRO TEAM','Team screen and season decisions','pros']]:[];
+      links=x.pro?[['STANDINGS','Division rankings and playoff race','nflStandings'],['LEAGUE ROSTERS','All teams and signature abilities','nflRosterTeams'],['AWARDS','NFL season honors','nflLeagueAwards'],['RECORDS','Game, season and career leaders','nflRecords']]:[];
     }else{
       title=role(x,p);
       detail=root.RBC27CareerPractice.gapLine(x,r);
@@ -376,9 +376,8 @@
   });
   function leagueTable(x){
     if(x.preview)return H.toast('Standings require a signed career save.');
-    H.close();
-    if(x.pro)root.RBC27ProLeague.open('afc');
-    else root.gml_Script_btn_click_League(x.m,x.m);
+    if(x.pro)return H.open('nflStandings');
+    H.close();root.gml_Script_btn_click_League(x.m,x.m);
   }
   function headlines(x){
     if(x.preview||x.pro)return H.open('news');
@@ -386,6 +385,20 @@
   }
   // LEAGUE: your team and the teams on your schedule by record, with the
   // latest headline and every league room as an icon tile.
+  H.page('nflStandings',x=>{
+    const league=!x.preview&&root.RBC27ProLeague?.state?.(),F=root.RBC27FranchiseCore,f=H.frame();
+    if(!league||!F)return {title:'NFL STANDINGS',extra:t('Standings unavailable.',10,85,460,30,10,muted,'center')};
+    const rows=F.table(league),conf=Number(f.conference)||0;
+    const names=['AFC EAST','AFC WEST','AFC NORTH','AFC SOUTH','NFC EAST','NFC WEST','NFC NORTH','NFC SOUTH'];
+    let out=btn('AFC',()=>{f.conference=0;H.refresh();},10,35,228,25,conf===0?'j-primary':'j-tab')+btn('NFC',()=>{f.conference=1;H.refresh();},242,35,228,25,conf===1?'j-primary':'j-tab');
+    for(let d=0;d<4;d++){
+      const div=conf*4+d,left=10+(d%2)*232,top=65+Math.floor(d/2)*83;
+      out+=box(left,top,228,81)+t(names[div],left+6,top,160,15,8,gold);
+      const ids=Array.from({length:4},(_,i)=>div*4+i).sort((a,b)=>(rows[b].w-rows[a].w)||(rows[a].l-rows[b].l));
+      ids.forEach((id,i)=>{const y=top+16+i*16,r=rows[id];out+=logo(id,left+5,y,14,true)+t(nflClubName(id),left+24,y,142,15,8,id===x.pro?.club?gold:'#fff')+t(r.w+'-'+r.l+(r.t?'-'+r.t:''),left+168,y,54,15,8,muted,'right');});
+    }
+    return {title:'NFL STANDINGS',extra:out,footer:btn('LEAGUE','league',153,237,102,28,'j-tab')+btn('ROSTERS','nflRosterTeams',261,237,100,28,'j-tab')+btn('RECORDS','nflRecords',367,237,103,28,'j-tab')};
+  });
   H.page('league',x=>{
     const club=team(x),latest=x.j.covers?.[0];
     const mine=H.ui.record(club.uid,x)||(x.preview?'4-1':'');
@@ -410,7 +423,7 @@
       H.ui.para(latest?.title||'The season is under way.',248,54,214,2,9,'#fff',14)+
       btn('NEWS',()=>headlines(x),402,80,62,22,'j-tab');
     const rooms=[['STANDINGS','trophy',x.preview?null:()=>leagueTable(x)],['MEDIA','info',()=>H.open('media')],
-      ['NFL','helmet',x.preview?(x.pro?()=>H.open('pros'):null):()=>{H.close();root.RBC27ProLeague.open('afc');}]];
+      ['NFL','helmet',x.pro?()=>H.open('nflStandings'):x.preview?null:()=>{H.close();root.RBC27ProLeague.open('afc');}]];
     rooms.forEach(([label,icon,go],i)=>{out+=H.ui.tile(label,icon,240+i*78,112,74,56,go);});
     if(x.pro)out+=btn('NFL AWARDS','nflLeagueAwards',240,177,110,24,'j-tab')+btn('NFL RECORDS','nflRecords',356,177,110,24,'j-tab')+btn('LEAGUE ROSTERS','nflRosterTeams',240,204,226,25,'j-primary');
     return {title:'LEAGUE',extra:out,footer:x.preview?t('Sign in a test slot for league standings',151,237,318,26,8,muted,'right'):''};
@@ -436,7 +449,7 @@
       box(10,34,460,40)+t(when(x),18,37,220,13,8,gold)+t(String(opp.name).toUpperCase(),18,51,440,20,11);
     if(x.pro){
       const q=x.pro, league=!x.preview&&root.RBC27ProLeague.state();
-      const footer=btn('PRO FOOTBALL','pros',153,237,154,28,'j-tab')+
+      const footer=btn('WEEK','hub',153,237,154,28,'j-tab')+
         btn('NFL LEAGUE',x.preview?null:()=>leagueTable(x),312,237,158,28,'j-tab');
       if(!league||q.club<0)return {title:'NFL SCHEDULE',extra:out+box(10,84,460,108)+
         t(q.club<0?'Sign with a club to see your season.':'Schedule unavailable in this test slot.',18,115,440,30,9,muted,'center'),footer};
