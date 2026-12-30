@@ -2,13 +2,28 @@
 <html lang="en">
 
 <!-- Custom PreHead code is injected here -->
+<script>
+/* The shell supplies the deployed build fingerprint. Write versioned
+   script tags in parser order, preserving synchronous and defer semantics.
+   Direct game visits use a per-navigation token instead. */
+window.RBUAssetBuild=new URLSearchParams(location.search).get("displayBuild")||Date.now().toString(36);
+window.RBUAssetURL=function(path){
+  var u=new URL(path,location.href);
+  if(u.origin===location.origin)u.searchParams.set("_rbu_build",window.RBUAssetBuild);
+  return u.href;
+};
+window.RBUAssetScript=function(markup){
+  document.write(markup.replace(/src="([^"]+)"/,function(_,src){return 'src="'+window.RBUAssetURL(src).replace(/&/g,"&amp;")+'"';}));
+};
+</script>
+
 
 <!-- Ad Blocker - Load early to prevent Poki SDK initialization -->
-<script src="js/p825e4e721613deee14c51a8621d16df13a16adf6454629368514703fe9cf4de0.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+<script>window.RBUAssetScript("<script src=\"js/p825e4e721613deee14c51a8621d16df13a16adf6454629368514703fe9cf4de0.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
 <!-- Perf Mode setting and render resolution (before crash-report.js, which turns it on after a crash). -->
-<script src="js/p6350b5bcbcef06b262bb0bf7140607d2129611b2191381ccd56e22012061df95.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+<script>window.RBUAssetScript("<script src=\"js/p6350b5bcbcef06b262bb0bf7140607d2129611b2191381ccd56e22012061df95.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
 <!-- Anonymous crash heartbeat: load before the game so boot crashes are caught too. -->
-<script src="js/p17b5f8e2804b84a77ee34324d6421610e6d2088d14fb9a8fbf70e0926c6b9d2e.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+<script>window.RBUAssetScript("<script src=\"js/p17b5f8e2804b84a77ee34324d6421610e6d2088d14fb9a8fbf70e0926c6b9d2e.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
 
 
 <head>
@@ -40,9 +55,9 @@
     <link rel="preload" href="beta/PixelOperator8-Bold.woff2" as="font" type="font/woff2" crossorigin>
     <style>html{background:#3b2850}</style>
     <!-- Shared HTML button look (the game's own squircle buttons). Before every HTML screen. -->
-    <script src="js/p6a00f5a457e7850fe83187b01caccc26f7b09b008211f94d63a4e4e3c810194d.js?v=ios-fit-4" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script src=\"js/p6a00f5a457e7850fe83187b01caccc26f7b09b008211f94d63a4e4e3c810194d.js?v=ios-fit-4\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Shared school picker (Exhibition-style grid) for HTML screens. -->
-    <script src="js/p721654b89c7acfd2a5a756fce789ef9ae7c14a26f26226d14ad57fa145166880.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script src=\"js/p721654b89c7acfd2a5a756fce789ef9ae7c14a26f26226d14ad57fa145166880.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Vercel beta only: session verification, per-tester watermark, Android compositor tick. -->
     <!-- Mobile fullscreen button, with iPhone Home Screen installation fallback. -->
     
@@ -51,15 +66,15 @@
     <!-- Optional username/password account panel, invoked from Online. -->
     
     <!-- Home screen: Coach Mode / Exhibition / Head 2 Head, shown at launch. -->
-    <script src="js/p9f66610cae812eb58c6a2ffda78a0a3134ddf1d4b8b92fdb29a7f13b21829457.js" defer onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-<script src="js/menu.js"></script>
-<script src="online/lobby.js"></script>
-<script src="online/net.js" defer></script>
-<script src="online/remote.js" defer></script>
-<script src="online/teams.js" defer></script>
-<script src="online/match.js" defer></script>
-<script src="host.js"></script>
-<script src="texture-guard.js"></script>
+    <script>window.RBUAssetScript("<script src=\"js/p9f66610cae812eb58c6a2ffda78a0a3134ddf1d4b8b92fdb29a7f13b21829457.js\" defer onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+<script>window.RBUAssetScript("<script src=\"js/menu.js\"><\/script>");</script>
+<script>window.RBUAssetScript("<script src=\"online/lobby.js\"><\/script>");</script>
+<script>window.RBUAssetScript("<script src=\"online/net.js\" defer><\/script>");</script>
+<script>window.RBUAssetScript("<script src=\"online/remote.js\" defer><\/script>");</script>
+<script>window.RBUAssetScript("<script src=\"online/teams.js\" defer><\/script>");</script>
+<script>window.RBUAssetScript("<script src=\"online/match.js\" defer><\/script>");</script>
+<script>window.RBUAssetScript("<script src=\"host.js\"><\/script>");</script>
+<script>window.RBUAssetScript("<script src=\"texture-guard.js\"><\/script>");</script>
     <meta name="apple-mobile-web-app-title" content="RB ULTIMATE" />
     
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
@@ -356,10 +371,10 @@
         }, { passive: false });
     </script>
 
-    <!-- Run the game code --><script>window.RBC27PackedEngineURLs=Object.freeze({"uph_poki.js":"js/p9e382e30cb9c8f88394f58bc30a53d385aefe6f085ccc81780b0494af671e188.js","sound/worklets/audio-worklet.js":"js/p0f075d2ce8baea741f9c98c00540db3dce4199e1f9ca5734c175dd6e877fc76d.js"});</script>
-    <script type="text/javascript" src="js/p797e7dd6b3258113143cb5c05b855c3a5586fbffad568d4c4b0789d99ab3fc98.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <!-- Run the game code --><script>window.RBC27PackedEngineURLs=Object.freeze(Object.fromEntries(Object.entries({"uph_poki.js":"js/p9e382e30cb9c8f88394f58bc30a53d385aefe6f085ccc81780b0494af671e188.js","sound/worklets/audio-worklet.js":"js/p0f075d2ce8baea741f9c98c00540db3dce4199e1f9ca5734c175dd6e877fc76d.js"}).map(function(pair){return [pair[0],window.RBUAssetURL(pair[1])];})));</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p797e7dd6b3258113143cb5c05b855c3a5586fbffad568d4c4b0789d99ab3fc98.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- RBC27 core: shared helpers, feature registry and hook owners (load before any mod script). -->
-    <script type="text/javascript" src="js/pe59f1ad4f93b4b99a76ebb0cf5e00a7b2e3a866b07a34d0b0c09c2ecb3184738.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pe59f1ad4f93b4b99a76ebb0cf5e00a7b2e3a866b07a34d0b0c09c2ecb3184738.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Native-resolution framebuffer, nearest sampling, native camera tracking and aspect-preserving menus. -->
     <script>
 (function(){
@@ -668,83 +683,83 @@ if(mobile){
          matters: later files wrap the game functions earlier files hooked
          (node tools/fingerprint.cjs --hooks lists the stacking). -->
     <!-- Share one mobile game clock across browsers, PWAs and the installed apps. -->
-    <script type="text/javascript" src="js/pb67c3e1bbc5592c793845de0fc9e140fd45837a7f4c5906c06fdebac74ec33f5.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pabdbb480614df8cc7a122f83bf7e4f57108e75e3ea8d2f65831b0adeb769a5b4.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pb67c3e1bbc5592c793845de0fc9e140fd45837a7f4c5906c06fdebac74ec33f5.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pabdbb480614df8cc7a122f83bf7e4f57108e75e3ea8d2f65831b0adeb769a5b4.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- College shootout possessions and timed pro overtime rules. -->
-    <script type="text/javascript" src="js/pf83b70775fee40bd85b537af607c16b9ea764f64f63a446486e445b4fb3180c6.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pf83b70775fee40bd85b537af607c16b9ea764f64f63a446486e445b4fb3180c6.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Restore selected-team Year 1 roster/NIL and use the 2026 calendar -->
-    <script type="text/javascript" src="js/p07af9e07400ad52ea81b5c0255052cfc7fc3543e63ecc153c5e2d85898be5d15.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p07af9e07400ad52ea81b5c0255052cfc7fc3543e63ecc153c5e2d85898be5d15.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Third GameMaker subdivision: D2 custom data and rankings -->
-    <script type="text/javascript" src="js/pa54b95ae886c7baeab3bc8638c233d6f9e9660e894e8c8752e07622af2a80dc5.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pa54b95ae886c7baeab3bc8638c233d6f9e9660e894e8c8752e07622af2a80dc5.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Native FBS/FCS/D2 team selection and league navigation -->
-    <script type="text/javascript" src="js/pf92036020bbad5f046188f0b8abf5a1a04ad0e2acf4637f4f764686bde78848e.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pf92036020bbad5f046188f0b8abf5a1a04ad0e2acf4637f4f764686bde78848e.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Division II regional automatic bids, at-large seeds and final four -->
-    <script type="text/javascript" src="js/p4c5e7675ec91db5460ff122d3f949ee082728f96ba3dbb334125a8e361d731bb.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p168603378eeed2b8cc9c289f22cd3d70f6fa351cec63b611b365d6923cf81c61.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p4c5e7675ec91db5460ff122d3f949ee082728f96ba3dbb334125a8e361d731bb.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p168603378eeed2b8cc9c289f22cd3d70f6fa351cec63b611b365d6923cf81c61.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Team selection: native clickable buttons with lookup.csv artwork overlay -->
-    <script type="text/javascript" src="js/pd9054f9523ed4a4ae06b66e27527f4e0cc981e58a0ade84ee19a1d89735d0332.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pd9054f9523ed4a4ae06b66e27527f4e0cc981e58a0ade84ee19a1d89735d0332.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Division-specific schedule rankings and native prematch team-logo backdrops -->
-    <script type="text/javascript" src="js/pb19eec7bc1911f5aabff016f552da4a2e4a83f1920227e315c096ac56923f426.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pb19eec7bc1911f5aabff016f552da4a2e4a83f1920227e315c096ac56923f426.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- League screen logos, Top 25 ranks + records (on) -->
-    <script type="text/javascript" src="js/p40781f63c594aeceafc8ffa97a6c10228d8b5ab8f02c912968bc741e8d074b42.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p40781f63c594aeceafc8ffa97a6c10228d8b5ab8f02c912968bc741e8d074b42.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Procedural 22/28-person rosters, defensive roles and ratings -->
-    <script type="text/javascript" src="js/p4697bd22435b65b51012f39982547e978ad33f7d093a2535f1dbc245eea89331.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p4697bd22435b65b51012f39982547e978ad33f7d093a2535f1dbc245eea89331.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Real roster portraits: public face scan database and native jersey shader -->
-    <script type="text/javascript" src="js/pbd1cf27f623bed656246a639bb73b19b48136b5698a1e05e69232bfe7d92d2f3.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pe0e54eff250a5d42da8022798f1ddd9adffde582fcc2f844d3fb23cce2d2032d.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pbd1cf27f623bed656246a639bb73b19b48136b5698a1e05e69232bfe7d92d2f3.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pe0e54eff250a5d42da8022798f1ddd9adffde582fcc2f844d3fb23cce2d2032d.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Paginate the native college draft/departing player cards without changing draft processing. -->
-    <script type="text/javascript" src="js/p575ea7618c79b6fdd7654dedbaed820bf5012fe4d3abf0ae9ea5532d27659703.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p96749ca52fcf5bc0bacc3dad4ce3fd5ce62961f2b49ed68871e4102705829349.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p575ea7618c79b6fdd7654dedbaed820bf5012fe4d3abf0ae9ea5532d27659703.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p96749ca52fcf5bc0bacc3dad4ce3fd5ce62961f2b49ed68871e4102705829349.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Shared CPU/user defensive presets and coverage behavior -->
-    <script type="text/javascript" src="js/p88ded8c1d4cc4b125e307eb8ea839bc47e3c89728784adfd35d5be0e5229aa05.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p88ded8c1d4cc4b125e307eb8ea839bc47e3c89728784adfd35d5be0e5229aa05.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Fixed 11-player offense, hash-aware formations, and pass AI -->
-    <script type="text/javascript" src="js/p62e4dfed611113d59c712400cd3511cadb549b48b0ad0228bf39ee8303b9ba54.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p62e4dfed611113d59c712400cd3511cadb549b48b0ad0228bf39ee8303b9ba54.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Faster CPU pass trajectory queries on live defense, same game physics -->
-    <script type="text/javascript" src="js/pd017eceaf0ae91520ae04ae572219c67339442c83fe3b751583b4473eff6f44f.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pd017eceaf0ae91520ae04ae572219c67339442c83fe3b751583b4473eff6f44f.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Targeted stock kickoff pursuit and PAT/FG rush AI fixes -->
-    <script type="text/javascript" src="js/p7d07d66fedb236135bc987364cab8df1c3a81c687e442e07ecfee64706afba08.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p7d07d66fedb236135bc987364cab8df1c3a81c687e442e07ecfee64706afba08.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Launch: owner of s_startup / s_load_options; others use its lists -->
-    <script type="text/javascript" src="js/p2e66a10d3f79598fb56496be86cee55e69eb04c7dbcb7dd722fa2605af699842.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p2e66a10d3f79598fb56496be86cee55e69eb04c7dbcb7dd722fa2605af699842.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- iOS screen wake lock (debug: screenWakeLock, off by default). -->
-    <script type="text/javascript" src="js/pccd1855ae89ce8e35648554333798d8894e7b2879212c58c2dbe37771304caab.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pccd1855ae89ce8e35648554333798d8894e7b2879212c58c2dbe37771304caab.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- When instant replays play (honours the REPLAYS option); before the other s_start_replay wrappers -->
-    <script type="text/javascript" src="js/pd3179e03f77098d43ea63e7030f29df7dd10e5c21e32725f00c0845aa3a3fc63.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pd3179e03f77098d43ea63e7030f29df7dd10e5c21e32725f00c0845aa3a3fc63.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Live play stats: who is credited yards after a play (sacks stay off the QB passing line) -->
-    <script type="text/javascript" src="js/p80361be86d4e60fb22a38921c61a614a380d323aa0be63824cb43c4ad09beff8.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p80361be86d4e60fb22a38921c61a614a380d323aa0be63824cb43c4ad09beff8.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Kneel-downs: a QB taking a knee is a ball down, not a sack (owner of s_set_ball_down) -->
-    <script type="text/javascript" src="js/pe298cda294167399682860bb31fd8f487707d927105e43e3a6d67407bdd7389a.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pe298cda294167399682860bb31fd8f487707d927105e43e3a6d67407bdd7389a.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Timeouts: clock runoff after a kneel that your timeout stops; CPU timeouts in its two-minute drill -->
-    <script type="text/javascript" src="js/pdc0db395267f13abe7091bfdbebbeb7022b8aa7d799bd85697653d01ff145fb7.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p506fdb843a6599f0ac55b881f155bf25102065ab0ea61919fb99367b165fc48f.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p5db43cb599862baefc23c14f5ba7bc8545bb50c9791e17f59071330acc49a23e.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pd45ea7930cdc9cef9ac908f7eea0e422edebd2f85460103c6ae95e823b630e2e.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p2ba9bb2b79f5a9cf869002925bc28dcec2a00f396a56a2d976570ba55e360240.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pffb252c7292492e8a76be858110e4e785490e333134df4597b5fe769aa505bf1.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pdc0db395267f13abe7091bfdbebbeb7022b8aa7d799bd85697653d01ff145fb7.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p506fdb843a6599f0ac55b881f155bf25102065ab0ea61919fb99367b165fc48f.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p5db43cb599862baefc23c14f5ba7bc8545bb50c9791e17f59071330acc49a23e.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pd45ea7930cdc9cef9ac908f7eea0e422edebd2f85460103c6ae95e823b630e2e.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p2ba9bb2b79f5a9cf869002925bc28dcec2a00f396a56a2d976570ba55e360240.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pffb252c7292492e8a76be858110e4e785490e333134df4597b5fe769aa505bf1.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Pause panel SIM REST button in dynasty games (on) -->
-    <script type="text/javascript" src="js/pa8677f3b548eb8158655c393cec139971a06af45e6952233b8e03a2fab29e5c0.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pa8677f3b548eb8158655c393cec139971a06af45e6952233b8e03a2fab29e5c0.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Exhibition sides: who is human or CPU (two-player games: the offense) -->
-    <script type="text/javascript" src="js/p1aa668cc3d840bf2d1563da67be14583dc7c2788dfa3cb51a388c99c79c5a09e.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p20cf4a56f77704d5dc57c4c62dc1f5d37898c521559ee0e67837d25ad146a42a.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p1aa668cc3d840bf2d1563da67be14583dc7c2788dfa3cb51a388c99c79c5a09e.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p20cf4a56f77704d5dc57c4c62dc1f5d37898c521559ee0e67837d25ad146a42a.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Start kicking-team coverage on kick release, before the catch -->
-    <script type="text/javascript" src="js/p205c33c4927449a00d99826254c9e2c9f7c319bdd4db3a3cdd8b46601965eaa5.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p79826e4976193cdb458b072629f302be32c58747ec62dab47f7182a884c9a3be.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p205c33c4927449a00d99826254c9e2c9f7c319bdd4db3a3cdd8b46601965eaa5.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p79826e4976193cdb458b072629f302be32c58747ec62dab47f7182a884c9a3be.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Equal-footing difficulty rules and per-attribute live-play balancing -->
-    <script type="text/javascript" src="js/paff4bdec8878f7ddc43c332043c249c96bfa8ce4772af407b8630bf6c649bc15.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p2237e5119b2afe26dd344ec8fa24a744014cf51acb6d894fdea15e86935169d6.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pb31ea3d22946939b90d9184ed8007ebfcb6f19011a31edf9d587791d34c8faa1.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p4cb33e51cdc912fe29c0f99323ded7ba93eb1d1754cabf1c5a79df75d0e432dd.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/paff4bdec8878f7ddc43c332043c249c96bfa8ce4772af407b8630bf6c649bc15.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p2237e5119b2afe26dd344ec8fa24a744014cf51acb6d894fdea15e86935169d6.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pb31ea3d22946939b90d9184ed8007ebfcb6f19011a31edf9d587791d34c8faa1.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p4cb33e51cdc912fe29c0f99323ded7ba93eb1d1754cabf1c5a79df75d0e432dd.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Register corrected Y-depth ordering before GameMaker_Init() -->
-    <script type="text/javascript" src="js/p313f99969ee7ad7252791b7d2f1c82f317f52d0b4a210da57e050ca6dbdf1199.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p313f99969ee7ad7252791b7d2f1c82f317f52d0b4a210da57e050ca6dbdf1199.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Helmet overlays: register renderer hooks before GameMaker_Init() -->
-    <script type="text/javascript" src="js/pe6c2523c42ba06c9fe1a23a21bdc9c3da9e30045b3d9c15d072765ee3d48b4a4.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pe6c2523c42ba06c9fe1a23a21bdc9c3da9e30045b3d9c15d072765ee3d48b4a4.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Conference ids: the one owner of "is this a Power conference" -->
-    <script type="text/javascript" src="js/pd9093cb6ff7752432e9d670a54b0e50b61d6c4382276b336b4e72f7a0f2d8f11.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pd9093cb6ff7752432e9d670a54b0e50b61d6c4382276b336b4e72f7a0f2d8f11.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- FBS conference windows and rivalries, loaded before the scheduler -->
-    <script type="text/javascript" src="js/pdd1eaff46c84d51a4f9cd2f41a8943d429fd6b32a374c837362b87d44707164d.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pdd1eaff46c84d51a4f9cd2f41a8943d429fd6b32a374c837362b87d44707164d.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Dynamic season scheduler hooks into GameMaker before initialization -->
-    <script type="text/javascript" src="js/p9732f2b6299cc88aa0e777f706e4c8594c8ce147569f83a1f69d249e432bba39.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p9732f2b6299cc88aa0e777f706e4c8594c8ce147569f83a1f69d249e432bba39.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- D2 football schedules and the annual FCS showcase series -->
-    <script type="text/javascript" src="js/p1e863af2a1c6b9e7f6d5997dd8a9d907946d1762eb053186272558f531211867.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p1e863af2a1c6b9e7f6d5997dd8a9d907946d1762eb053186272558f531211867.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Compact host snapshots for online H2H (on) -->
     
     <!-- Install online hooks after every native gameplay/scoreboard patch. -->
@@ -752,216 +767,216 @@ if(mobile){
     <!-- Defense tuning (ships on) + opt-in debug overlay (?debug=1); wraps the final gameplay hooks. -->
     <!-- Dynasty balance toggles: prestige seed fix, prospect board, dev traits, moving prestige -->
     <!-- Pop-up messages: owner of s_create_message; others reword via message.text -->
-    <script type="text/javascript" src="js/p11826defcf2dcb48e08151ceb9678932643af0abb06bbbdfa4fb57a6d62b9d0f.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p11826defcf2dcb48e08151ceb9678932643af0abb06bbbdfa4fb57a6d62b9d0f.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Shared game sim: one win and score model for college Quick Sim and the NFL in a dynasty -->
-    <script type="text/javascript" src="js/p971dbab1bcca7ccb6d7554ac4a43d84765c7c45a2e604ac997e873398c9650a6.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pa27b0dacd43980a49b7f385b1b9489dd0f3fd4b27a22b3025952e2936210c219.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p971dbab1bcca7ccb6d7554ac4a43d84765c7c45a2e604ac997e873398c9650a6.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pa27b0dacd43980a49b7f385b1b9489dd0f3fd4b27a22b3025952e2936210c219.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Real 2026 head coaches and coordinators (data, built by tools/real-coaches.cjs) for named coaches -->
-    <script type="text/javascript" src="js/paeabe146b9954c804983b86ade2723aaedf9229b274388b37a8a0dadeba1e3fd.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pdea454ded8768bb43e7a697bcef69fdee1b80d2e70300e039e4af4ec891533ec.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pd9480740262181a94531ebee80f81a41d30fee8f2e2403654207a1e2929fada1.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/paeabe146b9954c804983b86ade2723aaedf9229b274388b37a8a0dadeba1e3fd.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pdea454ded8768bb43e7a697bcef69fdee1b80d2e70300e039e4af4ec891533ec.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pd9480740262181a94531ebee80f81a41d30fee8f2e2403654207a1e2929fada1.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Coach jobs screen: apply to real openings at season end -->
-    <script type="text/javascript" src="js/pf893fa174c1f05885c53c08f7e19089aa31cff7b0547166d14f790941f50ae28.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p2b34cae4066695ab1742f27a1c27f02d58d9e5d87269f8d5b94a67585c178587.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pf1b8e8ba7f4326c5607534d10e8f1b578b4e1fefe1011ea5386dbfb2dcbb2e0c.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pf893fa174c1f05885c53c08f7e19089aa31cff7b0547166d14f790941f50ae28.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p2b34cae4066695ab1742f27a1c27f02d58d9e5d87269f8d5b94a67585c178587.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pf1b8e8ba7f4326c5607534d10e8f1b578b4e1fefe1011ea5386dbfb2dcbb2e0c.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Coordinator start (toggle, off): before coach-development.js so its start pick comes first -->
-    <script type="text/javascript" src="js/p057d3f7d24adca97a874d0d07ad60ed5c121729accaf0089368235fe051b6531.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p057d3f7d24adca97a874d0d07ad60ed5c121729accaf0089368235fe051b6531.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Bowl and title rewards for a Quick-Simmed game (played games pay in s_end_match) -->
-    <script type="text/javascript" src="js/p46bc23b7569ad65c620d26be041e5c897dad70c8c4617ad657bc1b0cf08aca55.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pbd5f120b252a7fab362b5f7f59ef9f3170e987ea92205b2004db89ca7eeed26d.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p4880bb6ee2ea5e50e4038ac27a70e64522a98b8de5fd02daee3395529a642c0a.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pc29b5af3c46522429bb0aaab42edb406895c54961b76309f06328619ef74803c.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p46bc23b7569ad65c620d26be041e5c897dad70c8c4617ad657bc1b0cf08aca55.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pbd5f120b252a7fab362b5f7f59ef9f3170e987ea92205b2004db89ca7eeed26d.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p4880bb6ee2ea5e50e4038ac27a70e64522a98b8de5fd02daee3395529a642c0a.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pc29b5af3c46522429bb0aaab42edb406895c54961b76309f06328619ef74803c.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Schools that played no games (inactive, or the one an NFL coach is parked on) get no postseason spot. -->
-    <script type="text/javascript" src="js/pc2d3c5796a9f7e631788a5048bf993733228d08a23713c99af50e3eabd563329.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p8d64164c259859ba0ca1f0105f9b031d2ddabd57148559690da2c7f45b17c349.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p46cabe57967aa3725c2262df66c1dee8210b11474a09cd65df568ea0731a2c66.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p941d861c5dc5c0e6b28cf9eaf065d9879b0e6d1eedc67b064cdd1b5d7cb387aa.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p9214522e840647d7f87539c21d3e41134b5e75095a31305d46b8883a7eda7952.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/paef521be99900f514bd2aee93b7d4ee2f4e6f97add8172797126c73721850ebd.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p278f78519ab52be3740506b590a537c6d13bbac3fb414f9e47f4c44a3e6582a1.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p313477154a8bd4b747acea04c857de98406e17471885f26bc917628c898b4d6e.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p6a02bbf0e87495d73b7bf950db562c1043f0bdf3b0529e54307a28d41bbafddf.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p7f70bbc06ff33e68047d659b8c98f73afd908d678cae2f251a5703b7752aee22.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p1a60c9221928813562fb4360deeebb94ec25670d55fe95dff38f449435586ab8.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pd12eebba77014649d8876d25c0d54db586f2b87635d0d6c0f12d77939b0ded22.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pd39fa795735d77fae59886e9ce3f1baa69fef7fa57b0f810f0f8333276a80b90.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p2db26dad5136c8400f1711c74b581e1bbb39394570ead74012d037ee050adf90.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p660fce5fe3d384120b3eddd78872ebbe0ebbff24c055fb28b1b2dccdbc39f7e7.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pf9942c62a6f919dbaf18a2fce1eb185626190853857ce84d61552ad387a9a7f4.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pad04aa755e23442bde0dc8a75120871ac8e7993f91ff07927ff147b22d758e85.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pc2d3c5796a9f7e631788a5048bf993733228d08a23713c99af50e3eabd563329.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p8d64164c259859ba0ca1f0105f9b031d2ddabd57148559690da2c7f45b17c349.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p46cabe57967aa3725c2262df66c1dee8210b11474a09cd65df568ea0731a2c66.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p941d861c5dc5c0e6b28cf9eaf065d9879b0e6d1eedc67b064cdd1b5d7cb387aa.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p9214522e840647d7f87539c21d3e41134b5e75095a31305d46b8883a7eda7952.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/paef521be99900f514bd2aee93b7d4ee2f4e6f97add8172797126c73721850ebd.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p278f78519ab52be3740506b590a537c6d13bbac3fb414f9e47f4c44a3e6582a1.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p313477154a8bd4b747acea04c857de98406e17471885f26bc917628c898b4d6e.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p6a02bbf0e87495d73b7bf950db562c1043f0bdf3b0529e54307a28d41bbafddf.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p7f70bbc06ff33e68047d659b8c98f73afd908d678cae2f251a5703b7752aee22.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p1a60c9221928813562fb4360deeebb94ec25670d55fe95dff38f449435586ab8.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pd12eebba77014649d8876d25c0d54db586f2b87635d0d6c0f12d77939b0ded22.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pd39fa795735d77fae59886e9ce3f1baa69fef7fa57b0f810f0f8333276a80b90.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p2db26dad5136c8400f1711c74b581e1bbb39394570ead74012d037ee050adf90.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p660fce5fe3d384120b3eddd78872ebbe0ebbff24c055fb28b1b2dccdbc39f7e7.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pf9942c62a6f919dbaf18a2fce1eb185626190853857ce84d61552ad387a9a7f4.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pad04aa755e23442bde0dc8a75120871ac8e7993f91ff07927ff147b22d758e85.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Real champions before the dynasty, data only (built by tools/real-history.cjs; read by past-champions.js) -->
-    <script type="text/javascript" src="js/pe5b1d06ec7b3e3928fad943b2522c3ef0915c0494a75e534cc72ea13856a6333.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pe5b1d06ec7b3e3928fad943b2522c3ef0915c0494a75e534cc72ea13856a6333.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- League > CHAMPS: past conference + national champions, kept per save (on); real history (realHistory, off) -->
-    <script type="text/javascript" src="js/pb2cc4e274f9e776ffcb8be2fd1e409bd614cd81b8aab280b273b1916262e5008.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pb2cc4e274f9e776ffcb8be2fd1e409bd614cd81b8aab280b273b1916262e5008.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Trophy hoist when you win a national or conference title (on) -->
-    <script type="text/javascript" src="js/pa61c08f4879fae322b3d20399b3c56ea329543b20cf0046ae513dba92bf0e769.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pa61c08f4879fae322b3d20399b3c56ea329543b20cf0046ae513dba92bf0e769.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Player mode (debug only, careerCoach): html5game/mod/career/career-core.js lists the files -->
-    <script type="text/javascript" src="js/pf4d75a5502f959512cf51c6d268a4db2e235a766ab9a342f448db1e088e79c72.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pcc23eb88b8b55920ff334e73e0f98eda73c1671aced38d37e238e1d143c1c47f.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p85991118e3592ce7a48bd5181236e870775693f57151a7f87458797266f73cea.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p6458d1f15fff683924262c705a5c7e4af8ccaef8ee8f034cf928af7aaaa97ff1.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p287d49c27d95468176c59e5f7cbfa19a00363b3b555ba6a046e6cd9e632d4eb4.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p8226999ccf808917e272b750f71aa6756b25a05d2f7229e2d68bd5a59211eb7b.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p37fdc8b9281bed427b32d097e7269a887654be7a2a78da3a8d97481a54990768.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p6454e6ba883cce40340976e44fcd551b533cf05b4869823c3f8fde29637aeff2.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p1258a36d98942105fb6e96e08380269733a8bcb3ac74c51338a9788e6af792dc.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p64fc5dd02e3276136c8640fb910f773e523a8b04bd4ae4e7c8c26867c9d663ad.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p2ffe936935ad30e2d6b8adb2ed2bd9eb095e5707ec512ec9bcd3de6d98aa203c.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pff59df4ef74242df3d2ea4413c0f72d3ff258bcfe6f081774df6526af7d0cb0b.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p80a9ccceb71d0a908606dcb38d51ba19590c78db3cce93bf952b54273a47b700.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pc0b8a30f0729e6410bf4a8a1c924ae697cbf0da5c5a396452e891346ea08104e.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p6a43e3911f8509d1fd90433c1816063df6e14acbfa738ae958f5acc4163b00b7.js?v=clickable-fourth-2" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pb572446f7c5bb19f6971f23c7c973f6dea11c9b1b3b21e056a77ad9fe69e7d61.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pb7120f25c3a3aaf3bf0032f73d87791638df303b0c9d753e3213caa1a38af377.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-<script type="text/javascript" src="js/pf85c5424b04feff71bb5b2be5cf8481c758312f1813587d61c7cad6302fb7663.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-<script type="text/javascript" src="js/p8dc3ae2756087bcd235945904dbe5654e11066c2dcdcb1ba413983dda739fa34.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p547b2b73c2b63bca55347cfeb4c209d4744dfc34ecfe768a6937f9c69193c49c.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p7338f7638a80cfe44766292616a248ba52202178b2a7d93495ed4a94d34c9fc4.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pdb4618c3b1f3d59d58da4c061f126a0b3aed09b09e64741572a4bc32b16e2e34.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p1f41623f851c0dbf21f1eca03cf2e4167c25dd6f00ea347e50448f46a14b909e.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p82b4a2fc46db02679b94ec29b1f7e638d7967787958d3be87f2027ca2aeb51a4.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pf5c48a701878b1e30b38a5aa1ff62f41d47efa00cc9dae09721722aa8049af71.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/paecbf6967876d6608cc9617bad16e9c388fb6f18e93af3615a45d41c4d8ecd0b.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pc640f446dd2e05921fc9ef41edea06a0ea1b7fd68dbff76b0159a95ac8e06295.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p9eb7ae33f8e508be8cc6e73496541628fbba82455626b8376d519333eb668495.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pd104c02109f446cda28d59242049812936014af5c12c5b3e188d5097ed937b81.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pced3dce13ffd191b45059e8a3a570930a4000414b6481b4b03fdc94664521c48.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pf3506f3ea447b692e0744cc88e78ea584a070efd941bab6d793fe16ade63a9d7.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p2eb5430a3ffcf3567e90697fde0b30007bc2b61fc5f110e5eea865a9d85031dd.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pb68f01aa4b5e67976faa40f5cbb8009567ab6cbbcc1c7b303af8f78aca3539ae.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p6ebeda21c852f1f6b663b164cabcfac5557c4faff4d6311d713a43a6d30b985d.js?v=nfl-fourth-trust-1" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pf4d75a5502f959512cf51c6d268a4db2e235a766ab9a342f448db1e088e79c72.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pcc23eb88b8b55920ff334e73e0f98eda73c1671aced38d37e238e1d143c1c47f.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p85991118e3592ce7a48bd5181236e870775693f57151a7f87458797266f73cea.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p6458d1f15fff683924262c705a5c7e4af8ccaef8ee8f034cf928af7aaaa97ff1.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p287d49c27d95468176c59e5f7cbfa19a00363b3b555ba6a046e6cd9e632d4eb4.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p8226999ccf808917e272b750f71aa6756b25a05d2f7229e2d68bd5a59211eb7b.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p37fdc8b9281bed427b32d097e7269a887654be7a2a78da3a8d97481a54990768.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p6454e6ba883cce40340976e44fcd551b533cf05b4869823c3f8fde29637aeff2.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p1258a36d98942105fb6e96e08380269733a8bcb3ac74c51338a9788e6af792dc.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p64fc5dd02e3276136c8640fb910f773e523a8b04bd4ae4e7c8c26867c9d663ad.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p2ffe936935ad30e2d6b8adb2ed2bd9eb095e5707ec512ec9bcd3de6d98aa203c.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pff59df4ef74242df3d2ea4413c0f72d3ff258bcfe6f081774df6526af7d0cb0b.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p80a9ccceb71d0a908606dcb38d51ba19590c78db3cce93bf952b54273a47b700.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pc0b8a30f0729e6410bf4a8a1c924ae697cbf0da5c5a396452e891346ea08104e.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p6a43e3911f8509d1fd90433c1816063df6e14acbfa738ae958f5acc4163b00b7.js?v=clickable-fourth-2\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pb572446f7c5bb19f6971f23c7c973f6dea11c9b1b3b21e056a77ad9fe69e7d61.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pb7120f25c3a3aaf3bf0032f73d87791638df303b0c9d753e3213caa1a38af377.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+<script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pf85c5424b04feff71bb5b2be5cf8481c758312f1813587d61c7cad6302fb7663.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+<script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p8dc3ae2756087bcd235945904dbe5654e11066c2dcdcb1ba413983dda739fa34.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p547b2b73c2b63bca55347cfeb4c209d4744dfc34ecfe768a6937f9c69193c49c.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p7338f7638a80cfe44766292616a248ba52202178b2a7d93495ed4a94d34c9fc4.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pdb4618c3b1f3d59d58da4c061f126a0b3aed09b09e64741572a4bc32b16e2e34.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p1f41623f851c0dbf21f1eca03cf2e4167c25dd6f00ea347e50448f46a14b909e.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p82b4a2fc46db02679b94ec29b1f7e638d7967787958d3be87f2027ca2aeb51a4.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pf5c48a701878b1e30b38a5aa1ff62f41d47efa00cc9dae09721722aa8049af71.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/paecbf6967876d6608cc9617bad16e9c388fb6f18e93af3615a45d41c4d8ecd0b.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pc640f446dd2e05921fc9ef41edea06a0ea1b7fd68dbff76b0159a95ac8e06295.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p9eb7ae33f8e508be8cc6e73496541628fbba82455626b8376d519333eb668495.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pd104c02109f446cda28d59242049812936014af5c12c5b3e188d5097ed937b81.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pced3dce13ffd191b45059e8a3a570930a4000414b6481b4b03fdc94664521c48.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pf3506f3ea447b692e0744cc88e78ea584a070efd941bab6d793fe16ade63a9d7.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p2eb5430a3ffcf3567e90697fde0b30007bc2b61fc5f110e5eea865a9d85031dd.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pb68f01aa4b5e67976faa40f5cbb8009567ab6cbbcc1c7b303af8f78aca3539ae.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p6ebeda21c852f1f6b663b164cabcfac5557c4faff4d6311d713a43a6d30b985d.js?v=nfl-fourth-trust-1\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Menu buttons: which button a tap lands on (popups block the buttons behind them). -->
-    <script type="text/javascript" src="js/pf061592b9e75b2bec9b0494e083113654593e4e28c5ebdb53f8dc1ae1181d22b.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pc66222fe59b3bbee4f2a63508aa407fd2551a561c18e76be6eee37d7cb68d5ba.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pf061592b9e75b2bec9b0494e083113654593e4e28c5ebdb53f8dc1ae1181d22b.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pc66222fe59b3bbee4f2a63508aa407fd2551a561c18e76be6eee37d7cb68d5ba.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Scoreboard box (post-match, hub, exhibition): whole-number stars, long abbreviations fit -->
-    <script type="text/javascript" src="js/pc86c4628d4f01bcd2ecdf1d88eb44420f97ecfd064076f1dcca04e971f129ba2.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pc86c4628d4f01bcd2ecdf1d88eb44420f97ecfd064076f1dcca04e971f129ba2.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- College broadcasts and the H2H host selector. -->
-    <script type="text/javascript" src="js/pf46797042fa6ed5df82b7790ceabac3d03106edc213dc4d5bf1853936f305b23.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p86bbe84ba8e6e3b115f1d6e4e5388afa1a84bf0e3841d6c4cf788d606b61387c.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p6b1e7687623eb52f021e9eadfc3e36d9cda40c0dc90f9da5dd287b3119f33519.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p94f76099bc62f89e974814dbc858aaad55b4423765ae77e253e9867a4baa588d.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p706aa744f9305c936348d1ed1b4ddc7c6d5e99c6dd975d50a665b16d86af53e6.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p0ba09c1ed927646bb785e6d668e3793f25590a53262b54b555ee1e3ee0d89a0b.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p8f0e78ad0d896cba8cfb442d841a8a80b3f4d8ea10daf9895d3824c9d55f3eb0.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pf46797042fa6ed5df82b7790ceabac3d03106edc213dc4d5bf1853936f305b23.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p86bbe84ba8e6e3b115f1d6e4e5388afa1a84bf0e3841d6c4cf788d606b61387c.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p6b1e7687623eb52f021e9eadfc3e36d9cda40c0dc90f9da5dd287b3119f33519.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p94f76099bc62f89e974814dbc858aaad55b4423765ae77e253e9867a4baa588d.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p706aa744f9305c936348d1ed1b4ddc7c6d5e99c6dd975d50a665b16d86af53e6.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p0ba09c1ed927646bb785e6d668e3793f25590a53262b54b555ee1e3ee0d89a0b.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p8f0e78ad0d896cba8cfb442d841a8a80b3f4d8ea10daf9895d3824c9d55f3eb0.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Shipped dynamic spectators with weather-dependent clothing, static crowd fallback; offline only. -->
-    <script type="text/javascript" src="js/p5b891c2292889605f15842ea5dd27ab2b5706330ca3bed87879a3582094b8ebe.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pd2047718d080910eedc5014376a1b46fbaa8fbf3adda14efc096a432be9bc9ff.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p5b891c2292889605f15842ea5dd27ab2b5706330ca3bed87879a3582094b8ebe.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pd2047718d080910eedc5014376a1b46fbaa8fbf3adda14efc096a432be9bc9ff.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Shared home stadium roofs for weather and lighting. -->
-    <script type="text/javascript" src="js/p95b01aff6ca6b08b79e9672cea07cc22bcaf2dc59971d5211ed925e78079e761.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pee6c9cc28019a8efebca8d06084100390fca8f99e1901d4b5c3134176e02e8f5.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p95b01aff6ca6b08b79e9672cea07cc22bcaf2dc59971d5211ed925e78079e761.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pee6c9cc28019a8efebca8d06084100390fca8f99e1901d4b5c3134176e02e8f5.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Kickoff time box on the prematch screen (scheduled games, LIGHTING on) -->
-    <script type="text/javascript" src="js/pd871465eef0e23ebb172a5c81780994a77e5295db5787079425c85d6359893ee.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pe1ce6fefa127e8e982e68f7348e2e79ca4f26fec669c05874a496ec6ce814e57.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pd871465eef0e23ebb172a5c81780994a77e5295db5787079425c85d6359893ee.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pe1ce6fefa127e8e982e68f7348e2e79ca4f26fec669c05874a496ec6ce814e57.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Shipped offline high school exhibition and school picker -->
-    <script type="text/javascript" src="js/p28b146f828aff5bc7fb6fd9a49491f451bb77e839768452da7b57d550ba393c3.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pf45fedc77b514539948353515c8880f98154b5dbb90dee0f687240d42103a995.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p28b146f828aff5bc7fb6fd9a49491f451bb77e839768452da7b57d550ba393c3.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pf45fedc77b514539948353515c8880f98154b5dbb90dee0f687240d42103a995.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Generate pixel-art high school fields on demand from the packed generic atlas. -->
     <!-- Shipped offline HS saves use the native dynasty tables, players and fixtures. -->
-    <script type="text/javascript" src="js/pcd1bf133dee46133c78c1f628c675274b5c6e6418b967a1c832eaf83506c76ff.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p7f24e9a8b347e31dc422f3e3d9c8d883d84f41bd8c424d791f1a2a2d010366db.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pcd1bf133dee46133c78c1f628c675274b5c6e6418b967a1c832eaf83506c76ff.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p7f24e9a8b347e31dc422f3e3d9c8d883d84f41bd8c424d791f1a2a2d010366db.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Offline Pro Franchise and Pro Exhibition. -->
-    <script type="text/javascript" src="js/p87aa619f4222a14f23d0f84a843aac48b8e4745ba7ae37556b230f63ee8ad315.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pb7bd4e3a3472db13b75d214aa17f53f420e711eb70e6bb3d8d9df99cff424289.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p2155fe67800f4efef76dfe8cffc3e0fef8fa26653034171126ad3221e03e9eff.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pd168e1a06837b0331a87e3a1fa1546c5cecdbcc956bb07e7b386f81a2af45176.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p105a639f97a425034bdc03b91e38e7e7fa20947554100241dfbda0c6e4c462fc.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p87aa619f4222a14f23d0f84a843aac48b8e4745ba7ae37556b230f63ee8ad315.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pb7bd4e3a3472db13b75d214aa17f53f420e711eb70e6bb3d8d9df99cff424289.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p2155fe67800f4efef76dfe8cffc3e0fef8fa26653034171126ad3221e03e9eff.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pd168e1a06837b0331a87e3a1fa1546c5cecdbcc956bb07e7b386f81a2af45176.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p105a639f97a425034bdc03b91e38e7e7fa20947554100241dfbda0c6e4c462fc.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- NFL league inside a college dynasty: college classes drafted into a simulated NFL -->
-    <script type="text/javascript" src="js/p03f082539ae2f424759efc7d78858deed57dc7a0fd8737d7e4845337ad6b1b9f.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p088dcf87f5b8f31262dd8197f7224831b8e0e96b1cad24526c8011b5f3d4159c.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p03f082539ae2f424759efc7d78858deed57dc7a0fd8737d7e4845337ad6b1b9f.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p088dcf87f5b8f31262dd8197f7224831b8e0e96b1cad24526c8011b5f3d4159c.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Shared people: one record per player and coach across college and the NFL (people-core.js = plain rules) -->
-    <script type="text/javascript" src="js/pb305cb12649e6b5fa0e3761ff2d0059111a7963734dc69489cf9636cafa97117.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pb305cb12649e6b5fa0e3761ff2d0059111a7963734dc69489cf9636cafa97117.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Plays the college calendar with no college screens while you coach in the NFL. -->
-    <script type="text/javascript" src="js/p64fa16e5135bd73a2a57532c4962374c1b23573a4855ffa1cd02b857e8a61a28.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p832948bb49b860bad2df2547dda42c88f6702c0d5739977782b68e41fda5b86c.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p64fa16e5135bd73a2a57532c4962374c1b23573a4855ffa1cd02b857e8a61a28.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p832948bb49b860bad2df2547dda42c88f6702c0d5739977782b68e41fda5b86c.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Shared people register: after pro-league.js, whose draft it follows -->
-    <script type="text/javascript" src="js/p35bf6fd467932298279d98f414ea1dfe357020cfae0b4adcfe0d1a9fb55c581f.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p35bf6fd467932298279d98f414ea1dfe357020cfae0b4adcfe0d1a9fb55c581f.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Coach mode: pick college or NFL, then HC/OC/DC, for a new dynasty -->
-    <script type="text/javascript" src="js/p9a0289798ef882515d346a1879af006db8bb28842b11994b0e8d2028eeef5aef.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p9a0289798ef882515d346a1879af006db8bb28842b11994b0e8d2028eeef5aef.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Coach mode: real NFL OCs/DCs and their carousel, NFL OC/DC starts (pro-staff-core.js = plain rules) -->
-    <script type="text/javascript" src="js/p435bacdf21856da173eaf480ffeed00ad8c4eac242bccd7830f9a49bbbefe1c4.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p795733cb24d26c7e1593ce9a5c621357129fbc36ffd6d48c1b1496a112a2d8f2.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pd4acc828bc98dd701ddb9a2a8662b2697df5c18e460ec22a137c8d052ce25df9.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p435bacdf21856da173eaf480ffeed00ad8c4eac242bccd7830f9a49bbbefe1c4.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p795733cb24d26c7e1593ce9a5c621357129fbc36ffd6d48c1b1496a112a2d8f2.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pd4acc828bc98dd701ddb9a2a8662b2697df5c18e460ec22a137c8d052ce25df9.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Coach mode: AROUND THE LEAGUE news and NFL awards (pro-news-core.js = plain rules) -->
-    <script type="text/javascript" src="js/pf95623223d136254f4036f4206e9c7f5f89bf67229849eed8f1bf61321188015.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p172ee50be492a3d2e75e4ebe0957db987e5d8ddced35bfcc58858e7f90ba9647.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pf8cf27d1c31ca9aba360509d94bae3e0354c294badce9ccac98e88297e3c2c67.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pf95623223d136254f4036f4206e9c7f5f89bf67229849eed8f1bf61321188015.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p172ee50be492a3d2e75e4ebe0957db987e5d8ddced35bfcc58858e7f90ba9647.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pf8cf27d1c31ca9aba360509d94bae3e0354c294badce9ccac98e88297e3c2c67.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Coach mode: the NFL DRAFT RECAP page (class grade, first ten picks, steal and reach) -->
-    <script type="text/javascript" src="js/p565275c370ae4facc942b29eb6d2a387cbd0c9ad3e7f8eb4ce30063b2eb3ef6e.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p565275c370ae4facc942b29eb6d2a387cbd0c9ad3e7f8eb4ce30063b2eb3ef6e.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Coach mode: NFL owner goals on the JOB SECURITY page (pro-owner-core.js = plain rules) -->
-    <script type="text/javascript" src="js/pc6bf2a94ef82c616b36ba735f2e1c5323fd707d750598da714009c1290fa7d92.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p0d2c94527b6145aeb4806fc7a855cfcaf36629fa33356835f6f23b766142233d.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pc6bf2a94ef82c616b36ba735f2e1c5323fd707d750598da714009c1290fa7d92.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p0d2c94527b6145aeb4806fc7a855cfcaf36629fa33356835f6f23b766142233d.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Coach mode: the NFL SEASON WRAP-UP page (your season, the awards and the held news on one page) -->
-    <script type="text/javascript" src="js/p0725bfdb5ecb8b593f83612249090bb8e45e3fb8604fed8832c91dcb1b8d5485.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p0725bfdb5ecb8b593f83612249090bb8e45e3fb8604fed8832c91dcb1b8d5485.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Coach mode: archetype ranks on the NFL side, NFL Coaching Credits (pro-development-core.js = plain rules) -->
-    <script type="text/javascript" src="js/pdda2921b4c2718fab323ddfa4dfc808dcde062ab70c70d2b738b40fb2d7f8609.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p41ea0efd1231adb06319ce8a77925b46688b9ecbe288bfd1c8a738e7834dd451.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pdda2921b4c2718fab323ddfa4dfc808dcde062ab70c70d2b738b40fb2d7f8609.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p41ea0efd1231adb06319ce8a77925b46688b9ecbe288bfd1c8a738e7834dd451.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Coach mode: NFL coach decisions (pro-dilemmas-core.js = deck and rules) -->
-    <script type="text/javascript" src="js/pfb69b2ca264ede17e9b1b2063a8e5411d5152073c262ef31887b8a6091628cd8.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p0bf08a59d26451efb5c0128ebf27d3e676800b732641021dadcf0066d914b861.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pfb69b2ca264ede17e9b1b2063a8e5411d5152073c262ef31887b8a6091628cd8.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p0bf08a59d26451efb5c0128ebf27d3e676800b732641021dadcf0066d914b861.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Coach mode: NFL trades (pro-trades-core.js = plain rules: worth, CPU yes/no, picks, offers, draft day) -->
-    <script type="text/javascript" src="js/p0fd2cb8e15ee465154e7a79df1a069cca836cb91134ae1918eee9c16dfeba608.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p8f782835f78f3ee18dc19b316b5be31c4da57d2f250d9b0a275344484fa9785a.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p0fd2cb8e15ee465154e7a79df1a069cca836cb91134ae1918eee9c16dfeba608.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p8f782835f78f3ee18dc19b316b5be31c4da57d2f250d9b0a275344484fa9785a.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Coach mode: the NFL draft tracker (CPU picks play out, SKIP TO MY PICK) -->
-    <script type="text/javascript" src="js/p61b8296cbff74c50286525d945168b03d94caeea29a86370ddae45d2545832be.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p542173a03ee7667da242f3b0593848c4c4a624236d051ac43c0ab94a0d61ddfd.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pf8057d6414daf39fe5f59cf602ce824ce708bfa117942a71089acd8dec440bee.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p61b8296cbff74c50286525d945168b03d94caeea29a86370ddae45d2545832be.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p542173a03ee7667da242f3b0593848c4c4a624236d051ac43c0ab94a0d61ddfd.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pf8057d6414daf39fe5f59cf602ce824ce708bfa117942a71089acd8dec440bee.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- League > Schedule: TEAMS button, any school's schedule -->
-    <script type="text/javascript" src="js/p7d0a1c44741b725077684c4c9c383406a5443c4840ba8554c4a712dd0d2d8bbf.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p7d0a1c44741b725077684c4c9c383406a5443c4840ba8554c4a712dd0d2d8bbf.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Pick next season's non-conference opponents from your schedule -->
-    <script type="text/javascript" src="js/pe70b241dc7ab77c298ea4e4c254d3b2ff30a4e433c9a8efd4c4706bd2fdacaff.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pe70b241dc7ab77c298ea4e4c254d3b2ff30a4e433c9a8efd4c4706bd2fdacaff.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Recruiting revamp: shared pool engine, game bridge, screen -->
-    <script type="text/javascript" src="js/pe529406e939919fb5fcc1a3733fac6e203a367b3f4904a29f1aef6afb86041f7.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pa765a981e5f2c1e2c8a0f1f06b9b1897ecf3d9c4ad76bd6e51c7eead9d2a82a4.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pe529406e939919fb5fcc1a3733fac6e203a367b3f4904a29f1aef6afb86041f7.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pa765a981e5f2c1e2c8a0f1f06b9b1897ecf3d9c4ad76bd6e51c7eead9d2a82a4.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Portal wants: why players enter the transfer portal -->
-    <script type="text/javascript" src="js/pb987b9f835fbc9b61068ba82a82611b4ee121afe0385fdccea4c349b334d1e36.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pa00a11edc8f016021fbbe925dd67479f9931642dd8829c202836df66f57c6ff5.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p4efef4b33ee263bc4ae9425c3210369ca48b60bbf612c9cad42e1c6c77e0153e.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pb987b9f835fbc9b61068ba82a82611b4ee121afe0385fdccea4c349b334d1e36.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pa00a11edc8f016021fbbe925dd67479f9931642dd8829c202836df66f57c6ff5.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p4efef4b33ee263bc4ae9425c3210369ca48b60bbf612c9cad42e1c6c77e0153e.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Coach Decisions (debug): use the native pregame dilemma screen. -->
-    <script type="text/javascript" src="js/p5f917d3aa54311667299a01b068be203361981fa29d7def5c2b12cfb93cb6f86.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p5f917d3aa54311667299a01b068be203361981fa29d7def5c2b12cfb93cb6f86.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Coach Decisions, mixed rotation (on): the modern management deck (portal, NIL, AD, jobs, press, energy). -->
-    <script type="text/javascript" src="js/pc3373e2e9ab9cc7cf952ea68bab67c22b2a979f9b9493361559e57ae503e14cc.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pc3373e2e9ab9cc7cf952ea68bab67c22b2a979f9b9493361559e57ae503e14cc.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Coach Decisions deck: a guarantee game at a big school next season, paid after the game (smaller schools). -->
-    <script type="text/javascript" src="js/p871bf9a67d63022ff0f9d712da8b3559c468ac7c7338e3ba732976b92f8690dd.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p871bf9a67d63022ff0f9d712da8b3559c468ac7c7338e3ba732976b92f8690dd.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Conference moves (toggle conferenceMoves, off): an invite up a level after strong seasons, one year ahead. -->
-    <script type="text/javascript" src="js/pf83a67895775e2969c9311538092c57525524df66c362871c87194b98a74e7b1.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pbef32d7570f64f7b0d6f441099545fdefdd500ec97b57611ee03af2e22d97f47.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pf83a67895775e2969c9311538092c57525524df66c362871c87194b98a74e7b1.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pbef32d7570f64f7b0d6f441099545fdefdd500ec97b57611ee03af2e22d97f47.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Catching: the one owner of catches, picks and tips (weather and Pulse add modifiers). -->
-    <script type="text/javascript" src="js/pcee0795df8cf1176932a0ba95873dda5ece52b21591fe73a30b004a0d48332ff.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pd2ef1852cbef8c3f94da5a55925ceb9f55089baa86c3deced079e67cfb2bd446.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pc4f4af60e2bb66c33c6cc0130f634325e8d3f431fcbce06a2e37e135a3ad5b1f.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p2a63b670ff72504153b10b95a4a9b76a7373b29cd959b577b7a355d37d3886f9.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pcee0795df8cf1176932a0ba95873dda5ece52b21591fe73a30b004a0d48332ff.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pd2ef1852cbef8c3f94da5a55925ceb9f55089baa86c3deced079e67cfb2bd446.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pc4f4af60e2bb66c33c6cc0130f634325e8d3f431fcbce06a2e37e135a3ad5b1f.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p2a63b670ff72504153b10b95a4a9b76a7373b29cd959b577b7a355d37d3886f9.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Offline touchdown celebrations, and crowd sound. -->
-    <script type="text/javascript" src="js/p91350b81f32c6a3b65aa6e3496ee9af74000c4aee4bb7f97e24ec7678db25a95.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pddaa3b8e32154e9f7cddce16a83a8c7bdd4b5a2c8ac9e0b6bc24b454d1eb8cc5.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pfd69079bcb2d2c3786f6e3a29bbc87304c555b8dc24744deab8c37df447fb7f9.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pe1eb78ff3cc891ce37f337f0fb85b2e29fdba23ef6c0692feda8ade680583990.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p91350b81f32c6a3b65aa6e3496ee9af74000c4aee4bb7f97e24ec7678db25a95.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pddaa3b8e32154e9f7cddce16a83a8c7bdd4b5a2c8ac9e0b6bc24b454d1eb8cc5.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pfd69079bcb2d2c3786f6e3a29bbc87304c555b8dc24744deab8c37df447fb7f9.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pe1eb78ff3cc891ce37f337f0fb85b2e29fdba23ef6c0692feda8ade680583990.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Initialize Ultimate before save initialization and menu creation. -->
-    <script type="text/javascript" src="js/pc66f8e715fdfd1751edd375cd7ff425320684beb346ef1736a1c20c62aa53ee2.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p4622396ff9230b4b23233f3e4f5104ea65f77f23ca03d889f38ff48874af46d1.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p5777a6f12d52469525f46d34744a47e527c8f5367f425a1b10cc3b400c07af6a.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p773c7cb9b8dd1b35eb9dc53b27632587f95d75ad9a5743f065470c694f08bbad.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p334e3cf10fcdf2385af9d4054ca54ff27498bedd4046d45b8e36e01c303869de.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/peb1e43517bf461a65bfdd47d23f0a7e7ef9996f2788558fdbaf73c477b413d47.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p1c35e76e75e1a6501f53bb1cdbedd288270bf24065bf42d2a0fd00f274053cd8.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p26ac5edab335b90f0ce77eb1561a59871daf0f81f6e395732df7f71033261081.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pbb268ab53046ab94bfeb22fe80ad6b943734a14129dc0fd3c02334cbb73a673d.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/p726159338082ee46fa5deecc4e25271d25614468a197924d5beb59a914b56a36.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pc66f8e715fdfd1751edd375cd7ff425320684beb346ef1736a1c20c62aa53ee2.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p4622396ff9230b4b23233f3e4f5104ea65f77f23ca03d889f38ff48874af46d1.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p5777a6f12d52469525f46d34744a47e527c8f5367f425a1b10cc3b400c07af6a.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p773c7cb9b8dd1b35eb9dc53b27632587f95d75ad9a5743f065470c694f08bbad.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p334e3cf10fcdf2385af9d4054ca54ff27498bedd4046d45b8e36e01c303869de.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/peb1e43517bf461a65bfdd47d23f0a7e7ef9996f2788558fdbaf73c477b413d47.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p1c35e76e75e1a6501f53bb1cdbedd288270bf24065bf42d2a0fd00f274053cd8.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p26ac5edab335b90f0ce77eb1561a59871daf0f81f6e395732df7f71033261081.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pbb268ab53046ab94bfeb22fe80ad6b943734a14129dc0fd3c02334cbb73a673d.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p726159338082ee46fa5deecc4e25271d25614468a197924d5beb59a914b56a36.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- CPU defense reads and runs down your runs. -->
-    <script type="text/javascript" src="js/p90cd10cc044fab1d4bed0f9844d49e5aeb0c6b19ebf414119575f490d878ae79.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p90cd10cc044fab1d4bed0f9844d49e5aeb0c6b19ebf414119575f490d878ae79.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Realism CPU brain: plays to its roster, learns your habits, 4th downs (clock and 4th-down debug toggles). -->
-    <script type="text/javascript" src="js/pb09cad483d418e8f77a7ef7ad2b0a0d0d1fe795515ae04dc2252b59792343f56.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pb09cad483d418e8f77a7ef7ad2b0a0d0d1fe795515ae04dc2252b59792343f56.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Options > CREDITS button and credits page. -->
-    <script type="text/javascript" src="js/p329993fb1ce421f00434744ed2381676a36778cd404391f3b210a54ed88d538b.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p329993fb1ce421f00434744ed2381676a36778cd404391f3b210a54ed88d538b.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- HOW TO PLAY page (RBC27HowTo.open), button on the home screen. -->
-    <script type="text/javascript" src="js/p26f4b727a94edbfbdb29ad6c8e658c4d8eb5d566c56e5239700b143d1aab10a2.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/pdc8d152e984f876c2244089c26c62ee91ab90c091928a7b68ec3bf76bda0e9ae.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
-    <script type="text/javascript" src="js/commentary.js"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p26f4b727a94edbfbdb29ad6c8e658c4d8eb5d566c56e5239700b143d1aab10a2.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/pdc8d152e984f876c2244089c26c62ee91ab90c091928a7b68ec3bf76bda0e9ae.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/commentary.js\"><\/script>");</script>
     <!-- A run stopped at the goal line without a TD is spotted at the 1, not reset to the own 25. -->
-    <script type="text/javascript" src="js/p5c319a6d21760cac24eb091f2e363f14c624a00c5e2d058f4ce43dbd0532cb0b.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p5c319a6d21760cac24eb091f2e363f14c624a00c5e2d058f4ce43dbd0532cb0b.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Trucking: forward swipe into a head-on defender. -->
-    <script type="text/javascript" src="js/p06c84e6430ace7f0f99d793131aecb0bb0106aa358b1d41009bf45cacf7c0481.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p06c84e6430ace7f0f99d793131aecb0bb0106aa358b1d41009bf45cacf7c0481.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
     <!-- Touch steering for your ball carrier: hold to steer, flick for moves (debug toggle touchSteer). -->
-    <script type="text/javascript" src="js/p3edf7d46103734d89da3bcc252d8e93d824d88d3d76d9bfac50a149e5d360258.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
+    <script>window.RBUAssetScript("<script type=\"text/javascript\" src=\"js/p3edf7d46103734d89da3bcc252d8e93d824d88d3d76d9bfac50a149e5d360258.js\" onload=\"window.URL.revokeObjectURL(this.src)\" onerror=\"window.URL.revokeObjectURL(this.src)\"><\/script>");</script>
 	
 
 
@@ -1032,7 +1047,7 @@ if(mobile){
                     window.RBUStartupStage = "Engine initialization";
                     try { GameMaker_Init(); window.RBUStartupStage = "Waiting for engine menu"; } catch(e) { window.RBUStartupError = String(e); throw e; }
                     const scorebugMod = document.createElement("script");
-                    scorebugMod.src = "js/p04302ef5d95a888b621d74b3e7b4ca7bb11a07923de24ea434700fcf38e5310a.js";
+                    scorebugMod.src = window.RBUAssetURL("js/p04302ef5d95a888b621d74b3e7b4ca7bb11a07923de24ea434700fcf38e5310a.js");
                     scorebugMod.onload = () => { URL.revokeObjectURL(scorebugMod.src); console.log("[Scorebug] Loaded."); };
                     scorebugMod.onerror = () => { URL.revokeObjectURL(scorebugMod.src); console.error("[Scorebug] Failed."); };
                     document.body.appendChild(scorebugMod);
@@ -1044,7 +1059,7 @@ if(mobile){
 			// opening matchup; its script buffers messages while assets initialize.
 			window.RBUStartupStage = "Field script";
 			const fieldMod = document.createElement("script");
-			fieldMod.src = "js/pa2d6b0df1d17e728942616b09ca168eda9c90770c9ad0380af3a611786163e27.js";
+			fieldMod.src = window.RBUAssetURL("js/pa2d6b0df1d17e728942616b09ca168eda9c90770c9ad0380af3a611786163e27.js");
 			fieldMod.onload = () => { URL.revokeObjectURL(fieldMod.src);
 				console.log("[Field] Mod script loaded.");
 				startGame();
