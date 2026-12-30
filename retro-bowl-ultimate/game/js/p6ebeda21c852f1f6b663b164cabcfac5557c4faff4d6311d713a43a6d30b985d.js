@@ -317,6 +317,7 @@
     for(const k of ['rb_career','skin','face_x','face_y','face_set','fname','lname','rb_depth_pos']){
       const v=C.get(x.p,k);if(v!=null)fields[k]=v;
     }
+    const signature=H.signature?.(x);if(signature?.ovr>=95&&signature.options.some(v=>v[0]===signature.a.name)){fields.rbEliteAbility=signature.a.name;fields.rbEliteTier=signature.a.tier||1;}
     H.close();match=true;
     fourthGame={pos:x.pos,pending:null,entries:[]};
     const done=(score,error,lines)=>{
@@ -351,7 +352,7 @@
     return b(9,35,193,195,ink)+logo(q.club,19,45,54,true)+portrait(x,67,42,76)+
       t(team(q.club),15,119,181,18,10,gold,'center')+t(title(x),15,140,181,17,9,'#fff','center')+
       t(x.pos+'   '+(q.rating??root.RBC27CareerBuilder.grade(x.s))+' OVR   AGE '+(q.age??'--'),15,163,181,16,8,muted,'center')+
-      t((root.RBC27Elite?.ability(q.player?.pos||x.pos,q.rating)||'').toUpperCase(),15,179,181,13,8,gold,'center')+
+      t((q.rating>=95&&x.j.signature?.name?x.j.signature.name+' '+root.RBC27Elite.tiers[x.j.signature.tier||1]:root.RBC27Elite?.ability(q.player?.pos||x.pos,q.rating,q.player)||'').toUpperCase(),15,179,181,13,8,gold,'center')+
       t(q.retired||x.j.retired?'RETIRED':q.finished?'OFFSEASON':q.club<0?'UNSIGNED':q.player?.start?'STARTER':'RESERVE',15,193,181,22,11,mint,'center');
   }
   function freeAgency(x){
