@@ -298,7 +298,7 @@
         var rad=a*Math.PI/180,dx=dir*Math.cos(rad),dy=Math.sin(rad);
         var score=35*Math.cos(rad)-Math.abs(a-p.rbVisionAngle)*0.12;
         ds.forEach(function(d){
-          var x=d.x-p.x,y=d.y-p.y,along=x*dx+y*dy;
+          var x=d.x-p.x+Math.max(-18,Math.min(18,(Number(d.hspeed)||0)*6)),y=d.y-p.y+Math.max(-18,Math.min(18,(Number(d.vspeed)||0)*6)),along=x*dx+y*dy;
           if(along< -8||along>100)return;
           var lateral=Math.abs(x*dy-y*dx);
           var tracking=attr(d,'speed'),tackle=attr(d,'strength');
@@ -307,15 +307,23 @@
         });
         if(score>best){best=score;angle=a;}
       });
-      // Short evasive burst when a free defender threatens the chosen lane.
-      var threat=ds.filter(function(d){var x=(d.x-p.x)*dir;return x>8&&x<36&&Math.abs(d.y-p.y)<19;})
+      // Read approaching defenders and choose a bounded evasive move.
+      var threat=ds.filter(function(d){var x=(d.x-p.x)*dir;return x>0&&x<58&&Math.abs(d.y-p.y)<32;})
         .sort(function(a,b){return Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y);})[0];
-      if(threat&&t>=p.rbJukeNext&&p.rbJukeCount<3&&Math.abs(angle)>=22){
-        p.rbJukeNext=t+850;
-        var chance=Math.max(.15,Math.min(.75,.42+(speed-attr(threat,'speed'))*.055));
+      if(threat&&t>=p.rbJukeNext&&p.rbJukeCount<4){
+        var side=threat.y-p.y,vy=Number(threat.vspeed)||0;
+        var projected=side+vy*7;
+        var sign=Math.abs(angle)>=22?Math.sign(angle):(projected>=0?-1:1);
+        var chance=Math.max(.25,Math.min(.88,.68+(speed-attr(threat,'speed'))*.045));
+        p.rbJukeNext=t+620;
         if(Math.random()<chance){
-          p.rbJukeCount++;p.rbJukeUntil=t+145;
-          p.rbJukeAngle=(angle<0?-1:1)*78;
+          var cross=Math.abs(vy)>0.7&&Math.sign(vy)===sign;
+          var headOn=Math.abs(projected)<9&&Math.abs(angle)<22;
+          var move=headOn&&Math.random()<.28?'STEPBACK!':cross?'JIVE!':'JUKE!';
+          if(cross)sign=-sign;
+          p.rbJukeCount++;p.rbJukeUntil=t+(move==='STEPBACK!'?110:190);
+          p.rbJukeAngle=move==='STEPBACK!'?sign*115:sign*(move==='JIVE!'?58:76);
+          try{root.gml_Script_s_fieldtxt(p,p,move);}catch(_){}
         }
       }
       p.rbVisionAngle=angle;p.rbVisionNext=t+Math.max(100,250-speed*12);
