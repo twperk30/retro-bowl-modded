@@ -394,7 +394,7 @@
       // the player and the deal on the left, the week's choices on the right.
       const actions=H.proWeekActions(x),playNow=!!actions?.play,pre=q.week===1&&q.club>=0,ui=H.ui;
       const opp={uid:q.opponent>=0?q.opponent:null,name:q.opponent<0?'BYE WEEK':team(q.opponent)};
-      out=(opp.uid!=null&&ui.banner?ui.banner(x,10,40,460,46,{label:'NFL YEAR '+year+'  /  WEEK '+q.week,opp}):
+      out=(opp.uid!=null&&ui.banner?ui.banner(x,10,40,460,46,{label:'NFL '+H.calendarYear(x)+'  /  WEEK '+q.week,opp}):
         b(10,34,460,46,strip)+t('WEEK '+q.week,18,37,200,13,8,gold)+t(opp.name,18,52,440,20,11))+
         b(10,92,190,139,strip)+ui.portrait(x,16,96,64)+t(q.player.name||'',84,98,112,14,9,gold)+
         t(x.pos+'   AGE '+q.age,84,113,112,12,7,muted)+t(q.player.start?'STARTER':'BACKUP',84,127,112,14,9,q.player.start?mint:gold)+
@@ -407,7 +407,7 @@
     }
     const footer=btn('CONTRACT','contractInfo',153,238,78,28)+btn('STAT LINE','proStats',234,238,76,28,'j-flat')+
       btn('SCHEDULE','schedule',313,238,82,28,'j-tab')+btn('RETIRE','retire',398,238,71,28,'j-flat');
-    return {title:year===1?'ROOKIE YEAR':'NFL YEAR '+year,extra:out,footer};
+    return {title:year===1?'ROOKIE YEAR '+H.calendarYear(x):'NFL '+H.calendarYear(x),extra:out,footer};
   });
   function trade(x,o){
     try{
@@ -544,7 +544,7 @@
       t('NFL INDIVIDUAL HONORS',248,38,214,15,8,gold)+t(earned.medals.length,248,53,214,25,15,mint);
     rows.slice(page*5,page*5+5).forEach((r,i)=>{
       const y=89+i*23;
-      out+=b(10,y,460,22,i%2?ink:strip)+logo(r.club,15,y+1,20,true)+t('YEAR '+r.year,42,y,70,22,8,muted)+t(r.title,116,y,347,22,8,gold);
+      out+=b(10,y,460,22,i%2?ink:strip)+logo(r.club,15,y+1,20,true)+t(String(H.calendarYear(x,r.year)),42,y,70,22,8,muted)+t(r.title,116,y,347,22,8,gold);
     });
     if(!rows.length)out+=t('No recorded NFL awards yet.',18,122,444,25,9,muted,'center');
     if(pages>1)out+=btn('MORE  '+(page+1)+'/'+pages,()=>{f.awardPage=(page+1)%pages;H.refresh();},175,209,130,22,'j-tab');
