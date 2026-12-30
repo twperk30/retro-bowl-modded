@@ -308,7 +308,18 @@
         if(score>best){best=score;angle=a;}
       });
       // Read approaching defenders and choose a bounded evasive move.
-      var threat=ds.filter(function(d){var x=(d.x-p.x)*dir;return x>0&&x<58&&Math.abs(d.y-p.y)<32;})
+      var threat=ds.filter(function(d){
+        if(d.gmltackling&&d.gmltackling!==-4)return false;
+        var x=d.x-p.x,y=d.y-p.y,dist=Math.hypot(x,y);
+        if(x*dir< -5||dist>30)return false;
+        var vx=(Number(d.hspeed)||0)-(Number(p.hspeed)||0);
+        var vy=(Number(d.vspeed)||0)-(Number(p.vspeed)||0);
+        var v2=vx*vx+vy*vy,closing=x*vx+y*vy;
+        if(dist<=15)return true;
+        if(closing>=0||v2<.01)return false;
+        var eta=Math.min(6,-closing/v2);
+        return Math.hypot(x+vx*eta,y+vy*eta)<=16;
+      })
         .sort(function(a,b){return Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y);})[0];
       if(threat&&t>=p.rbJukeNext&&p.rbJukeCount<4){
         var side=threat.y-p.y,vy=Number(threat.vspeed)||0;
