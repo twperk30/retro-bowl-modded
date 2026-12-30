@@ -405,8 +405,8 @@
       if(playNow)out+=btn(x.preview?'TEST GAME':'PLAY GAME',actions.play,206,160,264,40,'j-primary');
       if(actions)out+=btn('SIM WEEK',actions.sim,206,playNow?204:160,264,playNow?27:71,playNow?'j-tab':'j-primary');
     }
-    const footer=btn('CONTRACT','contractInfo',153,238,100,28)+btn('STAT LINE','proStats',258,238,94,28,'j-flat')+
-      btn('RETIRE','retire',357,238,112,28,'j-flat');
+    const footer=btn('CONTRACT','contractInfo',153,238,78,28)+btn('STAT LINE','proStats',234,238,76,28,'j-flat')+
+      btn('SCHEDULE','schedule',313,238,82,28,'j-tab')+btn('RETIRE','retire',398,238,71,28,'j-flat');
     return {title:year===1?'ROOKIE YEAR':'NFL YEAR '+year,extra:out,footer};
   });
   function trade(x,o){
