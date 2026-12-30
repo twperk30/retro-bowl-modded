@@ -341,7 +341,7 @@
       else if(!L().careerRenew(x.m,explore))return H.toast('Contract unavailable');
       const log=x.j.proLog||(x.j.proLog=[]);
       const stat=q.player?.stats||{};
-      log.push({club:q.club,stats:{...stat},salary:q.salary,summary:'NFL '+(x.j.proYear||1)+'   '+team(q.club)+'\n'+Object.entries(stat).filter(([,v])=>typeof v==='number'&&v).map(([k,v])=>k+' '+v).join('   ')});
+      log.push({year:x.j.proYear||1,club:q.club,stats:{...stat},salary:q.salary,summary:'NFL '+(x.j.proYear||1)+'   '+team(q.club)+'\n'+Object.entries(stat).filter(([,v])=>typeof v==='number'&&v) .map(([k,v])=>k+' '+displayStat(k,v)).join('   ')});
       x.j.proYear=(x.j.proYear||1)+1;
       delete x.j.campDone;H.save();H.home('pros');
     }catch(e){C.warn('pro offseason',e);H.toast('Could not save next season');}
@@ -456,6 +456,11 @@
       btn(free?'OFFERS':'TEAM','pros',375,238,94,28,'j-tab');
     return {title:'CONTRACT',extra:out,footer};
   });
+  function displayStat(key,value){
+    if(!Number.isFinite(value))return '0';
+    return /(?:pct|percent|average|avg|rating|rate|per_|ratio)/i.test(key)?String(Number(value.toFixed(2))):String(Math.round(value));
+  }
+  H.displayProStat=displayStat;
   H.page('proGame',x=>{
     const q=x.pro;
     if(!q)return notYet('GAME REPORT');
@@ -465,7 +470,7 @@
     if(!stats.length)out+=t('No stats yet.',214,94,251,36,9,muted,'center');
     stats.slice(0,9).forEach(([key,value],i)=>{
       const y=56+i*13;
-      out+=b(211,y,259,13,i%2?ink:strip)+t(key.replace(/_/g,' ').toUpperCase(),216,y,170,13,8)+t(value,409,y,55,13,8,mint,'right');
+      out+=b(211,y,259,13,i%2?ink:strip)+t(key.replace(/_/g,' ').toUpperCase(),216,y,170,13,8)+t(displayStat(key,value),409,y,55,13,8,mint,'right');
     });
     out+=t('DEVELOPMENT POINTS: '+points,214,180,253,14,8,gold)+
       btn('+1 OVERALL  /  3 POINTS',()=>{
@@ -488,7 +493,7 @@
     stats.forEach(([key,value],i)=>{
       const y=56+i*12;
       out+=b(211,y,259,12,i%2?ink:strip)+t(key.replace(/_/g,' ').toUpperCase(),216,y,135,12,8)+
-        t(q.player.last?.[key]||0,354,y,49,12,8,muted,'right')+t(value,409,y,55,12,8,mint,'right');
+        t(displayStat(key,q.player.last?.[key]||0),354,y,49,12,8,muted,'right')+t(displayStat(key,value),409,y,55,12,8,mint,'right');
     });
     return {title:'PRODUCTION',extra:out,footer:btn('GAME REPORT','proGame',151,238,116,28)+btn('CAREER STATS','stats',270,238,114,28)+btn('LEGACY','legacy',387,238,82,28)};
   });
