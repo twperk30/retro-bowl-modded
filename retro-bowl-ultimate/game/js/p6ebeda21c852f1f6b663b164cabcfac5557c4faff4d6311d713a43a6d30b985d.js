@@ -190,6 +190,12 @@
     if(match||!q.player?.start||q.opponent<0)return;
     const state=JSON.parse(JSON.stringify(L().state()));
     state.user=q.club;state.matchLength=x.m.gmlop_matchlength;
+    // My Career settings belong to the active career, not the spectator NFL league.
+    const difficulty=root.RBC27Difficulty;
+    if(difficulty){
+      state.difficulty=difficulty.setting();
+      state.realism=difficulty.realismOn();
+    }
     if(q.order)state.rbDepthChart=q.order;
     const clubs=state.teams.map((_,id)=>root.RBC27Franchise.club(id));
     const fields={};
