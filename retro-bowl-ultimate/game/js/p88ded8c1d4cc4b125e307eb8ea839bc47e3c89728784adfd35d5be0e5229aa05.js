@@ -710,6 +710,9 @@
     cont.rbDefenseCoverage = coverage;
     cont.rbDefensePreset = names[coverage];
     cont.rbDefensePlanSerial = (Number(cont.rbDefensePlanSerial) || 0) + 1;
+    cont.rbPassFlightActive = false;
+    cont.rbPassFlightBall = null;
+    cont.rbReturnPlanDir = driveDir(cont);
     cont.rbDefenseAssignments = null;
     cont.rbDefenseDeepLanes = null;
     cont.rbDefenseLooks = looks;
@@ -942,9 +945,11 @@
       if (cont.rbPassFlightBall === ball) cont.rbPassFlightActive = false;
       return;
     }
-    if (!cont.rbPassFlightActive || cont.rbPassFlightBall !== ball) {
+    var serial = Number(cont.rbDefensePlanSerial) || 0;
+    if (!cont.rbPassFlightActive || cont.rbPassFlightBall !== ball || ball.rbReturnPlanSerial !== serial) {
       cont.rbPassFlightBall = ball;
       cont.rbPassFlightActive = true;
+      ball.rbReturnPlanSerial = serial;
       cont.rbPassOriginalDriveDir = driveDir(cont);
       ball.rbPassOriginalDriveDir = cont.rbPassOriginalDriveDir;
       ball.rbPassThrowingTeam = Number(cont.gmlpossession);
@@ -962,7 +967,7 @@
     if (!cont || !ball || ball.gmlis_dead ||
         Number(cont.gmlstate) !== 2 || Number(cont.gmlkicking) !== 0 ||
         Number(cont.gmldown) > 4 || Number(ball.gmlstate) !== 5 ||
-        cont.rbPassFlightBall !== ball) return null;
+        cont.rbPassFlightBall !== ball || ball.rbReturnPlanSerial !== (Number(cont.rbDefensePlanSerial) || 0)) return null;
     var carrier = resolveId(ball.gmlholder);
     return carrier && !carrier.gmloffense && !carrier.gmldead ? carrier : null;
   }
@@ -970,15 +975,13 @@
     // The ball keeps the throwing team's direction even when the controller
     // flips possession before the first returner's movement update.
     var b = currentBall();
-    var cached = number(b && b.rbInterceptionReturnDir, 0);
+    var fresh = b && cont.rbPassFlightBall === b && b.rbReturnPlanSerial === (Number(cont.rbDefensePlanSerial) || 0);
+    var cached = fresh ? number(b.rbInterceptionReturnDir, 0) : 0;
     if (cached === 1 || cached === -1) return cached;
-    var thrownDir = number(b && b.rbPassOriginalDriveDir, 0);
-    if (thrownDir !== -1 && thrownDir !== 1)
-      thrownDir = number(cont && cont.rbPassOriginalDriveDir, 0);
-    var dir = thrownDir !== -1 && thrownDir !== 1 ?
-      (number(p && p.gmlfacing, -driveDir(cont, p)) === -1 ? -1 : 1) :
-      -thrownDir;
-    if (b) b.rbInterceptionReturnDir = dir;
+    var thrownDir = fresh ? number(b.rbPassOriginalDriveDir, 0) : number(cont.rbReturnPlanDir, 0);
+    if (thrownDir !== -1 && thrownDir !== 1) return 0;
+    var dir = -thrownDir;
+    if (fresh) b.rbInterceptionReturnDir = dir;
     return dir;
   }
   var CPU_RETURN_FORCE = 0.88;
@@ -987,10 +990,13 @@
   ]);
   function steerInterceptionReturn(p, cont, holder) {
     if (!p || !holder || holder.gmldead) return;
-    var dir = interceptionReturnDirection(cont, p);
+    var dir = interceptionReturnDirection(cont, holder);
+    if (!dir) return;
     if (p === holder || (p.id != null && holder.id != null && p.id === holder.id)) {
       // The interceptor is now the ballcarrier; send him toward the *other*
       // end zone rather than reusing the offense's pre-pick route.
+      // Remove only inherited momentum toward the wrong end zone.
+      if (Number(p.hspeed)*dir < 0) p.hspeed = 0;
       p.gmlfacing = dir;
       p.gmlgoalline_attack = dir === 1 ? 2300 : 300;
       p.gmlgoalline_defend = dir === 1 ? 300 : 2300;
@@ -1015,11 +1021,12 @@
   var originalDestination = root.gml_Script_s_get_destination;
   if (typeof originalDestination === 'function') {
     root.gml_Script_s_get_destination = function (p, other) {
-      var result = originalDestination.apply(this, arguments);
       var cont = controllers()[0], ball = currentBall();
       capturePassFlight(cont, ball);
+      var result = originalDestination.apply(this, arguments);
       var carrier = interceptionHolder(cont, ball);
-      if (carrier && p && !p.gmldead && !(defense.selected === p && defense.liveSnap)) {
+      if (carrier && p && !p.gmldead && !(defense.selected === p && defense.liveSnap) &&
+          !root.RBC27?.modifiers('control.manualMovement').apply(false,{player:p,cont:cont})) {
         if (p.gmloffense) {
           // The original offense has become the pursuit unit. In particular
           // the QB must leave the dropback spot and take a tackling angle.
@@ -2064,9 +2071,7 @@
           // The same football was recorded in flight on this pass. This
           // prevents punt returns or another team's possession from being
           // misidentified as an interception.
-          if (b && b === active.rbPassFlightBall &&
-              Number(b.gmlstate) === 5 &&
-              holder && !holder.gmloffense) {
+          if (interceptionHolder(active,b)) {
             var result = originalReceivedAI.apply(this, arguments);
             steerInterceptionReturn(p, active, holder);
             return result;
@@ -2645,6 +2650,9 @@
       cont.rbDefenseBlitz = chooseBlitz(cont, next, cont.rbDefenseSituation);
       cont.rbDefenseBlitzSlots = cont.rbDefenseBlitz.slots;
       cont.rbDefensePlanSerial = (Number(cont.rbDefensePlanSerial) || 0) + 1;
+      cont.rbPassFlightActive = false;
+      cont.rbPassFlightBall = null;
+      cont.rbReturnPlanDir = driveDir(cont);
       cont.rbDefenseAssignments = null;
       cont.rbDefenseDeepLanes = null;
       list(ASSET_DEFENSE).forEach(function (p) { if (p && !p.gmldead) baseAlignment(p, cont); });
