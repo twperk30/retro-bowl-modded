@@ -314,15 +314,20 @@
         var side=threat.y-p.y,vy=Number(threat.vspeed)||0;
         var projected=side+vy*7;
         var sign=Math.abs(angle)>=22?Math.sign(angle):(projected>=0?-1:1);
-        var chance=Math.max(.25,Math.min(.88,.68+(speed-attr(threat,'speed'))*.045));
+        // Speed and strength are verified engine attributes; use derived
+        // elusiveness until dedicated move ratings are available.
+        var elusive=speed*.85+power*.15;
+        var tracking=attr(threat,'speed')*.85+attr(threat,'strength')*.15;
+        var chance=Math.max(.15,Math.min(.90,.60+(elusive-tracking)*.07));
         p.rbJukeNext=t+620;
         if(Math.random()<chance){
           var cross=Math.abs(vy)>0.7&&Math.sign(vy)===sign;
           var headOn=Math.abs(projected)<9&&Math.abs(angle)<22;
-          var move=headOn&&Math.random()<.28?'STEPBACK!':cross?'JIVE!':'JUKE!';
+          var move=headOn&&Math.random()<(.12+elusive*.025)?'STEPBACK!':cross?'JIVE!':'JUKE!';
           if(cross)sign=-sign;
           p.rbJukeCount++;p.rbJukeUntil=t+(move==='STEPBACK!'?110:190);
           p.rbJukeAngle=move==='STEPBACK!'?sign*115:sign*(move==='JIVE!'?58:76);
+          // Attempt text is not a guaranteed tackle escape; native pursuit stays live.
           try{root.gml_Script_s_fieldtxt(p,p,move);}catch(_){}
         }
       }
