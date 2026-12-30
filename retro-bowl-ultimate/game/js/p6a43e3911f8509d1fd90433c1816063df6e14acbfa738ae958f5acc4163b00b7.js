@@ -740,7 +740,7 @@
     var stage=c.gmlcomm_stage;
     root.gml_Script_s_go_for_it_or_not(c,other);
     var choice=Number(c.gmlcomm_stage);c.gmlcomm_stage=stage;
-    if(Number(c.gmldown)===4)return false; // Let native fourth-down buttons handle the choice.
+    if(Number(c.gmldown)>=1&&Number(c.gmldown)<=4)return false; // Native setup offers the clickable fourth-down or late-half FG choice.
     if(choice===5)root.gml_Script_s_action_result(c,other,5);
     else if(choice===6){
       if(!playKick(c,other,1))root.gml_Script_s_action_result(c,other,10);
