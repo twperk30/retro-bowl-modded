@@ -298,7 +298,32 @@
       if(played)H.open('proGame');else H.home('hub');
     }catch(e){C.warn('pro week',e);H.open('pros');H.toast('Game could not be saved. Retry the week.');}
   }
-  function play(x){
+  H.page('proPregame',x=>{
+    const q=x.pro,F=root.RBC27FranchiseCore,U=root.RBC27FranchiseUniforms,M=root.RBC27FranchiseMatch;
+    if(!q?.player||!q.player.start||q.opponent<0||q.finished)return notYet('MATCH UNAVAILABLE');
+    const {text:t,box:b,logo}=H.ui,frame=H.frame();
+    const state=x.preview?null:{...L().state(),user:q.club},game=state&&F.game(state);
+    if(!game&&!x.preview)return notYet('MATCH UNAVAILABLE');
+    const pair=game?[game.away,game.home]:[q.opponent,q.club];
+    const clubs=pair.map(id=>root.RBC27Franchise.club(id));
+    const opts=frame.matchOptions||(frame.matchOptions={away:0,home:0,ball:Math.max(0,Math.min(5,Number(x.m.gmlop_ball)||0)),crowd:R.on('dynamicCrowd')});
+    const venue=state&&M.venue(state),window=state&&M.primetime?.(state,game);
+    let out=t((window?.name||venue?.icon?.replaceAll('_',' ')||'NFL WEEK '+q.week).toUpperCase(),10,34,460,19,9,gold,'center');
+    for(let i=0;i<2;i++){
+      const side=i?'home':'away',club=clubs[i],left=i?246:10;
+      const count=Math.max(1,U.count(club)),kit=U.kit(club,opts[side],!!i);
+      const color=v=>String(v||'888888').replace(/^\$/,'').replace(/^#/,'');
+      out+=b(left,57,224,110,ink)+logo(pair[i],left+8,66,43,true)+t(side.toUpperCase(),left+59,61,158,13,8,muted)+
+        t(team(pair[i]),left+59,75,158,25,10,gold)+
+        b(left+12,112,25,12,'#'+color(kit.helmet))+b(left+40,112,25,12,'#'+color(kit.shirt))+b(left+68,112,25,12,'#'+color(kit.pants))+
+        t('KIT '+(opts[side]+1)+' / '+count,left+99,107,118,20,8,muted)+
+        btn('CHANGE UNIFORM',()=>{opts[side]=(opts[side]+1)%count;H.refresh();},left+8,135,208,26);
+    }
+    out+=btn('CROWD: '+(opts.crowd?'DYNAMIC':'STATIC'),()=>{opts.crowd=!opts.crowd;H.refresh();},10,177,224,34)+
+      btn('BALL: '+(opts.ball+1),()=>{opts.ball=(opts.ball+1)%6;H.refresh();},246,177,224,34);
+    return {title:'PREGAME',extra:out,footer:btn('QUICK SIM',()=>sim(x),246,237,106,29)+btn('PLAY',()=>play(x,opts),360,237,109,29,'j-primary')};
+  });
+  function play(x,opts={}){
     const q=x.pro;
     if(x.preview)return sim(x);
     if(match||!q.player?.start||q.opponent<0)return;
@@ -326,13 +351,13 @@
       if(error||!score){H.home('pros');H.toast(error||'Fixture still available');return;}
       sim(x,{score,lines,id:q.player.id,year:q.year,fourthTrust});
     };
-    try{root.RBC27FranchiseMatch.play(state,clubs,done,{career:{id:q.player.id,fields}});}
+    try{root.RBC27FranchiseMatch.play(state,clubs,done,{...opts,career:{id:q.player.id,fields}});}
     catch(e){C.warn('pro kickoff',e);done(null,'Could not start this fixture');}
   }
   H.proWeekActions=x=>{
     const q=x.pro;
     if(!q?.player||(q.club<0&&q.offers?.length)||q.finished||q.retired||x.j.retired||q.offers?.length)return null;
-    return {play:q.player.start&&q.opponent>=0?()=>play(x):null,sim:()=>sim(x)};
+    return {play:q.player.start&&q.opponent>=0?()=>H.open('proPregame'):null,sim:()=>sim(x)};
   };
   function renew(x,explore){
     const q=x.pro;
