@@ -113,6 +113,30 @@
   }
   // Keep the weekly action beside its role and matchup. The activity rooms
   // still own their costs, eligibility and results.
+  // Career-owned ability points; old saves derive completed NFL seasons from their log.
+  function signature(x){
+    const E=root.RBC27Elite,ovr=Number(x.pro?.rating??B()?.grade(x.s)),pos=x.pro?.player?.pos||x.pos;
+    const a=x.j.signature||(x.j.signature={name:'',tier:1,spent:0,collegeYears:[]});
+    const completed=(x.j.proLog||[]).length+Number(!!x.pro?.finished&&!x.pro?.retired)+(a.collegeYears||[]).length;
+    return {E,a,pos,ovr,points:Math.max(0,2*completed-(Number(a.spent)||0)),options:E?.options(pos)||[]};
+  }
+  H.signature=signature;
+  H.page('signature',x=>{
+    const {E,a,pos,ovr,points,options}=signature(x);
+    if(!E)return {title:'SIGNATURE ABILITIES',extra:t('Ability system unavailable.',10,75,460,30)};
+    const player=x.pro?.player||{name:name(x)},rating=B()?.ratings?.(x.s)||{};
+    const rec=E.recommended(pos,player,rating,x.s.season||{});
+    const eligible=ovr>=95,chosen=options.some(v=>v[0]===a.name);
+    let out=t(pos+'   '+ovr+' OVR   /   '+points+' ABILITY POINTS',12,35,456,24,10,gold,'center');
+    options.forEach((v,i)=>{
+      const y=64+i*45,selected=a.name===v[0];
+      out+=box(10,y,460,42)+t(v[0].toUpperCase()+(v[0]===rec?'  * RECOMMENDED':''),17,y+2,320,18,9,selected?green:gold)+t(v[1],17,y+21,320,17,8,muted)+
+        btn(selected?E.tiers[a.tier||1]:'SELECT',!eligible||chosen?null:()=>{a.name=v[0];a.tier=1;H.save();H.refresh();},352,y+5,110,32,'j-tab');
+    });
+    const tier=Math.max(1,Math.min(4,Number(a.tier)||1)),cost=E.costs[tier+1];
+    out+=t(!eligible?'95 OVR REQUIRED':chosen?'ONE PER CAREER  /  '+E.tiers[tier]:'CHOOSE ONE PER CAREER',12,202,456,20,8,gold,'center');
+    return {title:'SIGNATURE ABILITIES',extra:out,footer:btn(tier===4?'MAX TIER':'UPGRADE'+(cost?'  '+cost+' AP':''),eligible&&chosen&&tier<4&&points>=cost?()=>{a.spent=(Number(a.spent)||0)+cost;a.tier=tier+1;H.save();H.refresh();}:null,160,237,308,29,'j-primary')};
+  });
   H.page('hub',x=>{
     const r=root.RBC27CareerPractice.rotation(x),p=r.plan,inbox=H.inbox(x),next=desk(x);
     if(!x.j.opening||x.j.opening.key!==x.key)x.j.opening=snapshot(x);
@@ -153,7 +177,7 @@
       t('JOBS DUE',10,3,74,16,8)+t(jobs+' BLOCKS',10,18,74,13,7,gold));
     out+=H.button(action.label,166,186,action.sim?206:304,45,action.go,'rbc-ui-pick j-week-play');
     if(action.sim)out+=H.button('SIM WEEK',378,186,92,45,action.sim,'j-quiet');
-    out+=btn(highlight,highlights,13,201,76,29,'j-quiet')+
+    out+=btn('ABILITIES','signature',13,201,76,29,'j-quiet')+
       btn('SETTINGS','settings',89,201,69,29,'j-quiet');
     if(tools)out+=weekLink(tools,x.preview?H.teleport:'liveTest',2,0,45,28,t('TEST',7,3,32,21,8,gold));
     return {title:'THIS WEEK',extra:out,destinations:true,unread:inbox.unread};
@@ -475,7 +499,7 @@
   let returnToCollege;
   H.offseason=(m,next)=>{
     const x=H.context();if(!x||x.preview||x.j.campYear===m.gmlyear)return false;
-    returnToCollege=next;x.j.phase=x.j.phase??0;H.save();return H.home('offseason');
+    const a=signature(x).a,yr=Number(m.gmlyear);a.collegeYears=a.collegeYears||[];if(!a.collegeYears.includes(yr))a.collegeYears.push(yr);returnToCollege=next;x.j.phase=x.j.phase??0;H.save();return H.home('offseason');
   };
   function nextPhase(x,skip){
     const i=x.j.phase;
@@ -616,7 +640,7 @@
     let out=logo(id,12,36,32,true)+t(nflClubName(id).toUpperCase(),50,36,246,25,11,gold)+btn(f.eliteOnly?'SHOW ALL':'95+ ONLY',()=>{f.eliteOnly=!f.eliteOnly;f.playerPage=0;H.refresh();},338,36,130,25,'j-tab');
     out+=t('PLAYER',14,68,205,13,7,muted)+t('POS',217,68,44,13,7,muted)+t('OVR',262,68,38,13,7,muted)+t('SIGNATURE ABILITY',304,68,164,13,7,muted);
     rows.slice(page*7,page*7+7).forEach((p,i)=>{
-      const y=82+i*21,ability=root.RBC27Elite?.ability?.(p.pos,p.ovr)||'';
+      const y=82+i*21,ability=(p.id===x.pro?.player?.id&&x.j.signature?.name&&p.ovr>=95?x.j.signature.name:root.RBC27Elite?.ability?.(p.pos,p.ovr,p))||'';
       out+=box(10,y,460,20,i%2?'var(--j-strip,#372a50)':'var(--j-pane,#281e3c)')+t(String(p.name||'UNKNOWN'),14,y,201,20,8)+t(p.pos,217,y,42,20,8)+t(String(p.ovr),262,y,38,20,9,ability?gold:'#fff')+t(ability.toUpperCase()||'--',304,y,164,20,7,ability?gold:muted);
     });
     if(!rows.length)out+=t('No eligible players.',10,120,460,30,9,muted,'center');
