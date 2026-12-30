@@ -266,14 +266,14 @@
         t('RD '+i,9+(i-1)*66,157,62,33,9,i===round?gold:muted,'center');
     }
     out+=btn('FAMILY','family',9,197,85,32)+btn('DRAFT REPORT','scouting',99,197,116,32)+
-      btn('PRESS CONFERENCE','media',220,197,131,32)+btn('ROOKIE YEAR',()=>H.home('pros'),356,197,115,32,'j-primary');
+      btn('PRESS CONFERENCE','media',220,197,131,32)+btn('ROOKIE YEAR',()=>H.home('hub'),356,197,115,32,'j-primary');
     return {title:'DRAFT NIGHT',extra:out};
   });
   function sign(x,o){
     try{
       if(x.preview){x.pro.club=o.club;x.pro.player.start=o.gap>=0;x.pro.offers=[];}
       else if(!L().careerSign(x.m,o.club))return H.toast('Club no longer available');
-      H.news(x,'SIGNED',team(o.club)+' brings in a new '+x.pos+'.');H.home('pros');
+      H.news(x,'SIGNED',team(o.club)+' brings in a new '+x.pos+'.');H.home('hub');
     }catch(e){C.warn('contract',e);H.toast('Could not save that contract');}
   }
   function sim(x,result){
@@ -296,7 +296,7 @@
       // Show the box score straight after any week the player appeared in.
       const played=!x.preview&&y.pro?.entry?.pointsWeek&&y.pro.entry.pointsWeek!==q.entry?.pointsWeek;
       if(played)H.open('proGame');else H.home('hub');
-    }catch(e){C.warn('pro week',e);H.open('pros');H.toast('Game could not be saved. Retry the week.');}
+    }catch(e){C.warn('pro week',e);H.home('hub');H.toast('Game could not be saved. Retry the week.');}
   }
   H.page('proPregame',x=>{
     const q=x.pro,F=root.RBC27FranchiseCore,U=root.RBC27FranchiseUniforms,M=root.RBC27FranchiseMatch;
@@ -348,7 +348,7 @@
     const done=(score,error,lines)=>{
       const fourthTrust=fourthGame?.entries||[];
       fourthGame=null;match=false;
-      if(error||!score){H.home('pros');H.toast(error||'Fixture still available');return;}
+      if(error||!score){H.home('hub');H.toast(error||'Fixture still available');return;}
       sim(x,{score,lines,id:q.player.id,year:q.year,fourthTrust});
     };
     try{root.RBC27FranchiseMatch.play(state,clubs,done,{...opts,career:{id:q.player.id,fields}});}
@@ -369,7 +369,7 @@
       const stat=q.player?.stats||{};
       log.push({year:x.j.proYear||1,leagueYear:q.year,playerId:q.player?.id,club:q.club,stats:{...stat},salary:q.salary,summary:'NFL '+(x.j.proYear||1)+'   '+team(q.club)+'\n'+Object.entries(stat).filter(([,v])=>typeof v==='number'&&v) .map(([k,v])=>k+' '+displayStat(k,v)).join('   ')});
       x.j.proYear=(x.j.proYear||1)+1;
-      delete x.j.campDone;H.save();H.home('pros');
+      delete x.j.campDone;H.save();H.home('hub');
     }catch(e){C.warn('pro offseason',e);H.toast('Could not save next season');}
   }
   function clubPanel(x){
@@ -440,7 +440,7 @@
     try{
       if(x.preview){x.pro.club=o.club;x.pro.tradeOpen=false;x.pro.trades=[];}
       else if(!L().careerTrade(x.m,o.club))return H.toast('Trade no longer available');
-      H.news(x,'TRADED',team(o.club)+' trades for '+(x.pro.player?.name||'your '+x.pos)+'.');H.home('pros');
+      H.news(x,'TRADED',team(o.club)+' trades for '+(x.pro.player?.name||'your '+x.pos)+'.');H.home('hub');
     }catch(e){C.warn('trade',e);H.toast('Could not save that trade');}
   }
   H.page('tradeRequest',x=>{
@@ -509,7 +509,7 @@
           H.refresh();
         }catch(e){C.warn('pro upgrade',e);H.toast('Upgrade could not be saved. Try again.');}
       },213,196,256,30,points>=3&&rating<99?'j-primary':'j-flat');
-    return {title:'GAME REPORT',extra:out,footer:btn('SEASON STATS','proStats',229,238,126,28)+btn('CONTINUE','pros',360,238,109,28,'j-primary')};
+    return {title:'GAME REPORT',extra:out,footer:btn('SEASON STATS','proStats',229,238,126,28)+btn('CONTINUE',()=>H.home('hub'),360,238,109,28,'j-primary')};
   });
   H.page('proStats',x=>{
     const q=x.pro;
@@ -664,7 +664,7 @@
         }));
     }else if(x.pro&&!x.j.retired){
       if(x.pro.club>=0&&!x.pro.finished)items.push(row('WIN THE JOB','Start this NFL week',()=>{
-        L().careerPractice(x.m,'battle',100,true);H.home('pros');
+        L().careerPractice(x.m,'battle',100,true);H.home('hub');
       }));
       items.push(row('RETIREMENT','View retirement options','retire'));
     }
