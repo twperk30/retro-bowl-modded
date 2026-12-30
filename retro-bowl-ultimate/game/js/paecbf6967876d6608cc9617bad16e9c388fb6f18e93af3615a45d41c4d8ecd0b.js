@@ -10,7 +10,7 @@
       if(year<(x.s.enrollmentYear||1)||year>x.m.gmlyear)continue;
       const w=history[year];
       function add(title,a){
-        if(a&&a.n===name&&(Number(year)!==Number(x.m.gmlyear)||Number(a.uid)===Number(x.m.gmlmyteam_id)))
+        if(a&&String(a.n).trim().toLowerCase()===String(name).trim().toLowerCase()&&(x.pro||Number(year)!==Number(x.m.gmlyear)||Number(a.uid)===Number(x.m.gmlmyteam_id)))
           earned.push({...a,title:'Y'+year+'   '+title});
       }
       add('HEISMAN',w.heisman);
@@ -21,12 +21,12 @@
     return earned;
   }
   H.page('awards',x=>{
-    const A=root.RBC27Awards,m=x.m,frame=H.frame(),tab=frame.tab||0;
-    const name=['fname','lname'].map(k=>(x.p!=null&&C.get(x.p,k))||x.s[k]).filter(Boolean).join(' ')||'JORDAN HILL';
+    const A=root.RBC27Awards,m=x.m,frame=H.frame(),tab=x.pro?4:frame.tab||0;
+    const name=x.pro?.player?.name||['fname','lname'].map(k=>x.s[k]||(x.p!=null&&C.get(x.p,k))).filter(Boolean).join(' ')||'JORDAN HILL';
     const from=A?.RULES?.from||4,live=!x.preview&&A&&x.p!=null;
-    const board=live?A.season(m,m.gmlweek):null;
+    const board=live&&!x.pro?A.season(m,m.gmlweek):null;
     const race=board&&!board.winner?A.race(m,Number(m.gmlmyteam_id),name):null;
-    const mine=medals(live?A.history(m)||{}:{},x,name);
+    const mine=medals(!x.preview&&A?A.history(m)||{}:{},x,name);
     const watch=board?.winner?[board.winner]:board?.heisman||[];
     const best=Object.entries(board?.best||{}).filter(([,a])=>a).map(([k,a])=>({...a,title:'BEST '+k}));
     const rows=[watch,best,board?.allAmerica||[],board?.freshman||[],mine][tab];
@@ -40,8 +40,8 @@
       t(x.pos+'    '+(s.g||0)+' GP    '+(s.w||0)+' W',16,168,135,16,8,muted,'center')+
       t(summary,16,187,135,18,8,green,'center')+
       t(mine.length+' HONORS',16,205,135,17,8,'#fff','center');
-    ['HEISMAN','POSITION','ALL-AMERICA','FRESHMEN','MY CASE'].forEach((title,i)=>{
-      out+=H.button(title,10+i*93,35,88,29,()=>{frame.tab=i;frame.list=0;},tab===i?'j-selected':'j-tab');
+    (x.pro?['NFL AWARDS','COLLEGE CASE']:['HEISMAN','POSITION','ALL-AMERICA','FRESHMEN','MY CASE']).forEach((title,i)=>{
+      out+=H.button(title,10+i*(x.pro?232:93),35,x.pro?227:88,29,()=>{if(x.pro){if(i===0)H.open('proAwards');}else{frame.tab=i;frame.list=0;}},(x.pro?i===1:tab===i)?'j-selected':'j-tab');
     });
     let footer='';
     if(!rows.length){
