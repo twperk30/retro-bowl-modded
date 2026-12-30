@@ -1147,5 +1147,28 @@
     },()=>exit(actions.back),'',undefined,true);
     draw();
   }
-  root.RBC27Franchise={careerPregame,open,openEmbedded,showDecision,showDraft,enabled,club:id=>clubs[id],menuClub,menuColors:()=>menuClub()?s.teamColors:undefined};
+  function careerHub(state,info,actions){
+    let leaving=false;
+    const exit=fn=>{if(leaving||!fn)return;leaving=true;UI.park(fn);};
+    let tab='HOME';
+    const draw=()=>UI.open('hub',({btn,top,label,frame,matchline})=>{
+      top('NFL CAREER / '+tab,()=>exit(actions.back));
+      const nav=['HOME','TEAM','PLAYER','LEAGUE','PHONE'];
+      nav.forEach((name,i)=>btn(name,6+i*95,232,90,()=>{tab=name;draw();},32));
+      if(tab==='HOME'){
+        matchline(state,clubs,stage);
+        label(info.name+'  /  '+info.pos+'  /  '+info.ovr+' OVR',12,112,456,10);
+        label(info.role+'  /  COACH TRUST '+info.trust,12,133,456,9);
+        btn('PRACTICE',12,160,110,()=>exit(actions.practice),30);
+        btn('PLAY GAME',128,160,170,()=>exit(actions.play),30);
+        btn('QUICK SIM',304,160,164,()=>exit(actions.sim),30);
+        btn('SETTINGS',12,195,110,()=>exit(actions.settings),28);
+      }else{
+        const entries={TEAM:[['DEPTH CHART','depth'],['SCHEDULE','schedule'],['PRACTICE','practice'],['TEAM ROSTER','roster']],PLAYER:[['ATTRIBUTES','player'],['ABILITIES','signature'],['STATISTICS','proStats'],['CONTRACT','contractInfo'],['CAREER LEGACY','legacy']],LEAGUE:[['STANDINGS','nflStandings'],['LEAGUE ROSTERS','nflRosterTeams'],['AWARDS','nflLeagueAwards'],['RECORDS','nflRecords']],PHONE:[['MESSAGES','messages'],['NEWS','news'],['ENDORSEMENTS','nil'],['WEEK PLAN','calendar']]}[tab];
+        entries.forEach(([name,key],i)=>btn(name,12+(i%2)*232,48+Math.floor(i/2)*53,224,44,()=>exit(()=>actions.page(key)),32));
+      }
+    },()=>exit(actions.back),'',undefined,true);
+    draw();
+  }
+  root.RBC27Franchise={careerHub,careerPregame,open,openEmbedded,showDecision,showDraft,enabled,club:id=>clubs[id],menuClub,menuColors:()=>menuClub()?s.teamColors:undefined};
 })(window);
