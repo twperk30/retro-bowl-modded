@@ -9,6 +9,119 @@
   const team=i=>i>=0?L().team(i):'FREE AGENT';
   let draft,match=false;
   H.proMatch=()=>match;
+  // NFL player career: score a real fourth-down attempt once, then apply
+  // its trust consequences to the saved athlete only after a valid game.
+  // Native callbacks remain in charge of every football result.
+  const R=root.RBC27, fourthOwner='career/pro-fourth-trust';
+  let fourthGame=null;
+  function fourthDelta(approved,converted,desperate){
+    return converted ? (approved?1:3) : (approved?-1:desperate?-2:-4);
+  }
+  function eligible(c){
+    return !!(match&&fourthGame&&c&&!R.online()&&
+      Number(c.gmlpossession)===Number(c.gmlhuman_team)&&
+      Number(c.gmlkicking)===0&&['QB','RB','WR','TE','OL'].includes(fourthGame.pos));
+  }
+  function fourthKey(c){
+    return [c.gmlquarter,c.gmlminutes,c.gmlseconds,c.gmlscrimmage,c.gmlyards,c.gmlpossession].join('|');
+  }
+  function recommend(c,approved){
+    if(!eligible(c)||Number(c.gmldown)!==4)return;
+    const key=fourthKey(c), old=fourthGame.pending;
+    if(old&&old.c===c&&old.key===key)return;
+    const score=c.gmlteam_score||[],side=Number(c.gmlhuman_team);
+    const seconds=60*Number(c.gmlminutes)+Number(c.gmlseconds);
+    const desperate=Number(c.gmlquarter)>=4&&Number(score[side])<Number(score[1-side])&&seconds<=120;
+    fourthGame.pending={c,key,approved,desperate,side};
+  }
+  function finishFourth(c,converted){
+    const p=fourthGame?.pending;
+    if(!p||p.c!==c)return;
+    fourthGame.pending=null;
+    fourthGame.entries.push({delta:fourthDelta(p.approved,converted,p.desperate),
+      label:converted?'FOURTH DOWN CONVERTED':'FOURTH DOWN FAILED'});
+  }
+  function discardFourth(c){
+    if(fourthGame?.pending?.c===c)fourthGame.pending=null;
+  }
+  // Register layers rather than taking ownership away from the replay
+  // and CPU modules. Keep script_execute's cached function pointer live.
+  function fourthLayer(name,wrap){
+    const key='gml_Script_'+name, previous=root[key];
+    if(typeof previous!=='function')return;
+    const next=wrap(previous);
+    root[key]=next;
+    const scripts=root.JSON_game?.Scripts;
+    if(Array.isArray(scripts))for(let i=0;i<scripts.length;i++)if(scripts[i]===previous)scripts[i]=next;
+    R.layer(name,fourthOwner,previous);
+  }
+  fourthLayer('s_go_for_it_or_not',native=>function(c){
+    const result=native.apply(this,arguments);
+    if(eligible(c)&&Number(c.gmldown)===4)
+      recommend(c,Number(c.gmlcomm_stage)===24);
+    return result;
+  });
+  // The native clickable popup is untouched. If the coach offered a kick,
+  // an ensuing offensive snap means the athlete overruled that advice.
+  R.modifiers('message.choiceHandled').add(fourthOwner,function(handled,ctx){
+    if(handled)return handled;
+    const c=R.controller();
+    const no=typeof kgml_Script_btn_response_kick_no==='undefined'?100999:kgml_Script_btn_response_kick_no;
+    const punt=typeof kgml_Script_btn_response_punt_yes==='undefined'?101001:kgml_Script_btn_response_punt_yes;
+    const fg=typeof kgml_Script_btn_response_fg_yes==='undefined'?101003:kgml_Script_btn_response_fg_yes;
+    if(eligible(c)&&ctx.left===no&&(ctx.right===punt||ctx.right===fg))
+      recommend(c,false);
+    return handled;
+  });
+  for(const name of ['btn_response_punt_yes','btn_response_fg_yes']){
+    fourthLayer(name,native=>function(){
+      if(match)discardFourth(R.controller());
+      return native.apply(this,arguments);
+    });
+  }
+  // A replay is entered AFTER native updates down and yardage (including
+  // incomplete passes and sacks), BEFORE the result destroys the formation.
+  fourthLayer('s_start_replay',native=>function(inst,other,code){
+    const c=R.controller(), p=fourthGame?.pending, action=Number(code);
+    if(eligible(c)&&p?.c===c){
+      const down=Number(c.gmldown);
+      if(action===1)finishFourth(c,true);
+      else if([2,3,4,8].includes(action))finishFourth(c,false);
+      else if(action===0&&(down===1||down===5))finishFourth(c,down===1);
+      else if([5,6,7,9,10,11].includes(action))discardFourth(c);
+    }
+    return native.apply(this,arguments);
+  });
+  // Some native plays resolve directly without entering replay.
+  fourthLayer('s_action_result',native=>function(inst,other,code){
+    const c=R.controller(), action=Number(code);
+    if(match&&fourthGame?.pending?.c===c){
+      if([5,6,7,9,10,11].includes(action))discardFourth(c);
+      else if(eligible(c)&&Number(c.gmldown)===4){
+        if(action===1)finishFourth(c,true);
+        else if([2,3,4,8].includes(action))finishFourth(c,false);
+      }
+    }
+    return native.apply(this,arguments);
+  });
+  function applyFourthTrust(x,entries){
+    if(!entries?.length||!x.pro||x.preview)return;
+    // The NFL phone/coaches page reads journey.social.hc, not the college
+    // master relationship. Initialize using the existing social system.
+    const trust=root.RBC27CareerSocial?.trust(x.s);
+    const d=x.s.journey?.social;
+    if(!d)return;
+    let hc=Number.isFinite(Number(d.hc))?Number(d.hc):Number(trust?.coach??50);
+    const causes=d.causes||(d.causes=[]);
+    for(const entry of entries){
+      const next=cap(hc+entry.delta), actual=next-hc;
+      hc=next;
+      causes.unshift(entry.label+' / HC '+(actual>0?'+':'')+actual);
+    }
+    d.hc=hc;
+    causes.length=Math.min(causes.length,4);
+  }
+
   function board(x){
     const history=(x.s.seasons||[]).concat(x.s.season||[]);
     const games=history.reduce((n,a)=>n+(a.g||0),0);
@@ -170,6 +283,7 @@
         if(q.week===22){q.finished=true;q.years--;}
         else {q.week++;q.opponent=q.week<=18?(q.week*3+1)%32:-1;}
       }else if(!L().careerWeek(x.m,q.week,result))return H.toast('Check your contract and schedule');
+      applyFourthTrust(x,result?.fourthTrust);
       const y=H.context();
       if(paid){
         x.s.money=(x.s.money||0)+paid;
@@ -204,10 +318,12 @@
       const v=C.get(x.p,k);if(v!=null)fields[k]=v;
     }
     H.close();match=true;
+    fourthGame={pos:x.pos,pending:null,entries:[]};
     const done=(score,error,lines)=>{
-      match=false;
+      const fourthTrust=fourthGame?.entries||[];
+      fourthGame=null;match=false;
       if(error||!score){H.home('pros');H.toast(error||'Fixture still available');return;}
-      sim(x,{score,lines,id:q.player.id,year:q.year});
+      sim(x,{score,lines,id:q.player.id,year:q.year,fourthTrust});
     };
     try{root.RBC27FranchiseMatch.play(state,clubs,done,{career:{id:q.player.id,fields}});}
     catch(e){C.warn('pro kickoff',e);done(null,'Could not start this fixture');}
