@@ -188,7 +188,7 @@
     // shadows what you can press).
     ".rbc-ui-panel{box-shadow:none;clip-path:" + FACE + ";background:" + face("var(--rbc-ui-fill,var(--rbu-fill,#05326e))", false) + "}",
     // ---- Native screen grammar (see the comment at the top) ----
-    ".rbc-ui-screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;overflow:hidden;" +
+    ".rbc-ui-screen{position:fixed;left:0;top:0;right:auto;bottom:auto;width:var(--rbc-view-w,100vw);height:var(--rbc-view-h,100vh);display:none;align-items:center;justify-content:center;overflow:hidden;" +
       "background:var(--rbc-ui-fill,var(--rbu-fill,#0b3069));color:#fff;font-family:RBCOperator8,monospace;font-size:calc(var(--rbc-gp)*8);line-height:1;" +
       "-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}",
     ".rbc-ui-screen *{box-sizing:border-box}",
@@ -441,14 +441,25 @@
   // above is the fallback until this runs.
   function snap() {
     var w = window.innerWidth, h = window.innerHeight;
-    if (window.visualViewport) { w = window.visualViewport.width || w; h = window.visualViewport.height || h; }
+    // The wrapper may rotate or scale the iframe; its layout dimensions
+    // are authoritative, not iOS's sometimes stale visual viewport.
+    var frame = null;
+    try { frame = window.frameElement; } catch (_) {}
+    if (frame && frame.clientWidth > 0 && frame.clientHeight > 0) {
+      w = frame.clientWidth; h = frame.clientHeight;
+    } else if (window.visualViewport) {
+      w = window.visualViewport.width || w; h = window.visualViewport.height || h;
+    }
+    w = Math.max(1,w); h = Math.max(1,h);
+    document.documentElement.style.setProperty("--rbc-view-w",w+"px");
+    document.documentElement.style.setProperty("--rbc-view-h",h+"px");
     var dpr = window.devicePixelRatio || 1;
     var fit = Math.min(w / 480, h / 270);
     // Round DOWN: rounding up made the 480 x 270 stage bigger than the window
     // (a 1280 x 720 desktop window got 3 px per game px = 1440 x 810), which
     // cut off both sides of the home screen. If rounding down would shrink it
     // by more than a tenth (low-DPI desktops), use the exact fit instead.
-    var exact = fit * dpr, dev = Math.max(1, Math.floor(exact));
+    var exact = fit * dpr, dev = exact < 1 ? exact : Math.floor(exact);
     if (exact >= 1 && (exact - dev) / exact > 0.1) dev = exact;
     document.documentElement.style.setProperty("--rbc-gp", dev / dpr + "px");
   }
@@ -744,7 +755,14 @@
   install(document);
   snap();
   window.addEventListener("resize", snap);
+  window.addEventListener("orientationchange", function () { requestAnimationFrame(snap); });
+  window.addEventListener("pageshow", snap);
+  document.addEventListener("visibilitychange", snap);
   if (window.visualViewport) window.visualViewport.addEventListener("resize", snap);
+  try {
+    if (window.frameElement && window.ResizeObserver)
+      new ResizeObserver(snap).observe(window.frameElement);
+  } catch (_) {}
   function teamLogo(level, id, style) {
     if (id == null || !Number.isInteger(Number(id)) || Number(id) < 0 || !['college', 'nfl'].includes(level)) return '';
     return '<img hidden alt="" data-ui-logo="' + level + '" data-ui-team="' + Number(id) + '"' +
