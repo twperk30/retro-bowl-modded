@@ -279,6 +279,42 @@
     }
     return points;
   }
+  // Patch 29: incremental in-season growth, using the existing trait and cap rules.
+  function weeklyGrowthRate(age, trait, participation, performance) {
+    var youth = Number(age) <= 19 ? 1.15 : Number(age) >= 22 ? .8 : 1;
+    return .09 * trait * youth * participation * performance;
+  }
+  function weeklyUserGrowth(ctx) {
+    var m = ctx.master, week = ctx.week, year = ctx.year;
+    if (!m || !m.gmlco_mode || m.rbHS || !m.gmlroster || !root.ds_exists(m.gmlroster, 2) ||
+        !Number.isInteger(week) || week < 0 || week > 18 || !Number.isFinite(year) ||
+        (root.global && (root.global.gmlexhibition || root.global.rbCollegeExhibition)) ||
+        (root.RBC27.online && root.RBC27.online())) return;
+    var stamp = year + ':' + week;
+    for (var i = 0; i < root.ds_list_size(m.gmlroster); i++) {
+      var p = root.ds_list_find_value(m.gmlroster, i);
+      if (!exists(p) || String(get(p, 'rb_dev_xp_stamp')) !== stamp ||
+          String(get(p, 'rb_week_growth_stamp')) === stamp ||
+          (m.gmlqb_mode && Number(get(p, 'position')) === 1) ||
+          get(p, 'rb_reserve') || get(p, 'resting') || get(p, 'suspended') ||
+          Number(get(p, 'condition')) < 0 || Number(get(p, 'injuredWeeks')) > 0 ||
+          Number(get(p, 'rb_redshirt_year')) === year ||
+          !USER_BARS.every(function(k) { return Number.isFinite(Number(get(p,k))) && Number(get(p,k)) >= 0; })) continue;
+      var xp = Math.max(0, Number(get(p, 'rb_dev_xp_awarded')) || 0);
+      var performance = .85 + Math.min(.45, xp / 150);
+      var participation = get(p, 'backup') ? .45 : 1;
+      var progress = clamp(get(p, 'rb_week_growth'), 0, .999) +
+        weeklyGrowthRate(get(p, 'age'), userTrait(p), participation, performance);
+      var points = Math.floor(progress);
+      if (points && growUser(p, points) && typeof root.rb_nil_refresh_owned_market_value === 'function')
+        root.rb_nil_refresh_owned_market_value(p);
+      set(p, 'rb_week_growth', progress - points);
+      set(p, 'rb_week_growth_stamp', stamp);
+    }
+  }
+  if (root.RBC27 && root.RBC27.week)
+    root.RBC27.week.listen('patch29-development', {before: weeklyUserGrowth});
+
   function userOffseasonGrowth(m) {
     if (!m || !m.gmlco_mode || !m.gmlroster || !root.ds_exists(m.gmlroster, 2)) return;
     var me = root.gml_Script_s_get_team_by_id(m, m, m.gmlmyteam_id);
@@ -706,5 +742,5 @@
   root.RBC27DynastyBalance = {board: BOARD, userOffseasonGrowth: userOffseasonGrowth, boardClasses: boardClasses, seedFor: seedFor, prefixSeed: prefixSeed,
     basePrestige: basePrestige, userStanding: userStanding, classMax: classMax, scalePool: scalePool,
     simK: function (k) { if (k != null) SIM_K = Number(k); return SIM_K; },
-    toUpperScale: toUpperScale, divisionAdjust: divisionAdjust, cpuHomeChance: cpuHomeChance};
+    toUpperScale: toUpperScale, divisionAdjust: divisionAdjust, cpuHomeChance: cpuHomeChance, weeklyGrowthRate: weeklyGrowthRate, cpuTrait: traitOf, weeklyUserGrowth: weeklyUserGrowth};
 })(typeof window !== 'undefined' ? window : null);

@@ -1546,7 +1546,20 @@
       if(week>=1)for(var pi=0;pi<roster.length;pi++) {
         var p=roster[pi];
         if(p.injuredWeeks>0){p.injuredWeeks--;continue;}
-        p.progress=(Number(p.progress)||0)+0.008+(game?0.011:0.005)*(.7+Math.random()*.6);
+        var balance=root.RBC27DynastyBalance;
+        if(!master.rbHS && balance && balance.weeklyGrowthRate && balance.cpuTrait &&
+           !(root.RBC27 && root.RBC27.online && root.RBC27.online())) {
+          var played=p.rb_last_match_stamp===stamp;
+          var stats=played&&p.lastGame&&p.lastGame.stats||{};
+          var impact=(Number(stats.touchdowns)||0)+(Number(stats.rush_touchdowns)||0)+
+            (Number(stats.sacks)||0)+(Number(stats.int)||0)+(Number(stats.tackles)||0)/5;
+          if(game && !p.redshirt && !p.benched && !p.rb_benched) {
+            p.progress=(Number(p.progress)||0)+.18*balance.weeklyGrowthRate(p.age,
+              balance.cpuTrait(p),played?1:.45,.85+Math.min(.45,impact*.08));
+          }
+        } else {
+          p.progress=(Number(p.progress)||0)+0.008+(game?0.011:0.005)*(.7+Math.random()*.6);
+        }
         if(p.progress>=0.18&&(p.rb_talent_tier||p.stars<(p.potential||5))){
           var fields=['rbSpeed','rbStrength','rbSkill','rbStamina'];
           var caps=fields.map(function(k){
