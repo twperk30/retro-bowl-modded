@@ -59,4 +59,6 @@
     listen: listen,
     ids: function () { return listeners.map(function (l) { return l.id; }); }
   };
+  if (root.RBC27DynastyBalance && root.RBC27DynastyBalance.weeklyUserGrowth)
+    RBC27.week.listen('patch29-development', {before: root.RBC27DynastyBalance.weeklyUserGrowth});
 })(typeof window !== 'undefined' ? window : this);
