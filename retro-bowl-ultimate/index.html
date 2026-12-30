@@ -17,8 +17,8 @@
 <style>
 @font-face{font-family:RBUPixel;src:url(game/beta/PixelOperator8-Bold.woff2) format("woff2");font-display:swap}
 html,body{margin:0;height:100%;overflow:hidden;background:#392751}
-#stage{position:fixed;inset:0;overflow:hidden}
-#game{position:absolute;left:0;top:0;width:100%;height:100%;border:0;transform-origin:0 0}
+#stage{position:fixed;top:env(safe-area-inset-top,0px);right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px);left:env(safe-area-inset-left,0px);overflow:hidden}
+#game{position:absolute;left:0;top:0;display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:none;max-height:none;border:0;transform-origin:0 0}
 #tip{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2;
   display:flex;gap:10px;align-items:center;box-sizing:border-box;width:min(360px,calc(100% - 20px));padding:10px 12px;
   color:#fff;background:#3b2850;border:3px solid #fff;box-shadow:-3px 3px #5c5c5c;font:11px/1.6 RBUPixel,monospace;text-transform:uppercase}
@@ -35,19 +35,37 @@ html,body{margin:0;height:100%;overflow:hidden;background:#392751}
   frame.src = "game/" + location.search + location.hash;
   // Home screen apps on iPhone cannot lock orientation, so an upright phone
   // gets the game turned sideways, the same as full screen on the main page.
-  var upright = matchMedia("(orientation: portrait) and (pointer: coarse)");
+  var coarse = matchMedia("(pointer: coarse)");
+  var pending = false;
   function fit() {
-    var width = stage.clientWidth, height = stage.clientHeight, turned = upright.matches, across = width;
+    var width = stage.clientWidth, height = stage.clientHeight;
+    if (width < 1 || height < 1) return;
+    // Measure the actual safe-area container, not the possibly stale
+    // orientation query during iOS home-screen startup or rotation.
+    var turned = (coarse.matches || navigator.maxTouchPoints > 0) && height > width;
+    var across = width;
     if (turned) { var swap = width; width = height; height = swap; }
     var scale = Math.min(1, width / 480, height / 270);
     frame.style.width = width / scale + "px";
     frame.style.height = height / scale + "px";
-    frame.style.transform = (turned ? "translateX(" + across + "px) rotate(90deg) " : "") + "scale(" + scale + ")";
+    frame.style.transform = (turned ? "translateX(" + across + "px) rotate(90deg) " : "") +
+      (scale < 1 ? "scale(" + scale + ")" : "");
+    if (!turned && scale === 1) frame.style.transform = "none";
   }
-  addEventListener("resize", fit);
-  upright.addEventListener("change", fit);
+  function refresh() {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(function () { pending = false; fit(); });
+  }
+  addEventListener("resize", refresh);
+  addEventListener("orientationchange", refresh);
+  addEventListener("pageshow", refresh);
+  document.addEventListener("visibilitychange", refresh);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", refresh);
+  if (window.ResizeObserver) new ResizeObserver(refresh).observe(stage);
+  if (coarse.addEventListener) coarse.addEventListener("change", refresh);
   fit();
-  frame.addEventListener("load", function () { frame.contentWindow.focus(); });
+  frame.addEventListener("load", function () { refresh(); frame.contentWindow.focus(); });
 
   var installed = navigator.standalone || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
   var iphone = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
