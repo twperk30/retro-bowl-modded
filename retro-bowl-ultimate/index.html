@@ -36,7 +36,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#392751}
 (function () {
   var frame = document.getElementById("game"), stage = document.getElementById("stage");
   var gameUrl = new URL("game/" + location.search + location.hash, location.href);
-  gameUrl.searchParams.set("displayBuild", "match-fit-3");
+  gameUrl.searchParams.set("displayBuild", "safe-fit-4");
   frame.src = gameUrl.href;
   // Let iOS rotate the actual app. Rotating the iframe with a CSS transform
   // can leave its child viewport in the previous orientation on WebKit.
