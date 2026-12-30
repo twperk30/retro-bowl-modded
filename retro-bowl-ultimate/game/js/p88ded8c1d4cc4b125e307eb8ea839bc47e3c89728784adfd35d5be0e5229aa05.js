@@ -1379,6 +1379,19 @@
   // Route-aware DB footwork: backpedal with vertical releases, turn and run
   // once the receiver approaches, and drive inside/downhill on underneath
   // breaks. Never chase a receiver's current coordinates indiscriminately.
+  // Intelligence uses visible motion only; offline Realism scales reaction
+  // and coordination, not speed or tackling strength.
+  function defensiveIQ(cont,p){
+    try{
+      if(root.RBC27.online()||root.RBC27.bothHuman()||!root.RBC27Realism?.active(cont))return 0;
+      if(p&&(defense.selected===p&&defense.liveSnap||root.RBC27.modifiers('control.manualMovement').apply(false,{player:p,cont:cont})))return 0;
+      return clamp((Number(root.RBC27Difficulty.brain(cont))||3)/4,.25,1);
+    }catch(_){return 0;}
+  }
+  function coverageReaction(iq,skill){return Math.round(140-50*iq-4*iq*(clamp(skill,1,10)-5));}
+  function motionLead(forward,lateral,iq){
+    return Math.abs(forward)>.28?12+4*iq:Math.abs(lateral)>.2?8+3*iq:7;
+  }
   function dbLeverageMove(p, cont, target, depth, force) {
     var dir=driveDir(cont,target), goal=isRedZone(cont);
     var forward=number(target.hspeed,0)*dir;
@@ -1387,6 +1400,7 @@
     // A comeback must physically begin and stay broken for ~140 ms before
     // the DB changes from backpedaling to driving downhill. During that
     // recognition window he still follows his assignment over the top.
+    var iq=defensiveIQ(cont,p),skill=number(p.gmlskill,5);
     var backward=forward < -0.10, now=Date.now();
     if (p.rbDBMatchedTarget!==target) {
       p.rbDBMatchedTarget=target;
@@ -1397,13 +1411,14 @@
       p.rbDBUnderConfirmed=false;
     } else if (backward) {
       if (!p.rbDBUnderSince) p.rbDBUnderSince=now;
-      if (now-p.rbDBUnderSince>=140) p.rbDBUnderConfirmed=true;
+      if (now-p.rbDBUnderSince>=coverageReaction(iq,skill)) p.rbDBUnderConfirmed=true;
     }
     var underneath=backward && !!p.rbDBUnderConfirmed;
     var vertical=!underneath && (forward > 0.14 || backward);
     var projected=number(target.x,p.x)+number(target.hspeed,0)*
       (vertical?8:underneath?5:6);
     var cushion=goal?(vertical?24:12):(vertical?46:22);
+    cushion-=vertical?Math.round(iq*7):Math.round(iq*4);
     var tx,ty,mode;
     if(underneath){
       // Break toward the QB/catch window, but stay between the inside
@@ -1449,6 +1464,7 @@
       underneath.serial === serial ? underneath : null;
     if (prior && now - prior.time < 72) return prior.matches;
     var pairs = [], matches = new Map(), coveredRoutes = new Set();
+    var iq=defensiveIQ(cont);
     var los = scrimmageX(cont), dir = driveDir(cont);
     var routes = players.filter(function (r) {
       var pos = Number(r.gmlposition), depth = (r.x - los) * dir;
@@ -1456,13 +1472,19 @@
     });
     list(ASSET_DEFENSE).forEach(function (d) {
       if (!d || d.gmloffense || d.gmldead || slotOf(d) < 5 || blitzing(cont, slotOf(d))) return;
+      if(iq&&(defense.selected===d&&defense.liveSnap||root.RBC27.modifiers('control.manualMovement').apply(false,{player:d,cont:cont})))return;
       var spec = zoneSpec(d, cont);
       if (spec.deep) return;
       routes.forEach(function (r) {
         var lateral = Math.abs(r.y - spec.y);
         if (lateral > spec.width / 2 + 15) return;
-        var cost = lateral + Math.abs(r.x - spec.x) * .36;
-        if (prior && prior.matches.get(d) === r) cost -= 18;
+        var cost=lateral+Math.abs(r.x-spec.x)*.36;
+        if(iq){
+          var predictedY=r.y+number(r.vspeed,0)*8*iq;
+          cost+=Math.abs(predictedY-spec.y)*.25*iq+Math.hypot(r.x-d.x,r.y-d.y)*.18*iq;
+          if(Math.abs(predictedY-spec.y)>spec.width/2+20)cost+=24*iq;
+        }
+        if(prior&&prior.matches.get(d)===r)cost-=18-6*iq;
         pairs.push({defender:d, route:r, cost:cost});
       });
     });
@@ -1551,7 +1573,8 @@
       // window so crossing routes do not cause target thrashing.
       if (enteringZone || target === preferred) {
         p.rbDefenseZoneMatch = target;
-        var lead = /streak|post|corner|dig/i.test(String(target.gmlmy_route_name || '')) ? 13 : 9;
+        var iq=defensiveIQ(cont,p);
+        var lead=iq?motionLead(number(target.hspeed,0)*driveDir(cont,target),number(target.vspeed,0),iq):(/streak|post|corner|dig/i.test(String(target.gmlmy_route_name||''))?13:9);
         tx = Number(target.x) + number(target.hspeed, 0) * lead;
         ty = Number(target.y) + number(target.vspeed, 0) * lead;
         var verticalThreat = spec.deep &&
@@ -1598,6 +1621,8 @@
     // routes need less lead so the defender can break downhill on the catch.
     var leadFrames = /streak|post|corner|dig/i.test(route) ? 16 :
       /slant|out|flat|screen|hitch|curl/i.test(route) ? 9 : 12;
+    var iq=defensiveIQ(cont,p);
+    if(iq)leadFrames=motionLead(number(target.hspeed,0)*dir,number(target.vspeed,0),iq);
     var cushionYards = slot >= 7 ? depthForCoverage(Number(cont.rbDefenseCoverage)) : 1;
     var currentX = number(target.x, p.x);
     var predictedX = currentX + number(target.hspeed, 0) * leadFrames;
@@ -1708,6 +1733,7 @@
     var inZone=Math.abs(arrival.y-spec.y)<=spec.width/2+32 &&
       Math.abs(arrival.x-spec.x)<(spec.deep?290:185);
     var passThreat=offense().some(function(r) {
+      if(!r||r.gmldead||r.gmlte_blocking||Number(r.gmlposition)<2||Number(r.gmlposition)>4)return false;
       var lead=Math.min(12,arrival.frames);
       return Math.hypot(
         number(r.x,0)+number(r.hspeed,0)*lead-arrival.x,
@@ -2285,7 +2311,8 @@
     var share = baseInterceptShare();
     if (interceptShareModifiers) share = Number(interceptShareModifiers.apply(share,
       {player:p, cont:cont, carrier:carrier, run:!!run}));
-    share = clamp(number(share, 0), 0, 1);
+    var iq=defensiveIQ(cont,p);
+    share=clamp(number(share,0)+iq*.15,0,1);
     var meet = share > 0 ? interceptPoint(p, carrier) : null;
     if (meet) {
       target.x += (meet.x - target.x)*share;
