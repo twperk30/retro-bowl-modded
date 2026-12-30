@@ -285,6 +285,13 @@
        (p.gmltackling&&p.gmltackling!==-4)||p.rbTruckUntil>now())return;
     var dir=Number(c.gmldrivedir)||Number(p.gmlfacing)||1;
     if(Math.abs(dir)!==1)return;
+    // Native live sidelines are y=132 and y=468; retain a safety margin.
+    var q=Number(c.gmlquarter),sec=Number(c.gmlminutes)*60+Number(c.gmlseconds);
+    var pos=Number(c.gmlpossession),sc=c.gmlteam_score||[];
+    var own=Number(sc[pos]),opp=Number(sc[1-pos]);
+    var hurry=Number.isFinite(own)&&Number.isFinite(opp)&&sec>0&&
+      ((q===2&&sec<=30)||(q===4&&sec<=120&&own<opp));
+    var edge=Math.min(p.y-132,468-p.y),out=p.y<300?-1:1;
     var key=carryKey(p),t=now();
     if(p.rbVisionKey!==key){p.rbVisionKey=key;p.rbVisionNext=0;p.rbVisionAngle=0;p.rbJukeNext=0;p.rbJukeUntil=0;p.rbJukeCount=0;}
     if(t>=p.rbVisionNext){
@@ -297,6 +304,11 @@
       [0,-22,22,-42,42,-65,65].forEach(function(a){
         var rad=a*Math.PI/180,dx=dir*Math.cos(rad),dy=Math.sin(rad);
         var score=35*Math.cos(rad)-Math.abs(a-p.rbVisionAngle)*0.12;
+        if(!hurry){
+          var projectedY=p.y+dy*45;
+          var margin=Math.min(projectedY-132,468-projectedY);
+          score-=Math.max(0,24-margin)*4;
+        }else if(edge<55&&dy*out>0){score+=18*dy*out;}
         ds.forEach(function(d){
           var x=d.x-p.x+Math.max(-18,Math.min(18,(Number(d.hspeed)||0)*6)),y=d.y-p.y+Math.max(-18,Math.min(18,(Number(d.vspeed)||0)*6)),along=x*dx+y*dy;
           if(along< -8||along>100)return;
@@ -345,6 +357,9 @@
       p.rbVisionAngle=angle;p.rbVisionNext=t+Math.max(100,250-speed*12);
     }
     var a=(t<p.rbJukeUntil?p.rbJukeAngle:p.rbVisionAngle)*Math.PI/180;
+    // Apply every frame, including during a juke, without changing the move roll.
+    if(!hurry&&edge<24&&Math.sin(a)*out>0)a=-out*Math.PI/8;
+    if(!hurry&&edge<10)a=-out*Math.PI/4;
     p.gmljdir=root.point_direction(0,0,dir*Math.cos(a),Math.sin(a));
     p.gmljforce=1;
   }
