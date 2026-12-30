@@ -290,9 +290,25 @@
         }
         try { new PerformanceObserver(function (list) { files += list.getEntries().length; }).observe({ type: "resource", buffered: true }); } catch (e) {}
         var slow = false;
+        window.RBUStartupStage = "Loading scripts";
+        window.addEventListener("error", function(e) {
+            window.RBUStartupError = String(e.message || (e.target && e.target.src) || "Resource error").slice(0,180);
+        }, true);
+        window.addEventListener("unhandledrejection", function(e) {
+            window.RBUStartupError = String(e.reason || "Promise rejected").slice(0,180);
+        });
         function offerReload() {
             slow = true;
-            window.RBUBootMessage("STILL LOADING. SLOW CONNECTION?");
+            window.RBUBootMessage("STILL LOADING: " + window.RBUStartupStage + (window.RBUStartupError ? " / " + window.RBUStartupError : ""));
+            var detail = document.createElement("p");
+            detail.style.cssText = "font:12px monospace;color:white;max-width:85%;overflow-wrap:anywhere;text-align:center";
+            boot.appendChild(detail);
+            function diagnostic() {
+                if (!detail.isConnected) return;
+                detail.textContent = "Stage: " + window.RBUStartupStage + " | Resources: " + files + " | Engine: " + !!window.g_pBuiltIn + " | Menu ready: " + !!(window.RBC27Home && window.RBC27Home.state && window.RBC27Home.state.ready) + (window.RBUStartupError ? " | Error: " + window.RBUStartupError : "");
+                setTimeout(diagnostic,1000);
+            }
+            diagnostic();
             var button = document.createElement("button");
             button.textContent = "RELOAD";
             button.onclick = function () { location.reload(); };
@@ -1004,6 +1020,7 @@ if(mobile){
                 gameStarted = true;
                 // Warm the crowd before GameMaker creates match sprites.
                 // Fall back after two seconds if a mobile request hangs.
+                window.RBUStartupStage = "Asset warmup";
                 const warmup = Promise.allSettled([
                     window.RBC27CrowdPreload || Promise.resolve(),
                     window.RBC27LogoPreload || Promise.resolve(),
@@ -1012,18 +1029,20 @@ if(mobile){
                 const safeWarmup = Promise.race([warmup,
                     new Promise(resolve => setTimeout(resolve, 25000))]);
                 const initialize = () => {
-                    GameMaker_Init();
+                    window.RBUStartupStage = "Engine initialization";
+                    try { GameMaker_Init(); window.RBUStartupStage = "Waiting for engine menu"; } catch(e) { window.RBUStartupError = String(e); throw e; }
                     const scorebugMod = document.createElement("script");
                     scorebugMod.src = "js/p04302ef5d95a888b621d74b3e7b4ca7bb11a07923de24ea434700fcf38e5310a.js";
                     scorebugMod.onload = () => { URL.revokeObjectURL(scorebugMod.src); console.log("[Scorebug] Loaded."); };
                     scorebugMod.onerror = () => { URL.revokeObjectURL(scorebugMod.src); console.error("[Scorebug] Failed."); };
                     document.body.appendChild(scorebugMod);
                 };
-                Promise.all([safeWarmup, window.RBC27SupportReady, window.RBUTextures]).then(initialize);
+                Promise.all([safeWarmup, window.RBC27SupportReady, window.RBUTextures]).then(initialize).catch(function(e){ window.RBUStartupError = String(e); });
             };
 
 			// Install the field matchup listener before GameMaker can log the
 			// opening matchup; its script buffers messages while assets initialize.
+			window.RBUStartupStage = "Field script";
 			const fieldMod = document.createElement("script");
 			fieldMod.src = "js/pa2d6b0df1d17e728942616b09ca168eda9c90770c9ad0380af3a611786163e27.js";
 			fieldMod.onload = () => { URL.revokeObjectURL(fieldMod.src);
