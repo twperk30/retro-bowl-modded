@@ -275,6 +275,44 @@
     }else p.gmljforce=0;
     return true;
   }
+  // Career teammate vision: choose a forward lane only after possession.
+  function cpuCarry(p,c,b) {
+    var career=root.RBC27CareerMatchday;
+    if(!career||!career.careerMatch()||root.RBC27.online()||
+       !p.gmloffense||p.gmldead||!carrying(p,b)||career.mine(p,c)||
+       Number(c.gmlstate)!==2||Number(c.gmlkicking)!==0||
+       Number(c.gmlpossession)!==Number(c.gmlhuman_team)||c.rbLivePunt||
+       (p.gmltackling&&p.gmltackling!==-4)||p.rbTruckUntil>now())return;
+    var dir=Number(c.gmldrivedir)||Number(p.gmlfacing)||1;
+    if(Math.abs(dir)!==1)return;
+    var key=carryKey(p),t=now();
+    if(p.rbVisionKey!==key){p.rbVisionKey=key;p.rbVisionNext=0;p.rbVisionAngle=0;}
+    if(t>=p.rbVisionNext){
+      function attr(q,k){try{var v=Number(root.gml_Script_s_get_attribute(q,c,q.gmlpmap,k));return Number.isFinite(v)?Math.max(1,Math.min(10,v)):5;}catch(_){return 5;}}
+      var speed=attr(p,'speed'),power=attr(p,'strength');
+      var ds=(root.GetWithArray(root.YYASSET_REF(0x6d))||[]).filter(function(d){
+        return d&&!d.gmldead&&Number(d.gmlanim)!==4&&Math.hypot(d.x-p.x,d.y-p.y)<115;
+      });
+      var best=-Infinity,angle=0;
+      [0,-22,22,-42,42,-65,65].forEach(function(a){
+        var rad=a*Math.PI/180,dx=dir*Math.cos(rad),dy=Math.sin(rad);
+        var score=35*Math.cos(rad)-Math.abs(a-p.rbVisionAngle)*0.12;
+        ds.forEach(function(d){
+          var x=d.x-p.x,y=d.y-p.y,along=x*dx+y*dy;
+          if(along< -8||along>100)return;
+          var lateral=Math.abs(x*dy-y*dx);
+          var tracking=attr(d,'speed'),tackle=attr(d,'strength');
+          var risk=1+(tracking-speed)*0.045+(tackle-power)*0.035;
+          score-=Math.max(0,32-lateral)*Math.max(0,1-along/115)*risk*1.8;
+        });
+        if(score>best){best=score;angle=a;}
+      });
+      p.rbVisionAngle=angle;p.rbVisionNext=t+Math.max(100,250-speed*12);
+    }
+    var a=p.rbVisionAngle*Math.PI/180;
+    p.gmljdir=root.point_direction(0,0,dir*Math.cos(a),Math.sin(a));
+    p.gmljforce=1;
+  }
   // IJKL held: a heading, or null when none (or opposite keys only) is held.
   function keyHeading(pressed) {
     var check = pressed ? root.keyboard_check_pressed : root.keyboard_check;
@@ -310,6 +348,7 @@
       try{result=native.apply(this,arguments);}finally{if(deny)g.gmlgamepad=pad;}
       if(c&&b&&steerRoute(p,c,b))return result;
       if(c&&b)root.RBC27.modifiers('control.cpuReceiverOffense').apply(null,{player:p,cont:c,ball:b});
+      try { if(c&&b)cpuCarry(p,c,b); } catch (_) {}
       var who = steerer(p);
       if (who === 'local') {
         var keys = keyHeading();
