@@ -1689,6 +1689,43 @@
   // offense player's AI tick through 'offense.aim' modifiers, which run
   // after this steering on every tick (blocking.js: OL push).
   var aimModifiers = root.RBC27 && root.RBC27.modifiers('offense.aim');
+  // Coordinate protection using current positions and visible rush movement.
+  function protectionAssignments(linemen,rushers,qb,dir,iq){
+    var pairs=[],used=new Set(),assigned=new Map();
+    linemen.forEach(function(p){
+      rushers.forEach(function(d){
+        var dx=d.x-p.x,dy=d.y-p.y,dist=Math.hypot(dx,dy);
+        if(dx*dir< -45||dx*dir>140||Math.abs(dy)>88||dist>150)return;
+        var qdist=Math.hypot(d.x-qb.x,d.y-qb.y);
+        var closing=Math.max(0,-(Number(d.hspeed)||0)*dir);
+        var cost=dist+Math.abs(dy)*.45+qdist*.30*iq-closing*12*iq;
+        pairs.push({p:p,d:d,cost:cost});
+      });
+    });
+    pairs.sort(function(a,b){return a.cost-b.cost;});
+    pairs.forEach(function(a){if(!assigned.has(a.p)&&!used.has(a.d)){assigned.set(a.p,a.d);used.add(a.d);}});
+    return assigned;
+  }
+  var protectionCache=null;
+  function protectionIQ(cont){
+    try{if(root.RBC27.online()||root.RBC27.bothHuman()||!root.RBC27Realism?.active(cont))return 0;
+      return clamp((Number(root.RBC27Difficulty.brain(cont))||3)/4,.25,1);
+    }catch(_){return 0;}
+  }
+  function protectionTarget(p,cont,iq){
+    var now=Date.now(),serial=cont.rbDefensePlanSerial;
+    if(!protectionCache||protectionCache.cont!==cont||protectionCache.serial!==serial||now-protectionCache.time>Math.round(190-100*iq)){
+      var off=list(PLAYER_OFFENSE),def=list(PLAYER_DEFENSE);
+      var qb=off.find(function(q){return q&&!q.gmldead&&Number(q.gmlposition)===1;});
+      if(!qb)return null;
+      var line=off.filter(function(q){return q&&!q.gmldead&&Number(q.gmlposition)===5&&!(q.gmltackling&&q.gmltackling!==-4);});
+      var engaged=new Set(off.filter(function(q){return q&&q.gmltackling&&q.gmltackling!==-4;}).map(function(q){return q.gmltackling;}));
+      var rushers=def.filter(function(d){return d&&!d.gmldead&&Number(d.gmlanim)!==4&&Number(d.gmlposition)>=6&&Number(d.gmlposition)<=9&&!engaged.has(d.id)&&!(d.gmltackling&&d.gmltackling!==-4);});
+      protectionCache={cont:cont,serial:serial,time:now,targets:protectionAssignments(line,rushers,qb,dirFor(cont),iq)};
+    }
+    var target=protectionCache.targets.get(p);
+    return target&&!target.gmldead&&!(target.gmltackling&&target.gmltackling!==-4)?target:null;
+  }
   function offenseAim(originalAimOffense) {
     return function (p, other) {
       var result = originalAimOffense.apply(this, arguments);
@@ -1736,10 +1773,14 @@
           var candidate = dist + Math.abs(dy) * 0.18;
           if (candidate < score) { score = candidate; threat = d; }
         }
+        var iq=protectionIQ(cont);
+        if(iq&&!calledRun(cont))threat=protectionTarget(p,cont,iq);
         if (threat) {
           var tx = Number(threat.x) - dir * 14;
           tx = dir > 0 ? Math.min(tx, scrim + 10) : Math.max(tx, scrim - 10);
-          setMove(p, clamp(tx, 110, 2490), fieldY(threat.y), 0.78);
+          var lead=iq&&!calledRun(cont)?iq*5:0;
+          var ty=Number(threat.y)+clamp((Number(threat.vspeed)||0)*lead,-15,15);
+          setMove(p, clamp(tx, 110, 2490), fieldY(ty), 0.78);
         } else {
           setMove(p, clamp(anchorX, 110, 2490), fieldY(anchorY), 0.28);
         }
@@ -1785,7 +1826,9 @@
       var dist = Math.hypot(Number(d.x) - Number(p.x), Number(d.y) - Number(p.y));
       if (ahead < -30 || dist > 150) continue;
       var toCarrier = carrier ? Math.abs(Number(d.y) - Number(carrier.y)) : 0;
-      var value = dist + toCarrier * 0.25;
+      var iq=protectionIQ(cont);
+      var occupied=iq&&d.gmltackling&&d.gmltackling!==-4;
+      var value=dist+toCarrier*(.25+.30*iq)+(occupied?70*iq:0);
       if (value < best) { best = value; chosen = d; }
     }
     if (!chosen) return false;
