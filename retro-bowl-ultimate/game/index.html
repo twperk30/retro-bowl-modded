@@ -2,6 +2,24 @@
 <html lang="en">
 
 <!-- Custom PreHead code is injected here -->
+<script>
+(function(){
+ if(new URLSearchParams(location.search).get("careerDebug")!=="1")return;
+ var log=[],panel,body;
+ function note(msg){log.push(String(msg).slice(0,500));if(log.length>25)log.shift();if(body)body.textContent=log.join("\n");}
+ window.addEventListener("error",function(e){note(e.message?e.message+" @ "+(e.filename||"").split("/").pop()+":"+e.lineno:"Resource error: "+(e.target?.src||e.target?.href||"unknown"));},true);
+ window.addEventListener("unhandledrejection",function(e){note("Promise: "+(e.reason?.stack||e.reason));});
+ ["error","warn"].forEach(function(k){var original=console[k];console[k]=function(){note(k+": "+Array.from(arguments).map(function(x){return x?.stack||String(x);}).join(" "));return original.apply(console,arguments);};});
+ function mount(){
+  panel=document.createElement("div");panel.style.cssText="position:fixed;z-index:2147483647;bottom:8px;left:8px;color:white;font:12px monospace;max-width:95vw";
+  var button=document.createElement("button");button.textContent="CAREER DEBUG";button.style.cssText="background:#222;color:white;padding:8px;border:1px solid white";
+  body=document.createElement("pre");body.hidden=true;body.style.cssText="background:#111;color:white;white-space:pre-wrap;max-height:45vh;overflow:auto;padding:8px;user-select:text";
+  button.onclick=function(){body.hidden=!body.hidden;var w=window;var room;try{room=w.g_pBuiltIn?.get_current_room();}catch(e){room=String(e);}note("Room "+room+"; home ready "+w.RBC27Home?.state?.ready+"; home visible "+w.RBC27Home?.state?.visible+"; journey "+!!w.RBC27Journey+"; league "+!!w.RBC27ProLeague);};
+  panel.append(button,body);document.body.append(panel);note("Diagnostic build: career-debug-1");
+ }
+ if(document.body)mount();else document.addEventListener("DOMContentLoaded",mount,{once:true});
+})();
+</script>
 
 <!-- Ad Blocker - Load early to prevent Poki SDK initialization -->
 <script src="js/p825e4e721613deee14c51a8621d16df13a16adf6454629368514703fe9cf4de0.js" onload="window.URL.revokeObjectURL(this.src)" onerror="window.URL.revokeObjectURL(this.src)"></script>
