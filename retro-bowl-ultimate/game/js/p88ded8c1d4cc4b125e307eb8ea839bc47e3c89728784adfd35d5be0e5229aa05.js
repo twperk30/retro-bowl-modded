@@ -11,12 +11,12 @@
   if (RBC27 && typeof RBC27.feature === 'function') {
     RBC27.knobs('CPU brain', [
       {key:'cpuCoordinatedDefense', label:'CPU defense: zone handoffs and edge contain', toggle:true, on:false},
-      {key:'cpuTwoMinuteScore', label:'CPU defense: two-minute calls by score', toggle:true, on:false}
+      {key:'cpuTwoMinuteScore', label:'CPU defense: two-minute calls by score', toggle:true, on:true}
     ]);
     RBC27.feature({id:'cpuCoordinatedDefense', area:'gameplay', name:'Coordinated CPU defense',
       default:false, online:'off'});
     RBC27.feature({id:'cpuTwoMinuteScore', area:'gameplay', name:'Score-aware CPU two-minute defense',
-      default:false, online:'off'});
+      default:true, online:'off'});
   }
   function coordinatedPass(cont, ball) {
     return ball && !ball.gmlis_dead && Number(ball.gmlstate) === 2 && !cont.gmlrunning_play &&
@@ -218,7 +218,9 @@
   function chooseCoverage(cont, roll, exclude) {
     var scoreRow = scoreAwareRow(cont);
     var situation = classify(cont);
-    var choices = (scoreRow ? scoreRows[scoreRow] : weights[situation] || weights.first10).slice();
+    var baseRow=weights[situation]||weights.first10;
+    var iq=scoreRow?defensiveIQ(cont):0;
+    var choices=baseRow.map(function(w,i){return scoreRow?w*(1-iq)+scoreRows[scoreRow][i]*iq:w;});
     if (coverageModifiers && !scoreRow) {
       var moved = coverageModifiers.apply(choices, {cont: cont, situation: situation});
       if (Array.isArray(moved) && moved.length === choices.length &&
