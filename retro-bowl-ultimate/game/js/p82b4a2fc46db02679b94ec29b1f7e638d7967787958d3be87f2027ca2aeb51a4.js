@@ -233,8 +233,19 @@
     return H.button(body,x,y,w,h,go,cls,true);
   }
   // A team's win-loss record from the save, or null.
-  function record(uid){
+  function record(uid, x){
     if(uid==null||uid<0)return null;
+    if(x?.pro){
+      // NFL club IDs overlap college team IDs. Never read college records
+      // for an NFL matchup, including when league data is not ready.
+      if(x.preview)return null;
+      try{
+        const league=root.RBC27ProLeague?.state(), core=root.RBC27FranchiseCore;
+        if(!league||!core)return null;
+        const rec=core.table(league).find(r=>r.id===Number(uid));
+        return rec?rec.w+'-'+rec.l+(rec.t?'-'+rec.t:''):null;
+      }catch(_){return null;}
+    }
     try{
       const m=C.master(),t=root.gml_Script_s_get_team_by_id(m,m,uid);
       if(C.exists(t))return (C.get(t,'wins')||0)+'-'+(C.get(t,'losses')||0);
@@ -247,10 +258,10 @@
     let out=box(left,y,w,h,info.fill);
     const side=Math.min(h-10,34),mid=left+w/2;
     out+=logo(us.uid,left+6,y+(h-side)/2,side,pro)+text(String(us.name).toUpperCase(),left+side+12,y+5,w/2-side-30,15,9)+
-      text(record(us.uid)||(info.line||''),left+side+12,y+21,w/2-side-30,13,8,muted);
+      text(record(us.uid,x)||(info.line||''),left+side+12,y+21,w/2-side-30,13,8,muted);
     out+=text(them.uid==null?'':them.at?'AT':'VS',mid-14,y,28,h,9,gold,'center');
     out+=logo(them.uid,left+w-side-6,y+(h-side)/2,side,pro)+text(String(them.name).toUpperCase(),mid+16,y+5,w/2-side-30,15,9,'#fff','right')+
-      text(record(them.uid)||info.right||'',mid+16,y+21,w/2-side-30,13,8,muted,'right');
+      text(record(them.uid,x)||info.right||'',mid+16,y+21,w/2-side-30,13,8,muted,'right');
     if(info.label)out+=box(left+w/2-50,y-6,100,11,'#241934')+text(info.label,left+w/2-50,y-6,100,11,7,gold,'center');
     return out;
   }
