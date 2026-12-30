@@ -120,6 +120,16 @@
             border: 0px;
         }
 
+        /* Keep the embedded document from growing to match a native render
+           surface. The canvas backing size is not the CSS viewport size. */
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            overscroll-behavior: none;
+            -webkit-text-size-adjust: 100%;
+        }
+
         /* iOS Safari: a long press or double tap on the game selected the
            page (blue highlight), opened the copy/look-up callout or flashed
            the tap highlight. The game is drawn on a canvas, so nothing on
@@ -407,10 +417,13 @@ function applyFrame(){
   set(document.documentElement,"background-color",bg);set(document.body,"background-color",bg);
   set(document.getElementById("gm4html5_div_id"),"background-color",bg);
   set(document.documentElement,"overflow","hidden");set(document.body,"overflow","hidden");
-  set(el,"position","fixed");set(el,"left",f.left+"px");set(el,"top",f.top+"px");
-  set(el,"right","auto");set(el,"bottom","auto");set(el,"margin","0px");set(el,"transform","none");
-  set(el,"max-width","none");set(el,"max-height","none");set(el,"width",f.width+"px");set(el,"height",f.height+"px");
-  set(el,"image-rendering","pixelated");
+  function setCanvasCSS(){
+    set(el,"position","fixed");set(el,"left",f.left+"px");set(el,"top",f.top+"px");
+    set(el,"right","auto");set(el,"bottom","auto");set(el,"margin","0px");set(el,"transform","none");
+    set(el,"max-width","none");set(el,"max-height","none");set(el,"width",f.width+"px");set(el,"height",f.height+"px");
+    set(el,"image-rendering","pixelated");
+  }
+  setCanvasCSS();
   if(typeof canvas==="undefined"||!canvas||typeof g_pBuiltIn==="undefined"||!g_pBuiltIn)return;
   var resized=canvas.width!==rw||canvas.height!==rh;
   if(resized)window_set_size(rw,rh);
@@ -439,8 +452,11 @@ function applyFrame(){
       if(cw>0&&ch>0&&Math.abs(cw/ch-f.aspect)>1e-6)camera_set_view_size(cam,cw,ch);
     }
   }
+  // The native room/renderer resize can rewrite CSS canvas dimensions.
+  // Restore the viewport fit AFTER all backing-surface changes.
+  setCanvasCSS();
   // Refresh the same bounds and scale used by native mouse/touch projection.
-  if((resized||layout!==lastLayout)&&typeof _ag==="function"&&typeof _bg!=="undefined"&&_bg){
+  if((resized||surfaceChanged||layout!==lastLayout)&&typeof _ag==="function"&&typeof _bg!=="undefined"&&_bg){
     _ag(canvas,_bg);_In1=_bg.top;_Jn1=_bg.left;_Kn1=_bg.right;_Ln1=_bg.bottom;
   }
   lastLayout=layout;
@@ -543,8 +559,8 @@ gml_Script_s_create_camera=function(_inst,_other){
   }
   applyFrame();
 };
-// Coalesce Safari toolbar, fullscreen and rotation notifications. Do not
-// resize on a timer, or alter the normal continuous gameplay camera.
+// Coalesce viewport events and repair layout only when the native room or
+// actual display bounds change. Do not resize continuously during gameplay.
 {
   var pendingViewport=false;
   function refreshViewport(){
@@ -555,8 +571,44 @@ gml_Script_s_create_camera=function(_inst,_other){
       if(typeof canvas!=="undefined"&&canvas&&typeof g_pBuiltIn!=="undefined"&&g_pBuiltIn&&!(window.RBC27NativeNameEditor&&window.RBC27NativeNameEditor.active))applyFrame();
     });
   }
+  var observedRoom=null, observedBox="", settleTimers=[];
+  function settleRoom(){
+    settleTimers.forEach(clearTimeout);
+    lastLayout="";
+    refreshViewport();
+    settleTimers=[60,180,400,850].map(function(ms){
+      return setTimeout(refreshViewport,ms);
+    });
+  }
+  // A room transition does not necessarily fire a browser resize event.
+  // Check inexpensive room/viewport geometry; touch the renderer only on
+  // transitions or a real mismatch. No reload and no save changes.
+  setInterval(function(){
+    if(document.hidden||typeof canvas==="undefined"||!canvas||
+       typeof g_pBuiltIn==="undefined"||!g_pBuiltIn||
+       (window.RBC27NativeNameEditor&&window.RBC27NativeNameEditor.active))return;
+    try{
+      var room=String(g_pBuiltIn.get_current_room()),playing=matchRoom();
+      // YY asset references may stringify identically; track match mode too.
+      var roomKey=room+":"+playing;
+      var v=viewportBox(playing),key=[v.width,v.height,v.left,v.top,window.devicePixelRatio].join(":");
+      if(roomKey!==observedRoom||key!==observedBox){
+        observedRoom=roomKey;observedBox=key;
+        if(window.scrollX||window.scrollY)window.scrollTo(0,0);
+        settleRoom();
+        return;
+      }
+      var f=viewportFit(playing),rect=canvas.getBoundingClientRect();
+      if(Math.abs(rect.width-f.width)>1||Math.abs(rect.height-f.height)>1||
+         Math.abs(rect.left-f.left)>1||Math.abs(rect.top-f.top)>1||
+         canvas.width!==f.renderWidth||canvas.height!==f.renderHeight){
+        lastLayout="";
+        refreshViewport();
+      }
+    }catch(_){}
+  },250);
   window.addEventListener("resize",refreshViewport);
-  window.addEventListener("orientationchange",refreshViewport);
+  window.addEventListener("orientationchange",settleRoom);
   window.addEventListener("pageshow",refreshViewport);
   document.addEventListener("fullscreenchange",refreshViewport);
   document.addEventListener("webkitfullscreenchange",refreshViewport);
