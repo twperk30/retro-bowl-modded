@@ -85,15 +85,32 @@
   }
   noNativeDifficulty();
   // Signature abilities use actual roster OVR, never the boosted match rating.
-  const eliteNames={QB:'Pocket General',RB:'Ankle Breaker',WR:'Route Technician',TE:'Secure Hands',OL:'Iron Wall',DL:'Pocket Crusher',OLB:'Field General',MLB:'Field General',LB:'Field General',DB:'Lockdown',CB:'Lockdown',S:'Ball Hawk',K:'Ice Cold',P:'Pinpoint'};
-  function ability(pos,ovr){return Number(ovr)>=95?eliteNames[pos]||'':'';}
-  function liveAbility(p){
-    try{if(!p||root.RBC27.online()||!p.gmlpmap)return '';
-      const v=root.ds_map_find_value(p.gmlpmap,'rbEliteAbility');
-      return typeof v==='string'?v:'';
-    }catch(_){return '';}
+  const catalog={
+    QB:[['Gunslinger','Higher pass velocity','throwPower','strength'],['Pocket General','Composure under pressure','awareness','composure','skill'],['Gambit','Harder to intercept','accuracy','skill']],
+    RB:[['Ankle Breaker','Juke success','agility','speed'],['Freight Train','Trucking success','strength'],['Arm Bar','Stiff-arm success','skill','strength']],
+    WR:[['Route Technician','Route cuts and separation','routeRunning','agility'],['Deep Threat','Acceleration off snap','speed','acceleration'],['Secured Catch','Better hands','catching','skill']],
+    TE:[['Secure Hands','Contested catches','catching','skill'],['Vanguard','Run blocking','blocking','strength'],['Route Tech','Route running','routeRunning','agility']],
+    OL:[['Iron Wall','Pass blocking','passBlocking','skill'],['Steel Curtain','Run blocking','runBlocking','strength'],['Watchful Eye','Pre-snap defensive information','awareness','composure']],
+    DL:[['Pocket Crusher','Pass block shedding','passRush','skill'],['Enforcer','Run block shedding','strength','runDefense'],['Fearmonger','Quarterback pressure','speed','awareness']],
+    LB:[['Edge Setter','Run recognition and containment','runDefense','strength'],['Secure Tackler','Tackling','tackling','skill'],['Lurker','Coverage and interceptions','coverage','speed']],
+    CB:[['Lockdown','Man coverage','manCoverage','agility'],['Zone Hawk','Zone coverage','zoneCoverage','awareness'],['Ball Hawk','Interceptions','catching','skill']],
+    S:[['Ball Hawk','Interceptions','catching','skill'],['Acrobat','Interception range','agility','speed'],['Zone Hawk','Zone coverage','zoneCoverage','awareness']],
+    K:[['Ice Cold','Clutch accuracy','accuracy','skill'],['Long Range','Kick distance','kickPower','strength']]
+  };
+  function options(pos){return catalog[({OLB:'LB',MLB:'LB',DB:'CB',P:'K'})[pos]||pos]||[];}
+  const tiers=['','BRONZE','SILVER','GOLD','PLATINUM'],costs=[0,0,2,3,5];
+  function recommended(pos,player={},ratings={},stats={}){
+    const list=options(pos);if(!list.length)return '';
+    const bars=player.bars||[],r={skill:bars[0],strength:bars[1],speed:bars[2],stamina:bars[3],...ratings};
+    const score=list.map(row=>{const vals=row.slice(2).map(k=>Number(r[k])).filter(Number.isFinite);return vals.length?vals.reduce((a,b)=>a+(b<=10?b*10:b),0)/vals.length:-1;});
+    const n=String(player.id??player.name??pos);let hash=0;for(const c of n)hash=(Math.imul(hash,31)+c.charCodeAt(0))>>>0;
+    const best=Math.max(...score),ties=list.filter((_,i)=>score[i]===best);
+    return ties[hash%ties.length][0];
   }
-  root.RBC27Elite={ability:ability,live:liveAbility};
+  function ability(pos,ovr,player={}){return Number(ovr)>=95?options(pos).some(a=>a[0]===player.rbEliteAbility)?player.rbEliteAbility:recommended(pos,player):'';}
+  function liveAbility(p){try{if(!p||root.RBC27.online()||!p.gmlpmap)return '';const v=root.ds_map_find_value(p.gmlpmap,'rbEliteAbility');return typeof v==='string'?v:'';}catch(_){return '';}}
+  function liveTier(p){try{return liveAbility(p)?Math.max(1,Math.min(4,Number(root.ds_map_find_value(p.gmlpmap,'rbEliteTier'))||1)):0;}catch(_){return 0;}}
+  root.RBC27Elite={ability,live:liveAbility,tier:liveTier,options,recommended,tiers,costs};
   root.RBC27.modifiers('blocking.resistance').add('eliteSignature',function(v,c){
     return Number.isFinite(v)&&liveAbility(c?.player)==='Iron Wall'&&!c?.run?v*1.08:v;
   });
