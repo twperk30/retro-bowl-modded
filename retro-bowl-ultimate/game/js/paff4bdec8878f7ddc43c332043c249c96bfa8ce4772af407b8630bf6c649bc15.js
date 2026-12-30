@@ -95,13 +95,14 @@
   }
   root.RBC27Elite={ability:ability,live:liveAbility};
   root.RBC27.modifiers('blocking.resistance').add('eliteSignature',function(v,c){
-    return liveAbility(c.player)==='Iron Wall'&&!c.run?v*1.08:v;
+    return Number.isFinite(v)&&liveAbility(c?.player)==='Iron Wall'&&!c?.run?v*1.08:v;
   });
   root.RBC27.modifiers('tackle.strength').add('eliteSignature',function(v,c){
-    return liveAbility(c.attacker)==='Pocket Crusher'&&c.target?.gmloffense&&Number(c.target.gmlposition)===5?v*1.07:v;
+    return Number.isFinite(v)&&liveAbility(c?.attacker)==='Pocket Crusher'&&c?.target?.gmloffense&&Number(c.target.gmlposition)===5?v*1.07:v;
   });
   root.RBC27.modifiers('catch.reach').add('eliteSignature',function(v,c){
-    const a=liveAbility(c.player);
+    const a=liveAbility(c?.player);
+    if(!Number.isFinite(v))return v;
     return v+(a==='Secure Hands'||a==='Lockdown'?1.5:0);
   });
 
