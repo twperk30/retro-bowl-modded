@@ -313,7 +313,7 @@
       b.gmlgoto_room=-1;
       b.gmlonClickAction=()=>{
         if(scene!==active || active.locked)return;
-        if(!root.RBC27Franchise.enabled())return active.exit();
+        if(!active.career&&!root.RBC27Franchise.enabled())return active.exit();
         try{fn();}catch(e){warn(e.message);}
       };
       return b;
@@ -686,14 +686,14 @@
   function warn(message){
     if(scene?.status)scene.status.value=String(message).toUpperCase().slice(0,55);
   }
-  function open(view,render,exit,message,ready,embedded){
+  function open(view,render,exit,message,ready,embedded,career=false){
     // A missing room becomes asset zero and restarts the college host.
     if(!Number.isInteger(rooms[view]))throw Error('Unknown Franchise screen: '+view);
     dispose();parkReady=null;
     // The browser's corner controls otherwise intercept MY JOB, the
     // year badge and the native edit pencil on narrow landscape screens.
     if(embedded)root.document?.documentElement?.classList?.add('rbc-coach-room');
-    scene={view,render,exit,message,ready,lines:[],maps:[],lists:[],placed:[],widgets:new Map(),locked:false};
+    scene={view,render,exit,message,ready,career,lines:[],maps:[],lists:[],placed:[],widgets:new Map(),locked:false};
     root.room_goto(root.YYASSET_REF(0x03000000+rooms[view]));
   }
   function close(){
