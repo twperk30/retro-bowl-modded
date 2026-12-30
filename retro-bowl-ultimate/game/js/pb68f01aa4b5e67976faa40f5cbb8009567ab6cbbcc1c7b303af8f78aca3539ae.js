@@ -582,6 +582,10 @@
     }
     return {title:'NFL AWARDS',extra:t('League awards are available in a signed NFL career.',10,90,460,40,9,muted,'center')};
   });
+  // Historical regular-season benchmarks through 2025; separate from save data.
+  // Sources: NFL.com player stats, Pro Football Hall of Fame, PFR leaders,
+  // Opta Analyst all-time records and StatMuse tackle game data (since 2001).
+  const realNFLRecords={"game":{"pass_yards":["Norm Van Brocklin",554],"rush_yards":["Adrian Peterson",296],"rush_touchdowns":["Kamara / Nevers",6],"rec_yards":["Flipper Anderson",336],"rec_touchdowns":["Jerry Rice (tied)",5],"receptions":["Brandon Marshall",21],"tackles":["Kuechly / Harris",24]},"season":{"pass_yards":["Peyton Manning",5477],"pass_touchdowns":["Peyton Manning",55],"completions":["Tom Brady",490],"rush_yards":["Eric Dickerson",2105],"rec_yards":["Calvin Johnson",1964],"receptions":["Michael Thomas",149],"tackles":["Hardy Nickerson",214],"sacks":["Myles Garrett",23]},"career":{"pass_yards":["Tom Brady",89214],"pass_touchdowns":["Tom Brady",649],"completions":["Tom Brady",7753],"rush_yards":["Emmitt Smith",18355],"rush_touchdowns":["Emmitt Smith",164],"rec_yards":["Jerry Rice",22895],"rec_touchdowns":["Jerry Rice",197],"receptions":["Jerry Rice",1549],"tackles":["Ray Lewis",2059]}};
   H.page('nflRecords',x=>{
     const f=H.frame(),s=!x.preview&&root.RBC27ProLeague.state(),scopes=['game','season','career'];
     const tab=Math.max(0,Math.min(2,f.recTab||0)),scope=scopes[tab],book={...(s?.rbRecordBook||{})};
@@ -596,6 +600,10 @@
         if(Number.isFinite(v)&&v>0&&(!book[id]||v>book[id].value))book[id]={value:v,name:p.name,club,id:p.id};
       }
     }));
+    for(const [key,row] of Object.entries(realNFLRecords[scope]||{})){
+      const id=scope+':'+key;
+      if(!book[id]||Math.round(book[id].value)<=row[1])book[id]={name:row[0],value:row[1],historical:true};
+    }
     const page=Math.max(0,Math.min(1,f.recPage||0));
     let out='';
     ['GAME','SEASON','CAREER'].forEach((label,i)=>{out+=btn(label,()=>{f.recTab=i;f.recPage=0;H.refresh();},10+i*154,35,148,29,i===tab?'j-selected':'j-tab');});
@@ -603,7 +611,7 @@
       const a=book[scope+':'+key],y=70+i*25;
       out+=box(10,y,460,24,i%2?'var(--j-strip,#372a50)':'var(--j-pane,#281e3c)')+
         t(key.replace(/_/g,' ').toUpperCase(),15,y,153,24,8,muted)+
-        (a?logo(a.club,171,y+2,20,true):'')+t(a?.name||'NO RECORD',196,y,178,24,8)+
+        (a?.historical?t('HIST',168,y,27,24,6,gold,'center'):a?logo(a.club,171,y+2,20,true):'')+t(a?.name||'NO RECORD',196,y,178,24,8)+
         t(a?Math.round(a.value).toLocaleString('en-US'):'--',377,y,87,24,9,gold,'right');
     });
     return {title:'NFL RECORD BOOK',extra:out,footer:btn('MORE RECORDS',()=>{f.recPage=1-page;H.refresh();},153,237,155,28,'j-tab')+btn('NFL AWARDS','nflLeagueAwards',313,237,157,28,'j-tab')};
