@@ -115,7 +115,7 @@
     const focus=starting?'STARTING THIS WEEK':inSeason?root.RBC27CareerPractice.gapLine(x,r):goal(x,p,inbox);
     const camp=x.pro?.week===1&&x.pro.club>=0&&!x.pro.finished&&!x.j.retired;
     const mark=opp.uid==null?null:opp.uid;
-    const opponentRecord=mark!=null&&!x.pro?H.ui.record(mark):'';
+    const opponentRecord=mark!=null?H.ui.record(mark,x):'';
     const roleDetail=starting?'COACH TRUST '+H.trust(x).hc:
       inSeason&&r.depth.best?'COMPETITION: '+r.depth.best.name.toUpperCase():role(x,p);
     const messages=inbox.unread?'MESSAGES '+inbox.unread:'MESSAGES';
@@ -355,13 +355,13 @@
   // latest headline and every league room as an icon tile.
   H.page('league',x=>{
     const club=team(x),latest=x.j.covers?.[0];
-    const mine=H.ui.record(club.uid)||(x.preview?'4-1':'');
+    const mine=H.ui.record(club.uid,x)||(x.preview?'4-1':'');
     let out=box(10,34,224,197)+logo(club.uid,16,38,34,!!x.pro)+t(String(club.name).toUpperCase(),56,38,172,17,10)+
       t((mine?mine+'   ':'')+when(x),56,55,172,13,8,gold);
     // A table of the teams you play this year, best record first.
     const seen=new Map();
     if(!x.preview&&!x.pro)for(let i=1;i<=24;i++){const a=matchup(x,i);if(a.uid!=null&&!seen.has(a.uid))seen.set(a.uid,a);}
-    const rec=uid=>{const r=H.ui.record(uid);if(!r)return [0,0];const [w,l]=r.split('-').map(Number);return [w,l];};
+    const rec=uid=>{const r=H.ui.record(uid,x);if(!r)return [0,0];const [w,l]=r.split('-').map(Number);return [w,l];};
     const rows=[{uid:club.uid,name:club.name,me:true},...seen.values()].map(a=>({...a,r:rec(a.uid)}))
       .sort((a,b)=>(b.r[0]-b.r[1])-(a.r[0]-a.r[1])||b.r[0]-a.r[0]).slice(0,7);
     out+=t('TEAM',16,77,120,11,7,muted)+t('W-L',180,77,46,11,7,muted,'right')+box(14,89,216,1,'var(--j-rule,#796093)');
@@ -400,9 +400,35 @@
     const opp=matchup(x),now=x.j.phase??-1;
     let out=opp.uid!=null?H.ui.banner(x,10,40,460,40,{label:when(x),opp}):
       box(10,34,460,40)+t(when(x),18,37,220,13,8,gold)+t(String(opp.name).toUpperCase(),18,51,440,20,11);
-    if(x.pro)return {title:'NFL SCHEDULE',extra:out+box(10,84,460,108)+t('NFL WEEK '+x.pro.week,18,90,200,16,9,gold)+
-      t(x.pro.club<0?'Sign with a club to see the slate.':'Your club plays one game a week through the playoffs.',18,110,440,16,8,muted)+
-      btn('PRO FOOTBALL','pros',18,150,214,34,'j-primary')+btn('NFL LEAGUE',x.preview?null:()=>leagueTable(x),248,150,214,34)};
+    if(x.pro){
+      const q=x.pro, league=!x.preview&&root.RBC27ProLeague.state();
+      const footer=btn('PRO FOOTBALL','pros',153,237,154,28,'j-tab')+
+        btn('NFL LEAGUE',x.preview?null:()=>leagueTable(x),312,237,158,28,'j-tab');
+      if(!league||q.club<0)return {title:'NFL SCHEDULE',extra:out+box(10,84,460,108)+
+        t(q.club<0?'Sign with a club to see your season.':'Schedule unavailable in this test slot.',18,115,440,30,9,muted,'center'),footer};
+      const list=[];
+      for(let week=1;week<=Math.max(18,league.weeks.length);week++){
+        const game=league.weeks[week-1]?.find(g=>g.home===q.club||g.away===q.club);
+        if(!game&&week>18)continue;
+        const at=!!game&&game.away===q.club,uid=game?(at?game.home:game.away):null;
+        const played=!!game&&Number.isFinite(game.h)&&Number.isFinite(game.a);
+        const us=played?(at?game.a:game.h):null,them=played?(at?game.h:game.a):null;
+        list.push({week,at,uid,played,us,them});
+      }
+      const n=Math.ceil(list.length/2),h=Math.min(14,Math.floor(140/Math.max(1,n)));
+      out+=box(10,82,227,147)+box(243,82,227,147);
+      list.forEach((a,i)=>{
+        const l=i<n?10:243,y=85+i%n*h;
+        const current=a.week===q.week&&!q.finished;
+        if(current)out+=box(l+2,y,223,h,'var(--j-sel,#76557c)');
+        const result=a.played?(a.us>a.them?'W ':a.us<a.them?'L ':'T ')+a.us+'-'+a.them:'';
+        const label=a.uid==null?'BYE WEEK':(a.at?'AT ':'VS ')+root.RBC27ProLeague.team(a.uid);
+        out+=t(a.week,l+5,y,17,h,7,gold)+logo(a.uid,l+23,y+1,h-2,true)+
+          t(label,l+25+h,y,142-h,h,7,current?gold:'#fff')+
+          t(result,l+165,y,57,h,7,a.played?(a.us>a.them?green:a.us<a.them?'#ff977c':gold):muted,'right');
+      });
+      return {title:'NFL SEASON SCHEDULE',extra:out,footer};
+    }
     const list=[];
     if(!x.preview)for(let i=1;i<=24;i++){
       const a=matchup(x,i);
