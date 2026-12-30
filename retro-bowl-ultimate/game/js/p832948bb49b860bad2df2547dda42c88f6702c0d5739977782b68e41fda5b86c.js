@@ -920,7 +920,7 @@
     if (!entry) return null;
     var found = careerPlayer(entry.ref), club = found?.club ?? -1, p = found?.player;
     var fixture = state.phase === 'season' && state.weeks[state.week - 1]?.find(function (g) { return g.away === club || g.home === club; });
-    var order=club>=0&&state.phase==='season'&&entry.order?.week===state.week&&entry.order.year===state.year&&entry.order.club===club?entry.order:null;
+    var order=club>=0&&state.phase==='season'&&entry.order?.year===state.year&&entry.order.club===club?entry.order:null;
     var lineup=club>=0&&state.phase==='season'?C.lineup(order?Object.assign({},state,{user:club,rbDepthChart:order}):state,club):[];
     return {entry: Object.assign({}, entry), club: club, week: state.week, year:state.year, finished: state.phase !== 'season', order:order,
       age:p?.age, salary:p?.salary, years:p?.years, rating:p?.ovr, retired:!!p?.retired,
@@ -1030,8 +1030,10 @@
       p.nflPotential=Math.max(p.ovr,p.nflPotential||0);
     }
     if(kind==='battle'||(kind==='camp'&&score>=85)){
-      var peers=state.teams[club].filter(function(q){return q.pos===p.pos&&q!==p;}).sort(function(a,b){return b.ovr-a.ovr;});
+      var peers=state.teams[club].filter(function(q){return q.pos===p.pos&&q!==p&&!q.retired&&q.years>0;}).sort(function(a,b){return b.ovr-a.ovr||a.id-b.id;});
       var ids=kind==='camp'||won?[p.id]:peers.map(function(q){return q.id;});
+      // A camp or battle decision holds for the season, not merely one fixture.
+      // Trade and season changes invalidate it; native lineup still filters unavailable IDs.
       entry.order={year:state.year,week:state.week,club:club,ids:ids};
     }
     writeSoon();
