@@ -341,7 +341,7 @@
       else if(!L().careerRenew(x.m,explore))return H.toast('Contract unavailable');
       const log=x.j.proLog||(x.j.proLog=[]);
       const stat=q.player?.stats||{};
-      log.push({year:x.j.proYear||1,club:q.club,stats:{...stat},salary:q.salary,summary:'NFL '+(x.j.proYear||1)+'   '+team(q.club)+'\n'+Object.entries(stat).filter(([,v])=>typeof v==='number'&&v) .map(([k,v])=>k+' '+displayStat(k,v)).join('   ')});
+      log.push({year:x.j.proYear||1,leagueYear:q.year,playerId:q.player?.id,club:q.club,stats:{...stat},salary:q.salary,summary:'NFL '+(x.j.proYear||1)+'   '+team(q.club)+'\n'+Object.entries(stat).filter(([,v])=>typeof v==='number'&&v) .map(([k,v])=>k+' '+displayStat(k,v)).join('   ')});
       x.j.proYear=(x.j.proYear||1)+1;
       delete x.j.campDone;H.save();H.home('pros');
     }catch(e){C.warn('pro offseason',e);H.toast('Could not save next season');}
@@ -518,6 +518,38 @@
       t('LEGACY   '+a.score,12,143,125,18,9,gold)+bar(141,148,178,9,a.score)+
       t(a.score>=75?'HALL OF FAME':'75 FOR INDUCTION',326,143,140,18,8,a.score>=75?mint:muted,'right');
   }
+  function earnedProAwards(history,awards,log,current,proYear){
+    const seasons=log.map((r,i)=>({year:r.leagueYear??(current.year-(proYear-(r.year||i+1))),club:r.club,playerId:r.playerId??current.player?.id}));
+    if(current.club>=0)seasons.push({year:current.year,club:current.club,playerId:current.player?.id});
+    const rings=[],medals=[],seen=new Set();
+    seasons.forEach(r=>{
+      if(r.club<0||!Number.isFinite(r.year)||seen.has(r.year))return;
+      seen.add(r.year);
+      const champ=history.find(h=>h.year===r.year&&h.champ===r.club);
+      if(champ)rings.push({year:r.year,club:r.club,title:'SUPER BOWL CHAMPION'});
+      const a=awards[r.year];
+      if(!a?.final||r.playerId==null)return;
+      [['MVP',a.mvp?.[0]],['OFFENSIVE PLAYER OF YEAR',a.opoy],['DEFENSIVE PLAYER OF YEAR',a.dpoy],['OFFENSIVE ROOKIE OF YEAR',a.oroy],['DEFENSIVE ROOKIE OF YEAR',a.droy],['ALL-PRO',(a.allPro||[]).find(v=>v.id===r.playerId)]].forEach(([title,w])=>{
+        if(w?.id===r.playerId)medals.push({year:r.year,club:w.club??r.club,title});
+      });
+    });
+    return {rings,medals};
+  }
+  H.page('proAwards',x=>{
+    const q=x.pro,league=!x.preview&&root.RBC27ProLeague.state(),f=H.frame(),{text:t,box:b,logo}=H.ui;
+    if(!q)return notYet('NFL AWARDS');
+    const earned=earnedProAwards(league?.history||[],league?.rbAwards||{},x.j.proLog||[],q,x.j.proYear||1);
+    const rows=earned.rings.concat(earned.medals).sort((a,b)=>b.year-a.year),pages=Math.max(1,Math.ceil(rows.length/5)),page=Math.max(0,Math.min(pages-1,f.awardPage||0));
+    let out=b(10,35,460,49,ink)+t('SUPER BOWL RINGS',17,38,220,15,8,gold)+t(earned.rings.length,17,53,220,25,15,mint)+
+      t('NFL INDIVIDUAL HONORS',248,38,214,15,8,gold)+t(earned.medals.length,248,53,214,25,15,mint);
+    rows.slice(page*5,page*5+5).forEach((r,i)=>{
+      const y=89+i*23;
+      out+=b(10,y,460,22,i%2?ink:strip)+logo(r.club,15,y+1,20,true)+t('YEAR '+r.year,42,y,70,22,8,muted)+t(r.title,116,y,347,22,8,gold);
+    });
+    if(!rows.length)out+=t('No recorded NFL awards yet.',18,122,444,25,9,muted,'center');
+    if(pages>1)out+=btn('MORE  '+(page+1)+'/'+pages,()=>{f.awardPage=(page+1)%pages;H.refresh();},175,209,130,22,'j-tab');
+    return {title:'NFL TROPHY CASE',extra:out,footer:btn('COLLEGE AWARDS','awards',153,238,157,28,'j-tab')+btn('HALL OF FAME','honors',315,238,154,28,'j-tab')};
+  });
   H.page('honors',x=>{
     const {text:t,box:b,bar}=H.ui,a=legacy(x);
     let out=t('LEGACY  '+a.score+' / 100',14,36,150,20,9,gold)+bar(172,42,149,8,a.score)+
