@@ -35,7 +35,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#392751}
 <script>
 (function () {
   var frame = document.getElementById("game"), stage = document.getElementById("stage");
-  frame.src = "game/" + location.search + location.hash;
+  var gameUrl = new URL("game/" + location.search + location.hash, location.href);
+  gameUrl.searchParams.set("displayBuild", "match-fit-3");
+  frame.src = gameUrl.href;
   // Let iOS rotate the actual app. Rotating the iframe with a CSS transform
   // can leave its child viewport in the previous orientation on WebKit.
   var coarse = matchMedia("(pointer: coarse)");
