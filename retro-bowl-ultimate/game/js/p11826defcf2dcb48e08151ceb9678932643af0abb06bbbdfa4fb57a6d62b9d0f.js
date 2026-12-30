@@ -105,6 +105,14 @@
   RBC27.hook('s_create_message', OWNER, function (native) {
     return function () {
       if (RBC27.modifiers('message.choiceHandled').apply(false, {inst:arguments[0], other:arguments[1], left:arguments[6], right:arguments[7], message:arguments[3]})) return;
+      var c=RBC27.controller(),q=Number(c?.gmlquarter),sec=Number(c?.gmlminutes)*60+Number(c?.gmlseconds);
+      var no=typeof kgml_Script_btn_response_kick_no==='undefined'?100999:kgml_Script_btn_response_kick_no;
+      var fg=typeof kgml_Script_btn_response_fg_yes==='undefined'?101003:kgml_Script_btn_response_fg_yes;
+      if(c&&!RBC27.online()&&!RBC27.bothHuman()&&Number(c.gmlpossession)===Number(c.gmlhuman_team)&&
+         (q===2||q===4)&&sec>0&&sec<=20&&arguments[6]===no&&arguments[7]===fg){
+        arguments[3]=sec+' seconds left in Q'+q+'. Attempt a field goal or run another offensive play?';
+        arguments[4]='GO FOR IT';arguments[5]='FIELD GOAL';
+      }
       arguments[3] = text.apply(arguments[3], {inst: arguments[0]});
       var result = native.apply(this, arguments);
       if (bg && result != null && typeof root.yyInst === 'function' && /^(?:SEASON REVIEW|ATHLETIC DIRECTOR|YOU (?:HAVE BEEN|WERE|ARE) FIRED)\b/i.test(String(arguments[3] || ''))) {
