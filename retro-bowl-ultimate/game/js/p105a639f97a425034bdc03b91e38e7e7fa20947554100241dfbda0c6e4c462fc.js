@@ -1127,5 +1127,25 @@
     if(!host||busy||!s||s.phase!=='draft'||view!=='hub'||!manage()||!UI.active())return false;
     go('draft');return true;
   }
-  root.RBC27Franchise={open,openEmbedded,showDecision,showDraft,enabled,club:id=>clubs[id],menuClub,menuColors:()=>menuClub()?s.teamColors:undefined};
+  function careerPregame(state,opts,actions){
+    const game=C.game(state);if(!game)throw Error('Fixture unavailable');
+    const rows=C.table(state),venue=root.RBC27FranchiseMatch.venue(state);
+    const pair=[game.away,game.home].map(id=>{const ratings=C.teamRatings(state,id);return {...clubs[id],uid:900000+id,...rows[id],record:record(rows[id]),offense:ratings[0],defense:ratings[1]};});
+    let leaving=false;
+    const exit=fn=>{if(leaving)return;leaving=true;UI.park(fn);};
+    const draw=()=>UI.open('pregame',({btn,top,prematch,sprite})=>{
+      top(stage(state.week),()=>exit(actions.back));
+      const widget=prematch(pair,'',opts,side=>{
+        if(side==='ball')opts.ball=(opts.ball+1)%6;
+        else opts[side]=(opts[side]+1)%root.RBC27FranchiseUniforms.count(pair[side==='home'?1:0]);
+        draw();
+      },state);
+      UI.previewBadge(venue,widget);
+      btn('CROWD: '+(opts.crowd?'ON':'OFF'),160,232,112,()=>{opts.crowd=!opts.crowd;draw();},32);
+      btn('QUICK SIM',280,232,90,()=>exit(actions.sim),32);
+      btn('PLAY',384,232,90,()=>exit(()=>actions.play(opts)),32).gmlcontinue_icon=sprite(147);
+    },()=>exit(actions.back),'',undefined,true);
+    draw();
+  }
+  root.RBC27Franchise={careerPregame,open,openEmbedded,showDecision,showDraft,enabled,club:id=>clubs[id],menuClub,menuColors:()=>menuClub()?s.teamColors:undefined};
 })(window);
