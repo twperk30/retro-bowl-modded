@@ -541,7 +541,7 @@
       const y=78+i*15.5;
       out+=H.ui.sprite(ok?'cup':'medals',350,y,12)+t(label,366,y,100,13,label.length>14?6:7,ok?gold:muted);
     });
-    const records=[['STATS','stats'],['AWARDS',x.pro?'honors':'awards'],['PHOTOS','memories'],['NEWS','news']];
+    const records=[['STATS','stats'],['AWARDS',x.pro?'proAwards':'awards'],['PHOTOS','memories'],['NEWS','news']];
     if(!x.pro)records.push(['HALL','honors']);
     const width=Math.floor(460/records.length);
     records.forEach(([l,id],i)=>{out+=btn(l,id,10+i*width,205,width-4,27,'j-quiet');});
