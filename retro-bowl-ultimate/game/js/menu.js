@@ -49,6 +49,33 @@
       btn("BACK", [14, 226, 70, 28], { "data-app": "close" }) + btn("PLAY IN BROWSER", [336, 226, 130, 28], { "data-app": "close" });
   }
 
+  // Newest first. Each release owns a short page in the in-game log.
+  const updates=[
+    ['2.0','NFL RATINGS','Four position-weighted NFL ratings drive play. New rookies enter at 65–80 OVR. College skills stay on the 1–10 scale.'],
+    ['2.0','GAME DAY','Late in the half, open CALL to kneel or spike. Watch the ball at the goal line. Hard tackles can trigger BIG HIT!'],
+    ['2.0','PASSING & KICKING','Skilled receivers have more reach. Linemen bat more bullets than they intercept. Experienced kickers are more reliable on simulated extra points.'],
+    ['38','OPENING ROSTERS','New NFL leagues use individual opening overalls. Saved careers keep their progression.'],
+    ['36','LEGENDS','In College Coach, open the league screen, choose NFL, then LEGENDS. Historical players join future classes only.']
+  ];
+  const mechanics=[
+    ['OFFENSE','CALL & HOT ROUTE','Before the snap on downs 1–3, choose a play or change one receiver’s route. The fourth-down decision stays clear.'],
+    ['CLOCK','VICTORY FORMATION','Inside two minutes of halftime or the final whistle, CALL offers KNEEL outside your own seven. A spike costs a down and stops the clock.'],
+    ['NFL','PLAYER DEVELOPMENT','Skill, power, speed and stamina carry different weights by position. Running backs decline earlier than quarterbacks and kickers.'],
+    ['HISTORY','COLLEGE LEGENDS','Heisman winners and repeat All-Americans enter the college archive. Enable historical players in LEGENDS to add future prospects.']
+  ];
+  function guide(view){
+    const [,kind,index]=view.split('-'), data=kind==='log'?updates:mechanics;
+    const i=Number(index),[tag,title,body]=data[i];
+    const link=(label,x,y,w,to)=>btn(label,[x,y,w,30],{'data-app':to});
+    return link('UPDATES',14,12,136,'guide-log-0')+link('GAME MECHANICS',158,12,186,'guide-play-0')+
+      link('CLOSE',378,12,88,'close')+
+      '<div class="rbc-ui-frame" style="'+UI.at(14,54,452,155)+'"></div>'+
+      text(69,(kind==='log'?'PATCH ':'')+tag+'  /  '+title,'rbm-gold',26,428)+
+      '<div style="position:absolute;'+UI.at(40,100,400,101)+';font-size:'+UI.gp(10)+';line-height:1.6;text-align:center;overflow:auto">'+body+'</div>'+
+      (i?link('PREV',14,222,90,'guide-'+kind+'-'+(i-1)):'')+
+      text(231,(i+1)+' / '+data.length,'rbm-gold',170,140)+
+      (i+1<data.length?link('NEXT',376,222,90,'guide-'+kind+'-'+(i+1)):'');
+  }
   function mount() {
     const home = document.getElementById("rbc-home");
     if (!home) return requestAnimationFrame(mount);
@@ -58,6 +85,7 @@
       '<div class="rbc-ui-frame" style="' + UI.at(14, 52, 140, 202) + '"><div class="rbc-ui-ft"><span>TAZ NETWORK</span></div></div>' +
       '<img id="rbm-logo" src="icons/menu-logo.png" alt="" style="' + UI.at(24, 72, 120, 120) + '">' +
       '<p class="rbm-note" style="' + UI.at(14, 191, 140) + '">ORIGINAL MOD<br>BY TFM</p>' +
+      btn('UPDATES<br>&amp; MECHANICS',[267,172,96,40],{'data-app':'guide-log-0'}) +
       (inApp ? "" : UI.button("<b>GET THE APP</b>", { cls: "rbm-small", attrs: { "data-app": "open", style: place([371, 172, 95, 40]) } })) +
       rows.map(([name, , caption, box], i) => UI.button("<b>" + name + "</b>" + (caption ? "<small>" + caption + "</small>" : ""),
         { cls: box[3] > 60 ? "rbm-big" : "rbm-small", attrs: { "data-row": String(i), style: place(box) } })).join("");
@@ -73,7 +101,7 @@
         /* Let a download link be followed before the screen changes under it. */
         setTimeout(() => {
           menu.classList.toggle("rbm-app-open", to !== "close");
-          app.innerHTML = to === "close" ? "" : appScreen(to === "open" ? "list" : to);
+          app.innerHTML = to === "close" ? "" : to.startsWith("guide-") ? guide(to) : appScreen(to === "open" ? "list" : to);
         });
         return;
       }
