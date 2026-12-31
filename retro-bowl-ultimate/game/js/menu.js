@@ -83,9 +83,9 @@
     menu.id = "rbm";
     menu.innerHTML = '<h1 style="' + UI.at(0, 10, 480) + '">RETRO BOWL ULTIMATE</h1><p style="' + UI.at(0, 31, 480) + '">BY JAXSON BUNCH</p>' +
       '<div class="rbc-ui-frame" style="' + UI.at(14, 52, 140, 202) + '"><div class="rbc-ui-ft"><span>TAZ NETWORK</span></div></div>' +
-      '<img id="rbm-logo" src="icons/menu-logo.png" alt="" style="' + UI.at(24, 72, 120, 120) + '">' +
-      '<p class="rbm-note" style="' + UI.at(14, 191, 140) + '">ORIGINAL MOD<br>BY TFM</p>' +
-      btn('UPDATES<br>&amp; MECHANICS',[267,172,96,40],{'data-app':'guide-log-0'}) +
+      '<img id="rbm-logo" src="icons/menu-logo.png" alt="" style="' + UI.at(42, 62, 84, 84) + '">' +
+      '<p class="rbm-note" style="' + UI.at(14, 145, 140) + '">ORIGINAL MOD<br>BY TFM</p>' +
+      btn('UPDATES<br>&amp; MECHANICS',[22,175,124,35],{'data-app':'guide-log-0'}) +
       (inApp ? "" : UI.button("<b>GET THE APP</b>", { cls: "rbm-small", attrs: { "data-app": "open", style: place([371, 172, 95, 40]) } })) +
       rows.map(([name, , caption, box], i) => UI.button("<b>" + name + "</b>" + (caption ? "<small>" + caption + "</small>" : ""),
         { cls: box[3] > 60 ? "rbm-big" : "rbm-small", attrs: { "data-row": String(i), style: place(box) } })).join("");
