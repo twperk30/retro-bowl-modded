@@ -60,7 +60,7 @@
     var p=ctx.player,name=ability(p),pos=Number(p?.gmlposition);
     // Restore a modest skilled receiver window without giving defenders a
     // larger interception radius, or making unreachable passes catchable.
-    if(p?.gmloffense&&[2,3,4].includes(pos))reach+=1.6+.17*rating(p,'skill');
+    if(p?.gmloffense&&[2,3,4].includes(pos))reach+=1.6+(pos===4?.29:.19)*rating(p,'skill');
     return name==='SURE HANDS'||name==='SECURE TARGET'||name==='BALL HAWK'?reach+1.4:reach;
   });
   R.modifiers('catch.canSaveBobble').add(ID,function(saved,ctx){
@@ -81,7 +81,7 @@
        Number(c.gmlpossession)===Number(c.gmlhuman_team)||!Number.isFinite(value))return value;
     // Help AI teammates finish actual wrap-ups, based on the defender's raw
     // skill. Do not boost interception reach or defender sprint speed.
-    return value*(1.05+.008*rating(a,'skill'));
+    return value*(1.04+.012*rating(a,'skill'));
   });
   // Pressure comes from the actual distance to a live pass rusher, rather
   // than from difficulty or whether the QB is controlled by the user.
