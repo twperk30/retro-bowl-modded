@@ -51,6 +51,7 @@
 
   // Newest first. Each release owns a short page in the in-game log.
   const updates=[
+    ['3.1','TEAM ENTRANCES','Watch both teams run out before kickoff or tap Skip. Open Voices to import optional touchdown calls for late lead changes. Clips stay on this device.'],
     ['3.1','COMMENTARY','Skip the opening call, hear third-down distance and late lead changes, and listen for special NFL playoff calls. Broadcasts vary the pace of the same voice. Turn on Commentary and Sound FX.'],
     ['3.0','GAMEDAY','Open GAMEDAY before NFL kickoff to compare the last three results and key starters. Check the matchup tip before choosing your opening drive.'],
     ['3.0','DEFENSIVE READS','In Realism, CPU defenses can pick up repeating run and pass sequences in college and the NFL. Break your pattern to catch them leaning the wrong way.'],
@@ -136,7 +137,7 @@
     const [,kind,index]=view.split('-'), data=kind==='log'?updates:mechanics;
     const i=Number(index),[tag,title,body]=data[i];
     const link=(label,x,y,w,to)=>btn(label,[x,y,w,30],{'data-app':to});
-    return link('UPDATES',14,12,136,'guide-log-0')+link('GAME MECHANICS',158,12,186,'guide-play-0')+
+    return link('UPDATES',12,12,94,'guide-log-0')+link('GAME MECHANICS',112,12,150,'guide-play-0')+link('VOICES',268,12,98,'voices')+
       link('CLOSE',378,12,88,'close')+
       '<div class="rbc-ui-frame" style="'+UI.at(14,54,452,155)+'"></div>'+
       text(69,(kind==='log'?(i+1)+'/'+data.length+'   PATCH ':'')+tag+'  /  '+title,'rbm-gold',26,428)+
@@ -167,6 +168,7 @@
       if (a) {
         e.stopPropagation();
         const to = a.dataset.app;
+        if(to==='voices'){window.RBBooth?.open();return;}
         /* Let a download link be followed before the screen changes under it. */
         setTimeout(() => {
           menu.classList.toggle("rbm-app-open", to !== "close");

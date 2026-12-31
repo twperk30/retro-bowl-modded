@@ -365,8 +365,7 @@
     root.gml_Script_slog(m,m,'[Field] Bowl CID: none');
     root.gml_Script_slog(m,m,'[Field] Match CID: none; Neutral: '+run.venue.neutral+'; Category: nfl');
     root.gml_Script_slog(m,m,'Team '+away+' @ Team '+home);
-    root.gml_Script_btn_click_Play1(m,m);
-    if(m.gmlstage!==4)throw Error('Scheduled fixture unavailable');
+
   }
   function play(s,clubs,done,options={}){
     const m=R.master(),game=C.game(s),g=root.global;
@@ -385,7 +384,15 @@
         d.set(s.difficulty??2);
       }
       stage(run,s,clubs,game,options);
-      run.timer=setInterval(()=>monitor(run),80);
+      const kick=()=>{
+        if(session!==run)return;
+        try{
+          root.gml_Script_btn_click_Play1(m,m);
+          if(m.gmlstage!==4)throw Error('Scheduled fixture unavailable');
+          run.timer=setInterval(()=>monitor(run),80);
+        }catch(e){console.error('[Franchise] kickoff',e);finish(run,'Match setup failed');}
+      };
+      if(!root.RBTunnel?.show(m,s.week,kick))kick();
     }catch(e){
       console.error('[Franchise] setup',e);
       finish(run,'Match setup failed');

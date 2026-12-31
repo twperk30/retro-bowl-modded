@@ -15,7 +15,7 @@ function game({week=0,network='abc',online=false,down=3,yards=8,q=1,sc=[0,0],sou
   const s=w.rbuCommentary;
   function poll(){tick();assert.equal(s.err,null);}
   poll();
-  return {s,b,m,poll,skip:()=>skip,finish:()=>listener.before({inst:m})};
+  return {w,s,b,m,poll,skip:()=>skip,finish:()=>listener.before({inst:m})};
 }
 for(const [down,yards,x,call] of [[3,10,800,'long3'],[3,2,800,'short3'],[3,5,800,'third'],
  [3,2,2260,'third+bigone'],[4,.4,800,'inches'],[2,4,2220,'knocking']]){
@@ -43,3 +43,14 @@ for(const [week,sc,call] of [[22,[21,20],'champions'],[19,[14,7],'movingon'],[21
   g.m.gmlteam_score=[0,0];g.m.gmlquarter=1;g.poll();assert(g.s.final);
 }
 console.log('Situational calls, timing, network pacing, intro, mute and playoff checks passed');
+for(const [network,q,score,online,expected] of [
+  ['nflespn',4,[20,24],false,true],['nflnbc',5,[10,10],false,true],
+  ['cbs',4,[7,10],false,false],['nflespn',3,[20,24],false,false],
+  ['nflespn',4,[14,20],false,false],['nflespn',4,[13,10],false,false],
+  ['nflespn',4,[14,17],true,false]]){
+  const g=game({network,q,sc:score,online});
+  g.w.RBBooth={has:n=>['nflespn','nflnbc'].includes(n),read:()=>new ArrayBuffer(1)};
+  g.b.gmlstate=6;g.m.gmlteam_score=[score[0]+6,score[1]];g.poll();
+  assert.equal(g.s.log.at(-1)==='localTD',expected);
+}
+console.log('Network calls, ordinary touchdowns, ties and online fallback passed');
