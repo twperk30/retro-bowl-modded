@@ -563,7 +563,7 @@
     }
     office(s);
     begin(s,divisions.map(d=>shuffle(s,divisionIds(d))));
-    return s;
+    return migrateRatings(s);
   }
   function game(s){
     return s.phase==='season'?s.weeks[s.week-1].find(g=>has(g,s.user)):null;
@@ -573,19 +573,73 @@
     const bonus=id===s.user && i>=0 && i<22 ? Math.floor((office(s).staff[i<11?0:1].level-2)/2) : 0;
     return Math.min(10,rating(p)+bonus);
   }
+  // Technical skill, power, speed and endurance. The four columns feed
+  // the same native player map in exhibition, franchise and player career.
+  const weight={
+    QB:[50,28,10,12],RB:[28,20,34,18],WR:[40,10,36,14],TE:[37,28,18,17],
+    OL:[35,40,5,20],DL:[28,38,17,17],OLB:[32,24,26,18],MLB:[38,26,16,20],
+    DB:[38,10,38,14],S:[36,18,28,18],K:[54,34,2,10],P:[40,48,2,10]
+  };
+  const bounded=(n,min=1,max=99)=>Math.max(min,Math.min(max,Math.round(n)));
+  const weighted=(pos,a)=>bounded((weight[pos]||weight.QB).reduce((n,w,i)=>n+w*a[i],0)/100);
+  // Translate the profile as a unit so old OVRs remain exact even at the cap.
+  // Recalibrate after an older upgrade path changes the overall externally.
+  function attributes(p){
+    const old=p.rbAttributes;
+    const valid=Array.isArray(old)&&old.length===4&&old.every(n=>Number.isInteger(n)&&n>0&&n<=99);
+    if(valid&&weighted(p.pos,old)===p.ovr)return old;
+    const base=valid?old:validBars(p.bars)?p.bars.slice(0,4).map(v=>35+6*v):
+      [0,1,2,3].map(i=>p.ovr+((Number(p.id||0)*(i*4+7)+i*3)%11)-5-
+        (i===2&&['OL','DL'].includes(p.pos)?15:0));
+    let lo=-99,hi=99;
+    while(lo<=hi){
+      const offset=(lo+hi)>>1,values=base.map(v=>bounded(v+offset)),n=weighted(p.pos,values);
+      if(n===p.ovr)return p.rbAttributes=values;
+      if(n<p.ovr)lo=offset+1;else hi=offset-1;
+    }
+    return p.rbAttributes=base.map(()=>bounded(p.ovr));
+  }
+  function rookie(p){
+    const c=p.college;
+    if(Number.isInteger(p.rbRookieOverall))return p;
+    const grade=p.rbScoutGrade??p.ovr;
+    const skills=validBars(p.bars)?weighted(p.pos,p.bars.slice(0,4).map(v=>35+6*v)):grade;
+    const level=({p4:3,g5:1,fcs:-2,d2:-4,d3:-6})[c?.level]??0;
+    const score=grade*.58+skills*.42+level+(p.rbDraftContext||0);
+    const start=bounded(65+(score-45)*.3,65,80);
+    p.nflPotential=bounded(Math.max(start,p.nflPotential??(start+10)),start);
+    p.rbRookieOverall=p.ovr=start;
+    attributes(p);
+    return p;
+  }
+  function peakAge(pos){
+    return ({RB:26,WR:29,DB:29,S:30,TE:30,OLB:29,MLB:30,OL:32,DL:30,QB:34,K:36,P:36})[pos]??30;
+  }
+  function ageProfile(p,bonus,rollValue){
+    const years=p.age-peakAge(p.pos);
+    const old=attributes(p);
+    const ceiling=Math.min(99,Math.max(p.ovr,p.nflPotential??99));
+    const change=bonus+rollValue-(years>0?3+Math.min(4,Math.floor(years/2)):p.age<26?0:2);
+    p.rbAttributes=old.map((v,i)=>bounded(v+change-(years>0&&i===2?2:0)+(years>0&&i===0?1:0)));
+    p.ovr=bounded(weighted(p.pos,p.rbAttributes),50,ceiling);
+    attributes(p);
+  }
+  function migrateRatings(s){
+    for(const group of [...s.teams,s.market,s.board])for(const p of group||[])attributes(p);
+    return s;
+  }
+
+  function fieldAbilities(p,value){
+    const boost=value-rating(p);
+    const current=attributes(p).map(n=>Math.max(1,Math.min(10,1+(n-1)*9/98+boost)));
+    return current.concat(abilities(p,value).slice(4).map((v,i)=>Math.max(v,current[i])));
+  }
   function abilities(p,value){
-    // Legacy saves, free agents and draft picks have only a scalar rating.
-    if(!p.bars){
-      const max=p.nflPotential==null?10:Math.min(10,Math.max(value+Number(p.nflPotential>p.ovr),rating({ovr:p.nflPotential})));
-      return [value,value,Math.max(3,value-(['DL','OL'].includes(p.pos)?2:0)),value,max,max,Math.max(3,max),max];
-    }
-    const delta=rating(p)-(p.rbBarsRating??rating({ovr:overall(p.bars)})),boost=value-rating(p);
-    const a=p.bars.slice();
-    for(let i=0;i<4;i++){
-      a[i]=Math.max(1,Math.min(10,Math.min(a[i+4],a[i]+delta)+boost));
-      a[i+4]=Math.max(a[i],a[i+4]);
-    }
-    return a;
+    const boost=value-rating(p);
+    const current=attributes(p).map(n=>bounded((n-35)/6+boost,1,10));
+    const caps=current.map((n,i)=>Math.max(n,p.bars?.[i+4]??(p.nflPotential>p.ovr?n+1:rating({ovr:p.nflPotential??99}))));
+    for(let i=0;i<4;i++)caps[i]=Math.min(10,caps[i]);
+    return current.concat(caps);
   }
   // A point every four games in the starting lineup. Play and Quick Sim
   // award the same participation credit, including a simulated finish.
@@ -603,9 +657,13 @@
     check(p&&canDevelop(p,role)&&developmentPoints(p)>0,'No player upgrade available');
     const a=abilities(p,rating(p));
     check(Number.isInteger(stat)&&stat>=0&&stat<4&&a[stat]<a[stat+4],'Attribute at potential');
+    const values=attributes(p).slice();
+    values[stat]=bounded(values[stat]+6);
+    p.rbAttributes=values;
     a[stat]++;
     p.bars=a;
-    p.ovr=Math.min(99,p.nflPotential??99,p.ovr+2);
+    p.ovr=Math.min(99,p.nflPotential??99,Math.max(p.ovr+1,weighted(p.pos,values)));
+    attributes(p);
     p.rbBarsRating=rating(p);
     p.rbDevelopmentGames-=gamesPerDevelopmentPoint;
   }
@@ -646,7 +704,7 @@
   // One seeded roll per eligible veteran after the championship. The age
   // here is the player's age next season. No position has a forced cutoff.
   function retirementChance(p){
-    const start=['QB','K','P'].includes(p.pos)?36:33;
+    const start=peakAge(p.pos)+3;
     return Math.max(0,Math.min(75,10+12*(p.age-start)));
   }
   // Store sparse lines on the player so trades and signings keep history.
@@ -689,7 +747,7 @@
         for(const p of active)if(lines?.has(p.id)){record(p,lines.get(p.id),week);archiveRecords(s,p,id);}
         continue;
       }
-      const depth=active.map(p=>({role:p.pos,stars:unitRating(s,id,p)/2,speed:abilities(p,unitRating(s,id,p))[2],status:'active'}));
+      const depth=active.map(p=>({role:p.pos,stars:unitRating(s,id,p)/2,speed:fieldAbilities(p,unitRating(s,id,p))[2],status:'active'}));
       const split=box.split(depth,sim[side],sim[side==='away'?'home':'away'],box.sideRng(seed,side));
       if(split.punter!==undefined)split.lines[split.punter].attempts=split.punts;
       active.forEach((p,i)=>{record(p,split.lines[i],week);archiveRecords(s,p,id);});
@@ -746,8 +804,7 @@
         root?.RBC27Legends?.trackPeak(p);
         p.years--;p.age++;
         const bonus=roster===s.teams[s.user] && p.age<30 && office(s).facilities[1]>2 && roll(s,20)<office(s).facilities[1]-2?1:0;
-        const ceiling=Number.isFinite(p.nflPotential)?Math.min(99,Math.max(p.ovr,p.nflPotential)):99;
-        p.ovr=Math.max(50,Math.min(ceiling,p.ovr+bonus+roll(s,4)+(p.age<26?0:p.age>30?-4:-2)));
+        ageProfile(p,bonus,roll(s,4));
         const chance=retirementChance(p);
         if(chance && roll(s,100)<chance){
           p.retired=true;
@@ -961,7 +1018,7 @@
     const eligible=prospects.filter(p=>p&&slots.includes(p.pos)&&Number.isFinite(p.ovr)).slice(0,260);
     const real=(root?.RBC27Legends?.draftClass(s,eligible,260)||eligible)
       .map(p=>({...p,bars:validBars(p.bars)?p.bars.slice():undefined,id:++s.serial,years:4,salary:rookieSalary}));
-    s.board=real.concat(range(260-real.length).map(i=>player(s,slots[i%24],57+roll(s,18)+roll(s,17),21+roll(s,3),4,rookieSalary))).sort(bySkill);
+    s.board=real.concat(range(260-real.length).map(i=>player(s,slots[i%24],57+roll(s,18)+roll(s,17),21+roll(s,3),4,rookieSalary))).map(rookie).sort(bySkill);
     s.phase='draft';s.pick=0;s.picks=[];
     auto(s);
   }
@@ -1103,9 +1160,9 @@
       roster.splice(0,roster.length,...roster.filter(p=>keep.has(p)));
       for(const p of released)if(!p.retired&&p.years>0)s.market.push(freeAgent(s,p));
     }
-    return s;
+    return migrateRatings(s);
   }
-  const api={ensureRosters,loadRosterCsv,rating,abilities,canDevelop,developmentPoints,develop,portrait,editPlayer,teamRatings,create,validate,advance,retirementChance,game,table,compareRecord,placesFor,seeds,starters,needs,payroll,cost,replace,extend,renewalQuote,
+  const api={fieldAbilities,attributes,weighted,rookie,peakAge,ensureRosters,loadRosterCsv,rating,abilities,canDevelop,developmentPoints,develop,portrait,editPlayer,teamRatings,create,validate,advance,retirementChance,game,table,compareRecord,placesFor,seeds,starters,needs,payroll,cost,replace,extend,renewalQuote,
     office,coachEconomy,veteranSalary,freeAgent,pickSalary,draftReserve,room,
     marketQuote,submitMarketOffer,withdrawMarketOffer,
     openOffseasonMarket,offseasonQuote,submitOffseasonOffer,withdrawOffseasonOffer,resolveOffseasonRound,
