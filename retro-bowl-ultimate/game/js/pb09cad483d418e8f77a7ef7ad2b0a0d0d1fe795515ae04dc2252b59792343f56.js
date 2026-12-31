@@ -789,15 +789,19 @@
     var q = Number(cont.gmlquarter), sec = Number(cont.gmlminutes) * 60 + Number(cont.gmlseconds);
     var pos = Number(cont.gmlpossession), sc = cont.gmlteam_score || [];
     var margin = (Number(sc[pos]) || 0) - (Number(sc[1 - pos]) || 0), down = Number(cont.gmldown);
-    if (q !== 4 || !(margin > 0) || !(down >= 1 && down <= 4) || !(sec > 0)) return false;
+    if (!(down>=1&&down<=4&&sec>0)||Number(cont.gmlkicking))return false;
+    // End the half safely only when pinned back and unable to start a drive.
+    if(q===2)return margin>=0&&sec<=7&&down<4&&Number(cont.gmlscrimmage)>-43&&
+      Number(cont.gmlscrimmage)<-15&&userTimeouts(cont)===0;
+    if(q!==4||margin<=0)return false;
     // A kneel from the gun loses about 4 yards: never inside the own 7
     // (scrimmage is yards from midfield, own goal -50), where it risks a safety.
     if (!(Number(cont.gmlscrimmage) > -43)) return false;
     // On 4th down only when the clock dies before a turnover on downs matters.
     var snapsLeft = 4 - down + 1, stops = Math.min(userTimeouts(cont), snapsLeft);
-    var burn = clockBurn(snapsLeft, stops);
-    var last = stops > 0 ? KNEEL_PLAY_SECONDS : PLAY_SECONDS - 5;
-    return sec <= burn - (down === 4 ? 0 : 5) && (down < 4 || sec <= last);
+    var burn = (snapsLeft-stops)*(KNEEL_PLAY_SECONDS+KNEEL_RUNOFF)+stops*KNEEL_PLAY_SECONDS;
+    var last = KNEEL_PLAY_SECONDS;
+    return down===4?sec<=last:sec<=burn-KNEEL_RUNOFF;
   }
   function kneel(ball, cont) {
     var qb = null;
@@ -827,6 +831,7 @@
     // On defense the score delta is from the human offense's perspective.
     if (humanHasBall(cont)) {
       if (twoScoreStop(cont, q, sec, deficit)) return true;
+      if(q===2&&sec<=25&&sec>7&&deficit<0&&spot<-20&&down>=3)return true;
       if (q !== 4 || sec > MANAGEMENT.window || deficit >= 0 || deficit < -8) return false;
       var defensePlan = managesGame(cont) ? clockPlan(cont) : null;
       if (!defensePlan) return true;
@@ -842,7 +847,7 @@
       if (down >= 3) return false; // keep the clock running into the kick
       return spot >= 24 && sec <= 24; // enough field position for another shot
     }
-    if (q === 2) return sec <= 35 && spot >= 0 && down < 4;
+    if (q === 2) return down<4 && (sec<=35&&spot>=0 || sec<=18&&spot>=-15&&deficit>=0);
     if (down >= 4) return spot >= 0 && deficit > 3 && sec <= 25;
     var plan = managesGame(cont) ? clockPlan(cont) : null;
     if (plan && deficit > 0 && deficit <= 8) {
@@ -1300,7 +1305,7 @@
   function patMakeChance(skill, level) {
     skill=Math.max(1,Math.min(10,Number(skill)||5));
     level=Math.max(0,Math.min(12,Number(level)||0));
-    return Math.min(.991,.905+.0078*(skill-1)+.0014*level);
+    return Math.min(.994,.925+.0068*(skill-1)+.0015*level);
   }
   function simulatedPat(c,other,previous,self,args) {
     var raw=root.irandom;
