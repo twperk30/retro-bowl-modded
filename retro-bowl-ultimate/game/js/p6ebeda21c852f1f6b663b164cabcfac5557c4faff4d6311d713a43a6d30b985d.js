@@ -153,6 +153,17 @@
     p.ovr=Math.max(50,Math.min(96,p.ovr+adjust));
     p.nflPotential=Math.min(99,Math.max(p.ovr,p.nflPotential||p.ovr));
     p.rbScoutGrade=b.score;
+    const played=(s.seasons||[]).filter(r=>r.g>0);
+    const rates=played.map(r=>(r.rating||0)/r.g);
+    const spread=rates.length>1?Math.max(...rates)-Math.min(...rates):0;
+    const honors=root.RBC27Awards?.history?.(ctx.master)||{};
+    const match=a=>a?.n===p.name&&a?.pos===p.pos;
+    const awards=Object.values(honors).reduce((sum,r)=>sum+Number(match(r?.heisman))+
+      Number(Array.isArray(r?.allAmerica)&&r.allAmerica.some(match)),0);
+    const missed=Number(s.rbInjuryWeeks)||0;
+    p.rbDraftContext=Math.min(4,awards*1.5)+(rates.length>1?2-Math.min(5,spread):0)
+      -Math.min(6,missed*.5+(Number(s.hurt)>0?2:0));
+    root.RBC27FranchiseCore.rookie(p);
     return p;
   });
   const gold='#ffda78',mint='#74e5bd',muted='#c2badb',red='#ff9a93',ink='var(--j-ink,#211930)',strip='var(--j-strip,#372a50)';
@@ -531,6 +542,11 @@
       out+=b(211,y,259,12,i%2?ink:strip)+t(key.replace(/_/g,' ').toUpperCase(),216,y,135,12,8)+
         t(displayStat(key,q.player.last?.[key]||0),354,y,49,12,8,muted,'right')+t(displayStat(key,value),409,y,55,12,8,mint,'right');
     });
+    const vals=q.player?.attributes;
+    if(vals){
+      const skill=({QB:'ACC',RB:'CAR',WR:'CTH',TE:'CTH',OL:'BLK',K:'ACC',P:'ACC'})[q.player.pos]||'TKL';
+      out+=t([skill,'PWR','SPD','STA'].map((key,i)=>key+' '+vals[i]).join('   '),211,204,259,20,8,gold,'center');
+    }
     return {title:'PRODUCTION',extra:out,footer:btn('GAME REPORT','proGame',151,238,116,28)+btn('CAREER STATS','stats',270,238,114,28)+btn('LEGACY','legacy',387,238,82,28)};
   });
   function legacy(x){ // also H.legacy for the Legacy page
