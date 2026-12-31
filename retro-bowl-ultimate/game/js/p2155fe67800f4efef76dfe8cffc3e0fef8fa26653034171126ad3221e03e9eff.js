@@ -176,7 +176,7 @@
       const value=C.unitRating(s,id,p);
       const last=p.last||p.name.slice(p.name.indexOf(' ')+1);
       const first=p.name.slice(0,-last.length-1);
-      const [rbSkill,rbStrength,rbSpeed,rbStamina,rbMaxSkill,rbMaxStrength,rbMaxSpeed,rbMaxStamina]=C.abilities(p,value);
+      const [rbSkill,rbStrength,rbSpeed,rbStamina,rbMaxSkill,rbMaxStrength,rbMaxSpeed,rbMaxStamina]=C.fieldAbilities(p,value);
       const {skin,face_x,face_y}=C.portrait(p);
       return {name:p.name,pos:p.pos,rb_community_first:first,rb_community_last:last,
         rb_franchise_id:p.id,rbEliteAbility:root.RBC27Elite?.ability(p.pos,p.ovr,p)||'',rbFranchiseMorale:p.rbMorale,face_x,face_y,
