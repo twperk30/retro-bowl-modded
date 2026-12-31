@@ -943,7 +943,7 @@
     peers.sort(function(a,b){return Number(active.has(b.id))-Number(active.has(a.id))||b.ovr-a.ovr||a.id-b.id;});
     var depth={slots:slots,rank:peers.findIndex(function(q){return q.id===p.id;})+1,ids:peers.map(function(q){return q.id;})};
     return {entry: Object.assign({}, entry), club: club, week: state.week, year:state.year, finished: state.phase !== 'season', order:order, depth:depth, job:entry.job?.year===state.year&&entry.job.club===club?Object.assign({},entry.job):null,
-      age:p?.age, salary:p?.salary, years:p?.years, rating:p?.ovr, retired:!!p?.retired,
+      upgrade:p?careerProgress(entry,p):null, age:p?.age, salary:p?.salary, years:p?.years, rating:p?.ovr, retired:!!p?.retired,
       player: p ? {id: p.id, name: p.name, pos: p.pos, stats: p.seasonStats, last: p.lastGame, attributes:C.attributes(p).slice(),
         start: lineup.some(function (q) { return q.id === p.id; })} : null,
       opponent: fixture ? fixture.home === club ? fixture.away : fixture.home : -1,
@@ -1066,8 +1066,7 @@
     var entry=state.rbPlayerCareer, club=info.club, p=careerPlayer(entry.ref).player;
     if(score>=75&&kind!=='film'&&entry.trained!==state.year+':'+state.week){
       entry.trained=state.year+':'+state.week;
-      p.ovr=Math.min(99,p.ovr+1);
-      p.nflPotential=Math.max(p.ovr,p.nflPotential||0);
+      entry.points=(entry.points||0)+1;
     }
     var promote=false;
     if(['practice','drill'].includes(kind)&&root.RBC27CareerBattle){
@@ -1091,8 +1090,13 @@
     writeSoon();
   }
   // NFL development: a point for every game you appear in, two for a win.
-  // Three points buy one overall rating point.
-  var UPGRADE_COST = 3;
+  // Keep old balances and fractional training credit. Only appearances
+  // after a purchase count toward the next one, including across trades.
+  function careerProgress(entry,p) {
+    var o=p.ovr, cost=o>=95?32:o>=90?20:o>=85?12:o>=80?6:3;
+    return {cost:Math.max(1,cost-(entry.spent||0)), wait:entry.developmentWait||0,
+      capped:o>=Math.min(99,p.nflPotential??99)};
+  }
   function earnPoints(week, played) {
     var entry = state.rbPlayerCareer, found = careerPlayer(entry.ref), p = found?.player;
     if (!p || found.club < 0) return;
@@ -1104,23 +1108,27 @@
     var won = !!game && (game.away === found.club ? game.a > game.h : game.h > game.a);
     entry.points = (entry.points || 0) + (won ? 2 : 1);
     entry.pointsWeek = key;
+    if(entry.developmentWait>0)entry.developmentWait--;
   }
-  // Every 3 points spent, on an upgrade or on attribute training, is one NFL
-  // overall point. banked = the part of the cost paid with leftover college
-  // points, which live in the career save and are taken off by the caller.
-  function careerSpend(m, cost, banked) {
-    var info = careerStatus(m), need = cost - (banked || 0);
-    if (!info?.player || info.retired || !(need >= 0) || (info.entry.points || 0) < need) return false;
+  // Attribute training pays for its own gain. Only the report buys OVR.
+  function careerSpend(m, cost, banked, overall) {
+    var info=careerStatus(m);
+    banked=banked??0;
+    if(!info?.player||info.retired||!Number.isSafeInteger(cost)||cost<1||
+       !Number.isSafeInteger(banked)||banked<0||banked>cost)return false;
+    var need=cost-banked, offer=info.upgrade;
+    if((info.entry.points||0)<need)return false;
+    if(overall&&(offer.capped||offer.wait||cost!==offer.cost))return false;
     var prior = state;
     try {
       state = JSON.parse(JSON.stringify(state));
       var entry = state.rbPlayerCareer, p = careerPlayer(info.entry.ref).player;
       entry.points = (entry.points || 0) - need;
-      var spent = (entry.spent || 0) + cost;
-      entry.spent = spent % UPGRADE_COST;
-      if (spent >= UPGRADE_COST && p.ovr < 99) {
-        p.ovr = Math.min(99, p.ovr + Math.floor(spent / UPGRADE_COST));
-        p.nflPotential = Math.max(p.ovr, p.nflPotential || 0);
+      if(overall){
+        entry.spent=0;
+        p.ovr++;
+        C.attributes(p);
+        entry.developmentWait=p.ovr>=95?10:p.ovr>=90?6:p.ovr>=80?3:1;
       }
       if (!writeDynasty()) throw Error('Could not save the upgrade');
       return true;
@@ -1131,7 +1139,7 @@
   }
   function careerUpgrade(m, banked) {
     var info = careerStatus(m);
-    return !!info && info.rating < 99 && careerSpend(m, UPGRADE_COST, banked);
+    return !!info?.upgrade && careerSpend(m, info.upgrade.cost, banked, true);
   }
   // Evaluate only completed, recorded appearances. No penalty for bye weeks,
   // missing live stat lines, or sitting on the bench. Keep the existing lineup owner.
