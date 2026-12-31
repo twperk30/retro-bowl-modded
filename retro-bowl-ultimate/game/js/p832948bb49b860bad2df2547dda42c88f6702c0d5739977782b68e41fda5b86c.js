@@ -1196,7 +1196,13 @@
       if(explore&&found.club>=0&&p.years<=0)state.teams[found.club].splice(state.teams[found.club].indexOf(p),1);
       gmOffseason(state,[]);
       if(!careerPlayer(info.entry.ref)){
-        state.market.push(C.freeAgent(state,Object.assign({},p,{years:2})));
+        // An unsigned player outside the pool missed the draft's season reset.
+        // Keep career totals and the prior season snapshot used by the history screen.
+        const returning=Object.assign({},p,{years:2});
+        delete returning.seasonStats;
+        delete returning.lastGame;
+        delete returning.lastGameWeek;
+        state.market.push(C.freeAgent(state,returning));
       }
       C.validate(state);
       if(!writeDynasty())throw Error('Could not save next season');
