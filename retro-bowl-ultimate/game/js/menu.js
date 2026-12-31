@@ -51,6 +51,9 @@
 
   // Newest first. Each release owns a short page in the in-game log.
   const updates=[
+    ['3.0','GAMEDAY','Open GAMEDAY before NFL kickoff to compare the last three results and key starters. Check the matchup tip before choosing your opening drive.'],
+    ['3.0','DEFENSIVE READS','In Realism, CPU defenses can pick up repeating run and pass sequences in college and the NFL. Break your pattern to catch them leaning the wrong way.'],
+    ['3.0','MANUAL UPDATES','Tap BUILD below to check for updates. Choose UPDATE NOW and confirm to reload. You can keep playing offline.'],
     ['3.0','FINAL SCORE','College and NFL career games show both teams and the final score. Tap Continue for your usual postgame screen.'],
     ['3.0','NFL RETIREMENT','Productive veterans and recent award winners are more likely to play another year. Age, position, rating decline and recorded injuries affect retirement.'],
     ['3.0','NFL DEVELOPMENT','Buy OVR on Game Report. Higher ratings cost more DP and take more games between upgrades. Training improves skills separately. A non-film practice score of 75+ earns 1 DP once a week.'],
@@ -66,6 +69,68 @@
     ['NFL','PLAYER DEVELOPMENT','Skill, power, speed and stamina carry different weights by position. Running backs decline earlier than quarterbacks and kickers.'],
     ['HISTORY','COLLEGE LEGENDS','Heisman winners and repeat All-Americans enter the college archive. Enable historical players in LEGENDS to add future prospects.']
   ];
+  // The installed version ships with this script. Only a button press fetches
+  // the published manifest. A development build precedes its stable release.
+  const running='3.0.0-dev3';
+  function versionParts(value){
+    const m=typeof value==='string'&&/^(\d+)\.(\d+)\.(\d+)(?:-dev(\d+))?$/.exec(value);
+    if(!m)throw Error('Invalid build');
+    const v=[+m[1],+m[2],+m[3],m[4]===undefined?Number.MAX_SAFE_INTEGER:+m[4]];
+    if(!v.every(Number.isSafeInteger))throw Error('Invalid build');
+    return v;
+  }
+  function newer(value){
+    const a=versionParts(value),b=versionParts(running);
+    for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]>b[i];
+    return false;
+  }
+  function buildPage(){
+    return btn('BACK',[14,12,90,30],{'data-app':'guide-log-0'})+
+      btn('CLOSE',[376,12,90,30],{'data-app':'close'})+
+      text(68,'BUILD '+running,'rbm-gold',20,440)+
+      '<div id="rbm-status" role="status" style="position:absolute;'+UI.at(34,102,412,64)+';font-size:'+UI.gp(10)+';line-height:1.6;text-align:center">Check for a newer build when online.</div>'+
+      btn('CHECK FOR UPDATES',[124,180,232,42],{'data-check':'1'});
+  }
+  function bindBuild(app){
+    const status=app.querySelector('#rbm-status'),button=app.querySelector('[data-check]');
+    let latest=null,busy=false;
+    function ready(){
+      try{
+        return button.isConnected&&button.getClientRects().length&&window.RBC27Home?.state?.ready===true&&
+          !window.RBC27Journey?.current?.()&&!window.RBC27Journey?.proMatch?.()&&
+          !window.RBC27FranchiseMatch?.active?.()&&!window.RBSaveStorage?.unsavedWrites?.();
+      }catch(e){return false;}
+    }
+    button.onclick=async e=>{
+      e.stopPropagation();
+      if(busy)return;
+      if(latest){
+        if(!ready()){status.textContent='Finish saving and return to the main menu first.';return;}
+        if(!window.confirm('Install build '+latest+' and reload the game?')||!ready())return;
+        const target=window.frameElement?.id==='game'?window.parent.location:window.location;
+        const url=new URL(target.href);
+        url.searchParams.set('refresh',latest);
+        target.replace(url.href);
+        return;
+      }
+      busy=true;
+      status.textContent='Checking for updates...';
+      const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),7000);
+      try{
+        const url=new URL('../build-version.json',window.location.href);
+        url.searchParams.set('check',Date.now().toString(36));
+        const res=await fetch(url.href,{cache:'no-store',signal:ctl.signal});
+        if(!res.ok)throw Error('Build unavailable');
+        const {version}=await res.json();
+        if(newer(version)){
+          latest=version;
+          status.textContent='Build '+version+' is available. Save before updating.';
+          button.textContent='UPDATE NOW';
+        }else status.textContent='You have the latest available build.';
+      }catch(e){status.textContent='Could not check for updates. Try again when online.';}
+      finally{clearTimeout(timer);busy=false;}
+    };
+  }
   function guide(view){
     const [,kind,index]=view.split('-'), data=kind==='log'?updates:mechanics;
     const i=Number(index),[tag,title,body]=data[i];
@@ -73,10 +138,10 @@
     return link('UPDATES',14,12,136,'guide-log-0')+link('GAME MECHANICS',158,12,186,'guide-play-0')+
       link('CLOSE',378,12,88,'close')+
       '<div class="rbc-ui-frame" style="'+UI.at(14,54,452,155)+'"></div>'+
-      text(69,(kind==='log'?'PATCH ':'')+tag+'  /  '+title,'rbm-gold',26,428)+
+      text(69,(kind==='log'?(i+1)+'/'+data.length+'   PATCH ':'')+tag+'  /  '+title,'rbm-gold',26,428)+
       '<div style="position:absolute;'+UI.at(40,100,400,101)+';font-size:'+UI.gp(10)+';line-height:1.6;text-align:center;overflow:auto">'+body+'</div>'+
       (i?link('PREV',14,222,90,'guide-'+kind+'-'+(i-1)):'')+
-      text(231,(i+1)+' / '+data.length,'rbm-gold',170,140)+
+      (kind==='log'?link('BUILD '+running,139,222,202,'build'):text(231,(i+1)+' / '+data.length,'rbm-gold',170,140))+
       (i+1<data.length?link('NEXT',376,222,90,'guide-'+kind+'-'+(i+1)):'');
   }
   function mount() {
@@ -104,6 +169,7 @@
         /* Let a download link be followed before the screen changes under it. */
         setTimeout(() => {
           menu.classList.toggle("rbm-app-open", to !== "close");
+          if(to==="build"){app.innerHTML=buildPage();bindBuild(app);return;}
           app.innerHTML = to === "close" ? "" : to.startsWith("guide-") ? guide(to) : appScreen(to === "open" ? "list" : to);
         });
         return;

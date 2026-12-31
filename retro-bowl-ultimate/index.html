@@ -36,7 +36,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#392751}
 (function () {
   var frame = document.getElementById("game"), stage = document.getElementById("stage");
   var gameUrl = new URL("game/" + location.search + location.hash, location.href);
-  gameUrl.searchParams.set("displayBuild", "2.0.0");
+  gameUrl.searchParams.set("displayBuild", "3.0.0-dev3");
   var recovery = document.createElement("button");
   recovery.textContent = "RETRY LOADING";
   recovery.style.cssText = "position:fixed;z-index:100;top:max(12px,env(safe-area-inset-top));right:max(20px,env(safe-area-inset-right));background:#392751;color:white;border:2px solid white;padding:8px;font:12px monospace";
@@ -139,67 +139,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#392751}
       try { localStorage.setItem("rbu-install-tip", "1"); } catch (e) {}
     };
   }
-})();
-</script>
-<script>
-/* Independent updater: never participates in game boot or storage. */
-(function(){
-  "use strict";
-  var running="2.0.0", latest=null, busy=false, checked=0;
-  var frame=document.getElementById("game");
-  var button=document.createElement("button"), panel=document.createElement("div");
-  var status=document.createElement("div"), apply=document.createElement("button"), checkButton=document.createElement("button"), close=document.createElement("button");
-  button.textContent="BUILD "+running;button.hidden=true;
-  button.style.cssText="position:fixed;z-index:90;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:bold 13px monospace;background:#392751;color:white;border:2px solid #b59b5f;border-radius:4px;padding:10px 18px;min-height:38px;touch-action:manipulation";
-  panel.style.cssText="position:fixed;z-index:91;top:50%;left:50%;transform:translate(-50%,-50%);background:#392751;color:white;border:2px solid #b59b5f;padding:20px;width:min(360px,80vw);box-sizing:border-box;font:15px/1.5 system-ui;box-shadow:0 0 0 200vmax #0008";
-  panel.hidden=true;
-  apply.textContent="UPDATE NOW";apply.hidden=true;checkButton.textContent="CHECK";close.textContent="CLOSE";
-  [apply,checkButton,close].forEach(function(b){b.style.cssText="background:#392751;color:white;border:1px solid #b59b5f;margin:12px 6px 0 0;padding:10px;min-height:44px;touch-action:manipulation";});
-  panel.append(status,checkButton,apply,close);document.body.append(button,panel);
-  function inSettings(){
-    try{var w=frame.contentWindow;return w.g_pBuiltIn?.get_current_room()===18&&!w.RBC27Journey?.current?.()&&!w.RBC27Journey?.proMatch?.();}catch(e){return false;}
-  }
-  function syncSettings(){var visible=inSettings();button.hidden=!visible;if(!visible)panel.hidden=true;}
-  setInterval(syncSettings,250);
-  frame.addEventListener("load",syncSettings);
-  function ready(){
-    try{
-      var w=frame.contentWindow;
-      return inSettings()&&w.RBC27Home?.state?.ready===true&&!w.RBC27Journey?.current?.()&&!w.RBC27Journey?.proMatch?.()&&!w.RBSaveStorage?.unsavedWrites?.();
-    }catch(e){return false;}
-  }
-  async function check(){
-    if(busy)return;busy=true;checked=Date.now();status.textContent="Checking deployed version...";
-    var ctl=new AbortController(),timer=setTimeout(function(){ctl.abort();},7000);
-    try{
-      var url=new URL("build-version.json",location.href);url.searchParams.set("check",Date.now().toString(36));
-      var res=await fetch(url.href,{cache:"no-store",signal:ctl.signal});
-      if(!res.ok)throw Error("HTTP "+res.status);
-      var data=await res.json();
-      if(typeof data.version!=="string"||!/^\d{4}\.\d{2}\.\d{2}\.\d+$/.test(data.version))throw Error("Invalid version");
-      var compare=function(a,b){var x=a.split(".").map(Number),y=b.split(".").map(Number);for(var i=0;i<4;i++){if(x[i]!==y[i])return x[i]-y[i];}return 0;};
-      latest=compare(data.version,running)>0?data.version:null;
-      button.textContent=latest?"UPDATE AVAILABLE":"BUILD "+running;
-      apply.hidden=!latest;
-      status.textContent=latest?"Build "+latest+" is available. Save before installing from Settings.":"Up to date: "+running;
-    }catch(e){status.textContent="Version check unavailable. Game unchanged.";}
-    finally{clearTimeout(timer);busy=false;}
-  }
-  button.onclick=function(){if(!inSettings())return;panel.hidden=!panel.hidden;if(!panel.hidden)check();};
-  close.onclick=function(){panel.hidden=true;};
-  checkButton.onclick=check;
-  apply.onclick=function(){
-    if(!latest)return;
-    if(!ready()){status.textContent="Save and open Settings before installing.";return;}
-    if(!confirm("Install build "+latest+"? Your saved careers will not be deleted."))return;
-    if(!ready())return;
-    var url=new URL("index.html",location.href);url.search=location.search;url.hash=location.hash;url.searchParams.set("refresh",latest);
-    location.replace(url.href);
-  };
-  // Check only after the normal launcher has started. Never reload automatically.
-  setTimeout(check,3000);
-  document.addEventListener("visibilitychange",function(){if(!document.hidden&&Date.now()-checked>30000)check();});
-  setInterval(function(){if(!document.hidden)check();},120000);
 })();
 </script>
 </body>

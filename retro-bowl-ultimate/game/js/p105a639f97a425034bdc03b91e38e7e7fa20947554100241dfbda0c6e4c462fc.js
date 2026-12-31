@@ -644,6 +644,7 @@
         render();
       },s);
       UI.previewBadge(venue,widget);
+      btn('GAMEDAY',54,232,98,()=>gameday(s,()=>render(),!!host),32);
       btn('QUICK SIM',280,232,90,sim,32).rbLabel='SIM WEEK';
       if(s.week<18)btn('SIM AHEAD',176,232,90,()=>go('simahead'),32);
       const next=btn('PLAY',384,232,90,play,32);
@@ -1132,6 +1133,61 @@
     if(!host||busy||!s||s.phase!=='draft'||view!=='hub'||!manage()||!UI.active())return false;
     go('draft');return true;
   }
+  // Use the same depth chart and scheduled opponents as the upcoming game.
+  function gameday(state,back,embedded){
+    const game=C.game(state);
+    if(!game||R.online())return;
+    const rows=C.table(state);
+    const teams=[game.away,game.home].map(id=>{
+      const starters=C.lineup(state,id);
+      const recent=[];
+      for(let w=state.week-2;w>=0&&recent.length<3;w--){
+        const g=state.weeks[w]?.find(g=>g.home===id||g.away===id);
+        if(!g||!Number.isInteger(g.h)||!Number.isInteger(g.a))continue;
+        const home=g.home===id,us=home?g.h:g.a,them=home?g.a:g.h;
+        recent.push((us===them?'T':us>them?'W':'L')+'  '+us+'-'+them+'  '+(home?'vs ':'@ ')+clubs[home?g.away:g.home].code);
+      }
+      const best=positions=>starters.filter(p=>positions.includes(p.pos)).sort((a,b)=>b.ovr-a.ovr)[0];
+      return {id,recent,starters,leaders:[best(['QB']),best(['RB','WR','TE']),best(['DL','OLB','MLB','DB','S'])].filter(Boolean)};
+    });
+    const us=teams.find(t=>t.id===state.user),them=teams.find(t=>t!==us);
+    const avg=(team,positions)=>{
+      const players=team.starters.filter(p=>positions.includes(p.pos));
+      return players.length?players.reduce((n,p)=>n+p.ovr,0)/players.length:null;
+    };
+    const rush=avg(us,['OL','RB']),box=avg(them,['DL','MLB','OLB']);
+    const air=avg(us,['WR','TE']),coverage=avg(them,['DB','S']);
+    let tip='Mix up your first-down calls to keep the defense guessing.';
+    if([rush,box,air,coverage].every(Number.isFinite)){
+      const ground=rush-box,pass=air-coverage;
+      if(ground>=pass+2&&ground>0)tip='Your blockers and backs have the edge. Run early.';
+      else if(pass>=ground+2&&pass>0)tip='Your receivers have the edge. Attack single coverage.';
+      else if(box-rush>=3)tip='Their front has the edge. Try quick throws and screens.';
+      else if(coverage-air>=3)tip='Their secondary has the edge. Use runs and checkdowns.';
+    }
+    const event=state.week>18?stage(state.week):
+      (game.away>>2)===(game.home>>2)?'DIVISION GAME':stage(state.week);
+    UI.open('pregame',({top,frame,label,btn})=>{
+      top('GAMEDAY / '+event,back,true);
+      teams.forEach(({id,recent,leaders},i)=>{
+        const x=10+i*234;
+        frame((i?'HOME':'AWAY')+' / '+clubs[id].code+'  '+record(rows[id]),x,42,226,144);
+        label('LAST THREE',x,53,226,8,gold);
+        if(!recent.length)label('SEASON OPENER',x,81,226);
+        recent.forEach((line,j)=>label(line,x,67+j*13,226));
+        label('KEY STARTERS / OVR',x,111,226,8,gold);
+        leaders.forEach((p,j)=>{
+          const y=126+j*17;
+          label(p.pos,x+9,y,31,8,gold,'left');
+          label(p.name.length>17?p.name.slice(0,16)+'.':p.name,x+44,y,148,8,'white','left');
+          label(p.ovr,x+193,y,27,8,gold);
+        });
+      });
+      label('MATCHUP TIP',10,193,460,8,gold);
+      label(tip,10,207,460,8);
+      btn('PREGAME',362,232,108,back,32);
+    },back,'',undefined,embedded);
+  }
   function careerPregame(state,opts,actions){
     const game=C.game(state);if(!game)throw Error('Fixture unavailable');
     const rows=C.table(state),venue=root.RBC27FranchiseMatch.venue(state);
@@ -1146,6 +1202,7 @@
         draw();
       },state);
       UI.previewBadge(venue,widget);
+      btn('GAMEDAY',54,232,98,()=>gameday(state,draw,true),32);
       btn('CROWD: '+(opts.crowd?'ON':'OFF'),160,232,112,()=>{opts.crowd=!opts.crowd;draw();},32);
       btn('QUICK SIM',280,232,90,()=>exit(actions.sim),32);
       btn('PLAY',384,232,90,()=>exit(()=>actions.play(opts)),32).gmlcontinue_icon=sprite(147);

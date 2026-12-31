@@ -374,7 +374,7 @@
   H.proWeekActions=x=>{
     const q=x.pro;
     if(!q?.player||(q.club<0&&q.offers?.length)||q.finished||q.retired||x.j.retired||q.offers?.length)return null;
-    return {play:q.player.start&&q.opponent>=0?()=>{if(x.preview)return H.open('proPregame');const state={...L().state(),user:q.club};const opts={away:0,home:0,ball:Math.max(0,Math.min(5,Number(x.m.gmlop_ball)||0)),crowd:R.on('dynamicCrowd')};H.save();H.close();try{root.RBC27Franchise.careerPregame(state,opts,{back:()=>H.home('hub'),sim:()=>sim(x),play:o=>play(x,o)});}catch(e){H.home('hub');H.toast('Pregame unavailable');}}:null,sim:()=>sim(x)};
+    return {play:q.player.start&&q.opponent>=0?()=>{if(x.preview)return H.open('proPregame');const state={...L().state(),user:q.club};if(q.order)state.rbDepthChart=q.order;const opts={away:0,home:0,ball:Math.max(0,Math.min(5,Number(x.m.gmlop_ball)||0)),crowd:R.on('dynamicCrowd')};H.save();H.close();try{root.RBC27Franchise.careerPregame(state,opts,{back:()=>H.home('hub'),sim:()=>sim(x),play:o=>play(x,o)});}catch(e){H.home('hub');H.toast('Pregame unavailable');}}:null,sim:()=>sim(x)};
   };
   function renew(x,explore){
     const q=x.pro;

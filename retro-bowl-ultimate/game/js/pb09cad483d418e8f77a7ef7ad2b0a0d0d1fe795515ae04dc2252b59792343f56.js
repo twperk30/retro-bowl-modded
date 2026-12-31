@@ -240,10 +240,28 @@
   function snapKey(cont) {
     return [cont.rbDefensePlanSerial,cont.gmlplay_start,cont.gmlquarter,cont.gmlpossession,cont.gmldown,cont.gmlscrimmage].join('|');
   }
+  // Two complete repetitions of a mixed script predict its next call.
+  // A broken pattern loses its influence immediately. Never inspect the playbook.
+  var recentCalls='';
+  function sequenceLean(){
+    for(var length=2;length<=4;length++){
+      if(recentCalls.length<2*length)continue;
+      var block=recentCalls.slice(-length);
+      if(block.indexOf('R')<0||block.indexOf('P')<0)continue;
+      if(recentCalls.slice(-2*length,-length)===block){
+        return (block[0]==='R'?1:-1)*(recentCalls.slice(-3*length)===block.repeat(3) ? .7 : .5);
+      }
+    }
+    return 0;
+  }
+  function gameSnap(){
+    return !RBC27.bothHuman()&&!RBC27.master()?.gmlgamepractice&&!root.RBC27CareerStart?.practice?.();
+  }
   function count(cont, kind) {
     var key = snapKey(cont);
     if (counted.key === key) return;
     counted.key = key;
+    if(gameSnap())recentCalls=(recentCalls+(kind==='run'?'R':'P')).slice(-12);
     [situation(cont), 'all'].forEach(function (s) {
       var h = habits[s] || (habits[s] = {run: 0, pass: 0});
       // Recency matters: older calls fade instead of dominating an entire game.
@@ -262,7 +280,7 @@
   function freshMatch(cont) {
     if (cont !== lastMatch) {
       lastMatch = cont;
-      habits = {}; counted = {}; targets = {}; holds = []; lanes = [];
+      recentCalls=''; habits = {}; counted = {}; targets = {}; holds = []; lanes = [];
       rushHistory = []; rushSnap = null; hotScanAt = 0;
       runResults = []; lastRunBall = null; changeupSnaps = 0; ownSnaps = []; ownSnap = null;
       laneShade = {key: null, receiver: null};
@@ -304,9 +322,11 @@
     freshMatch(cont);
     var h=habits[situation(cont)],weight=1;
     if(!h||h.run+h.pass<4){h=habits.all;weight=.65;}
-    if(!h||h.run+h.pass<4||!smartCall(cont))return 0;
-    var s=(h.run+1)/(h.run+h.pass+2);
-    return tendencyPull(s,scale(cont),weight);
+    var prediction=gameSnap()?sequenceLean():0;
+    if((!prediction&&(!h||h.run+h.pass<4))||!smartCall(cont))return 0;
+    var level=Math.min(1,scale(cont));
+    var base=h&&h.run+h.pass>=4?tendencyPull((h.run+1)/(h.run+h.pass+2),level,weight):0;
+    return prediction ? .4*base+.6*prediction*level : base;
   }
   RBC27.modifiers('defense.coverageWeights').add('cpuBrainHabits', function (row, ctx) {
     var pull = habitPull(ctx && ctx.cont);
