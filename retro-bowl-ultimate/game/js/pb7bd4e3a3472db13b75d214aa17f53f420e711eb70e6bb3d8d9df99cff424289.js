@@ -506,26 +506,35 @@
   // Like community_rosters.csv, with age in place of college class. Pro
   // names are unquoted and club UIDs match the exhibition scratch teams.
   let opening=null,request=null;
-  const rosterPath='html5game/v2/nfl_rosters.csv';
+  // Keep the v1 file available for cached clients from older builds.
+  const rosterPath='html5game/v2/nfl_rosters_v2.csv';
   const header='Team,First Name,Last Name,Age,Position,Skill1,Skill2,Speed,Stamina,PotSkill1,PotSkill2,PotSpeed,PotStamina,Tone,Team UID';
   const validBars=a=>Array.isArray(a)&&a.length===8&&a.every((v,i)=>
     Number.isInteger(v)&&v>=1&&v<=10&&(i<4||v>=a[i-4]));
-  // Inverse of the generator's point budget, within one OVR of Madden.
+  // Fallback for older roster files and generated skill-bar profiles.
   // Speed is independent so slow linemen can still have elite ratings.
   const overall=a=>Math.min(99,Math.round(45+(a[0]+a[1]+a[3])/.55));
   function loadRosterCsv(text){
     const lines=text.trim().replace(/^\uFEFF/,'').split(/\r?\n/);
-    check(lines.shift()===header,'Invalid NFL roster header');
+    const columns=lines.shift(),precise=columns===header+',Overall';
+    check(precise||columns===header,'Invalid NFL roster header');
     const teams=ids.map(()=>[]),names=new Set();
     for(const line of lines){
       const cells=line.split(',').map(v=>v.trim());
       const [team,first,last,age,pos]=cells,id=Number(cells[14])-900000;
       const bars=cells.slice(5,13).map(Number),skin=Number(cells[13]),name=first+' '+last;
-      check(cells.length===15&&cells.every(Boolean)&&ids.includes(id)&&!line.includes('"')&&
+      const ovr=precise?Number(cells[15]):overall(bars);
+      check(cells.length===(precise?16:15)&&cells.every(Boolean)&&ids.includes(id)&&!line.includes('"')&&
+        Number.isInteger(ovr)&&ovr>=1&&ovr<=99&&(!precise||/^\d{1,2}$/.test(cells[15]))&&
         Number.isInteger(+age)&&+age>=18&&[0,1,2].includes(skin)&&validBars(bars)&&
         slots[teams[id].length]===pos&&!names.has(id+' '+name),'Invalid NFL player '+team+' '+name);
       names.add(id+' '+name);
-      teams[id].push({name,last,pos,age:+age,skin,bars,ovr:overall(bars)});
+      const p={name,last,pos,age:+age,skin,bars,ovr};
+      // Overall is an independent 1–99 roster benchmark. The game-native
+      // bars retain their original shape even at a star-rounding boundary.
+      // Season growth and development continue from the precise baseline.
+      if(precise)p.rbBarsRating=rating(p);
+      teams[id].push(p);
     }
     check(teams.every(r=>r.length===slots.length),'Incomplete NFL rosters');
     opening=teams;
