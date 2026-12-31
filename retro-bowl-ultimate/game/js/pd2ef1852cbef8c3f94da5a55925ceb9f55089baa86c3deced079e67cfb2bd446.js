@@ -215,6 +215,22 @@
     return true;
   }
 
+  const impacts=new WeakSet();
+  function showImpact(p,other){
+    const doc=root.document;
+    if(!doc?.body||!doc.createElement('div').animate){
+      root.gml_Script_s_fieldtxt?.(p,other,'BIG HIT!');
+      return;
+    }
+    doc.getElementById('rbc-impact')?.remove();
+    const cue=doc.createElement('div');
+    cue.id='rbc-impact';cue.textContent='BIG HIT!';
+    cue.style.cssText='position:fixed;inset:23% 0 auto;pointer-events:none;text-align:center;font:bold italic clamp(22px,7vh,52px) monospace;color:#ffda68;text-shadow:2px 3px #261535;z-index:99980';
+    doc.body.appendChild(cue);
+    const fx=cue.animate([{transform:'scale(1.35)',opacity:0},{transform:'scale(1)',opacity:1,offset:.13},
+      {opacity:1,offset:.68},{transform:'translateY(-8px)',opacity:0}],720);
+    fx.onfinish=fx.oncancel=()=>cue.remove();
+  }
   // From gameplay-balance-2026.js.
   RBC27.hook('s_check_tackling', OWNER, function (previous) {
     return function (p,other) {
@@ -234,6 +250,14 @@
       }
       var holderId=id(holder);
       var carrierBefore=diveTarget(p,live,holderId);
+      // Sample before the collision animation zeros both velocities.
+      let runner=carrierBefore;
+      if(!runner&&watch&&holderId!=null&&holderId!==-4&&holderId!==0){
+        try{runner=holder?.x!=null?holder:root.GetWithArray(holderId)?.[0];}catch(_){}
+      }
+      const impact=runner&&p&&!p.gmloffense&&runner.gmloffense?
+        Math.hypot(p.hspeed-runner.hspeed,p.vspeed-runner.vspeed):0;
+      const diving=Number(p?.gmlanim)===5;
       var gems = root.RBC27RecruitGems, showGem = gems && gems.hasLiveGems(), opponent;
       if (showGem && target && target !== -4) {
         try { opponent = root.GetWithArray(target)[0]; } catch (_) {}
@@ -270,6 +294,11 @@
         RBC27.modifiers('tackle.stiffArm').apply(false, {player:p, cont:cont});
       var tackled = watch && Number(root.ds_map_find_value(map,'stat_tackles')) > old;
       var blocked = opponent && Number(opponent.gmlanim) === 4 && Number(opponentAnim) !== 4 && id(opponent) != holderId;
+      if(tackled&&live&&cont&&!RBC27.online()&&!RBC27.master()?.gmlgamepractice&&
+         impact>=(diving?4.4:5.6)&&!impacts.has(live)){
+        impacts.add(live);
+        try{showImpact(p,other);}catch(_){}
+      }
       if (showGem && (tackled || blocked))
         RBC27.modifiers('tackle.result').apply(false, {player:p, cont:cont, tackled:tackled, blocked:blocked});
       return result;
