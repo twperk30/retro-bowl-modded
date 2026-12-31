@@ -206,14 +206,22 @@
   }
   // Offers at your level: schools near what your play is worth.
   function portalOffers(m, p) {
-    var w = worth(m, p);
+    var w = worth(m, p), pos=C.state(m)?.position||'QB';
+    var mine=skills(p)/2, slots=root.RBC27CareerBattle?.starters[pos]||1;
     var out = [], stars = root.RBC27CareerOffers.programStars(m);
     Object.keys(stars).forEach(function (key) {
       var uid = Number(key), gap = stars[key] - w;
       if (uid === Number(m.gmlmyteam_id)) return;
-      if (Math.random() < (gap > 1 ? 0 : gap > 0 ? 0.2 : gap > -1.5 ? 0.5 : 0.1)) out.push({uid: uid, s: stars[key]});
+      if(gap>1)return;
+      var chance=gap>0?0.2:gap>-1.5?0.5:0.1;
+      var depth=positionDepth(m,uid,pos), cutoff=depth?.players?.[slots-1]?.stars;
+      var fit=depth==null?0:cutoff==null?1:Math.max(-1,Math.min(1,mine-cutoff));
+      chance=Math.max(.04,Math.min(.9,chance+fit*.22));
+      if(Math.random()<chance)out.push({uid:uid,s:stars[key],fit:fit});
     });
-    out.sort(function (a, b) { return b.s - a.s; });
+    // Include teams where the athlete can actually compete, not just the
+    // highest-prestige schools. The existing eligibility and portal window stay intact.
+    out.sort(function (a, b) { return (b.s+b.fit*.9)-(a.s+a.fit*.9)||a.uid-b.uid; });
     return out.slice(0, 8).map(function (r) { return r.uid; });
   }
   // Your player map leaves the old roster and joins the new school's, which

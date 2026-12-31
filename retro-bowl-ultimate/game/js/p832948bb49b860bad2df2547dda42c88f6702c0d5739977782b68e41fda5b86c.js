@@ -922,7 +922,13 @@
     var fixture = state.phase === 'season' && state.weeks[state.week - 1]?.find(function (g) { return g.away === club || g.home === club; });
     var order=club>=0&&state.phase==='season'&&entry.order?.year===state.year&&entry.order.club===club?entry.order:null;
     var lineup=club>=0&&state.phase==='season'?C.lineup(order?Object.assign({},state,{user:club,rbDepthChart:order}):state,club):[];
-    return {entry: Object.assign({}, entry), club: club, week: state.week, year:state.year, finished: state.phase !== 'season', order:order, job:entry.job?.year===state.year&&entry.job.club===club?Object.assign({},entry.job):null,
+    // Report the same position group and lineup actually used at kickoff.
+    var slots=p?C.slots.filter(function(pos){return pos===p.pos;}).length:0;
+    var peers=club>=0&&p?state.teams[club].filter(function(q){return q.pos===p.pos&&q.years>0&&!q.retired;}):[];
+    var active=new Set(lineup.map(function(q){return q.id;}));
+    peers.sort(function(a,b){return Number(active.has(b.id))-Number(active.has(a.id))||b.ovr-a.ovr||a.id-b.id;});
+    var depth={slots:slots,rank:peers.findIndex(function(q){return q.id===p.id;})+1,ids:peers.map(function(q){return q.id;})};
+    return {entry: Object.assign({}, entry), club: club, week: state.week, year:state.year, finished: state.phase !== 'season', order:order, depth:depth, job:entry.job?.year===state.year&&entry.job.club===club?Object.assign({},entry.job):null,
       age:p?.age, salary:p?.salary, years:p?.years, rating:p?.ovr, retired:!!p?.retired,
       player: p ? {id: p.id, name: p.name, pos: p.pos, stats: p.seasonStats, last: p.lastGame,
         start: lineup.some(function (q) { return q.id === p.id; })} : null,
@@ -948,13 +954,26 @@
     }
     return {keep: keep, cut: cut, signed: signed};
   }
+  // Keep the original offer available. The alternate terms must fit the
+  // very same cap and roster, without cutting additional teammates.
+  function careerTerms(p, club, room, gap) {
+    var base=room.signed, options=[{id:'standard',salary:base.salary,years:base.years}];
+    var short=Object.assign({},base,{salary:base.salary+1,years:1});
+    if(gap>=0&&base.years!==1&&C.fits(room.keep.concat(short),C.ceiling(state,club)))
+      options.push({id:'prove',salary:short.salary,years:1});
+    var long=Object.assign({},base,{salary:Math.max(1,base.salary-1),years:3});
+    if(p.age<=30&&gap>=-5&&base.years!==3&&C.fits(room.keep.concat(long),C.ceiling(state,club)))
+      options.push({id:'security',salary:long.salary,years:3});
+    return options;
+  }
   function careerOffers(p) {
     return state.teams.map(function (roster, club) {
       var room = careerRoom(p, club);
       if (!room) return null;
       var peers = C.lineup(state, club).filter(function (q) { return q.pos === p.pos; });
-      return {club: club, salary: room.signed.salary, open: !room.cut.length && room.signed.salary === p.salary,
-        gap: peers.length ? p.ovr - Math.min.apply(null, peers.map(function (q) { return q.ovr; })) : 99};
+      var gap=peers.length ? p.ovr - Math.min.apply(null, peers.map(function (q) { return q.ovr; })) : 99;
+      return {club: club, salary: room.signed.salary, years:room.signed.years, open: !room.cut.length && room.signed.salary === p.salary,
+        gap:gap,terms:careerTerms(p,club,room,gap)};
     }).filter(Boolean).sort(function (a, b) { return b.open - a.open || b.gap - a.gap || a.club - b.club; })
       .slice(0, 3).sort(function (a, b) { return b.gap - a.gap || a.club - b.club; });
   }
@@ -999,15 +1018,22 @@
       throw error;
     }
   }
-  function careerSign(m, club) {
-    var info = careerStatus(m);
-    if (!info || !info.offers.some(function (offer) { return offer.club === club; })) return false;
+  function careerSign(m, club, termId) {
+    var info = careerStatus(m), offer=info?.offers.find(function(o){return o.club===club;});
+    var selected=offer?.terms.find(function(t){return t.id===(termId||'standard');});
+    if (!selected) return false;
     var prior = state;
     try {
       state = JSON.parse(JSON.stringify(state));
       var p = state.market.find(function (q) { return q.id === info.player.id; });
       var room = p && careerRoom(p, club);
       if (!room) throw Error('Club cannot fit this contract');
+      var term=careerTerms(p,club,room,offer.gap).find(function(t){return t.id===selected.id;});
+      if(!term||term.salary!==selected.salary||term.years!==selected.years)throw Error('Offer changed');
+      room.signed.salary=term.salary; room.signed.years=term.years;
+      delete state.rbPlayerCareer.order;
+      delete state.rbPlayerCareer.job;
+      delete state.rbPlayerCareer.practiceStreak;
       room.signed.rbSignedWeek = state.year * 100 + state.week;
       state.teams[club] = room.keep.concat(room.signed);
       state.market.splice(state.market.indexOf(p), 1);
@@ -1022,20 +1048,31 @@
   }
   function careerPractice(m,kind,score,won) {
     var info=careerStatus(m);
-    if(!info?.player||info.finished||info.club<0)return;
+    if(!info?.player||info.finished||info.retired||info.club<0||!Number.isFinite(score))return;
     var entry=state.rbPlayerCareer, club=info.club, p=careerPlayer(entry.ref).player;
     if(score>=75&&kind!=='film'&&entry.trained!==state.year+':'+state.week){
       entry.trained=state.year+':'+state.week;
       p.ovr=Math.min(99,p.ovr+1);
       p.nflPotential=Math.max(p.ovr,p.nflPotential||0);
     }
-    if(kind==='battle'||(kind==='camp'&&score>=85)){
+    var promote=false;
+    if(['practice','drill'].includes(kind)&&root.RBC27CareerBattle){
+      var streak=root.RBC27CareerBattle.practiceStreak(entry.practiceStreak,state.year,club,state.week,score);
+      entry.practiceStreak=streak;
+      // A reserve who earns two consecutive A grades may win the job without
+      // another battle, but only if close enough to the actual lowest starter.
+      var starters=C.lineup(info.order?Object.assign({},state,{user:club,rbDepthChart:info.order}):state,club)
+        .filter(function(q){return q.pos===p.pos&&q.id!==p.id;});
+      var cutoff=starters.length?Math.min.apply(null,starters.map(function(q){return q.ovr;})):0;
+      promote=!info.player.start&&streak.count>=2&&score>=85&&p.ovr>=cutoff-4;
+    }
+    if(promote||kind==='battle'||(kind==='camp'&&score>=85)){
       var peers=state.teams[club].filter(function(q){return q.pos===p.pos&&q!==p&&!q.retired&&q.years>0;}).sort(function(a,b){return b.ovr-a.ovr||a.id-b.id;});
-      var ids=kind==='camp'||won?[p.id]:peers.map(function(q){return q.id;});
+      var ids=promote||kind==='camp'||won?[p.id]:peers.map(function(q){return q.id;});
       // A camp or battle decision holds for the season, not merely one fixture.
       // Trade and season changes invalidate it; native lineup still filters unavailable IDs.
       entry.order={year:state.year,week:state.week,club:club,ids:ids};
-      if(kind==='camp'||won)delete entry.job;
+      if(promote||kind==='camp'||won)delete entry.job;
     }
     writeSoon();
   }

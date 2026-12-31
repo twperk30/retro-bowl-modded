@@ -97,13 +97,14 @@
       return Object.assign({},r,{overall:ability,score:score({ability:ability,performance:num(r.rating,5)*10,
         practice:50+age*3, coordinator:50+age*4, coach:50+age*4, playbook:40+age*12, scheme:60})});
     }).sort(function(a,b){return b.score-a.score;});
-    var cutoff = list[(starters[s.position]||1)-1] || null;
+    var slots = Math.max(1, Math.round(num(me.slots, starters[s.position] || 1)));
+    var cutoff = list[slots-1] || null;
     var gap = cutoff ? round1(cutoff.score-mine) : -99;
-    return {me:mine, parts:parts, rivals:list, best:cutoff, gap:gap, benched:gap>k.crBattleMargin,
+    return {me:mine, parts:parts, rivals:list, best:cutoff, slots:slots, gap:gap, benched:gap>k.crBattleMargin,
       warning:!!cutoff && Math.abs(gap)<=k.crBattleMargin+4};
   }
   function rotation(s, k, depth, key, available, condition) {
-    var slots = starters[s.position] || 1;
+    var slots = depth.slots || starters[s.position] || 1;
     var fatigue = Math.max(0, k.crRepFreshness - num(condition, 100)) * k.crRepFatigue;
     var score = depth.me - fatigue;
     var rank = 1 + depth.rivals.filter(function (q) { return q.score > score + k.crBattleMargin; }).length;
@@ -206,7 +207,24 @@
     return {energy:-k.crPracticeEnergy,coach:correct ? 2 : 0};
   }
 
-  var api = {normalize: normalize, myScore: myScore, rivalScore: rivalScore, room: room,
+  // A training stamp is scoped to the real career calendar, not a menu visit.
+  function liftUsed(j, key, focus) {
+    return j?.lifts?.key === key && Array.isArray(j.lifts.done) && j.lifts.done.includes(focus);
+  }
+  function markLift(j, key, focus) {
+    if (liftUsed(j,key,focus)) return false;
+    if (j.lifts?.key !== key || !Array.isArray(j.lifts.done)) j.lifts = {key:key,done:[]};
+    j.lifts.done.push(focus);
+    return true;
+  }
+  // Grade consecutive weekly field sessions. Film, camp and battles do not
+  // count twice toward the same graded practice streak.
+  function practiceStreak(previous, year, club, week, score) {
+    if (previous?.year === year && previous.club === club && previous.week === week) return previous;
+    var count = score >= 85 ? (previous?.year === year && previous.club === club && previous.week === week-1 ? previous.count : 0) + 1 : 0;
+    return {year:year,club:club,week:week,count:count};
+  }
+  var api = {liftUsed:liftUsed, markLift:markLift, practiceStreak:practiceStreak, normalize: normalize, myScore: myScore, rivalScore: rivalScore, room: room,
     starters:starters,weights:weights,score:score,competition:competition,practiceComplete:practiceComplete,
     rotation: rotation, takeSnap: takeSnap, afterGame: afterGame, week: week, act: act, actionUsed: actionUsed, drill: drill, gradeDrill: gradeDrill, practiceGoal: practiceGoal, practiceProgress: practiceProgress, finishPractice: finishPractice, ACTIONS: ACTIONS};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

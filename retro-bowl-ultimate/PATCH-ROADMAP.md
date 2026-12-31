@@ -21,9 +21,17 @@ Target: active offline college **and** NFL careers and coach/franchise modes. Sh
 - QB career permission allows the on-field player in college and NFL; other positions and reserves stay coach-controlled.
 - Mocked-native tests cover both levels, both directions, button callbacks, touch isolation, budget, phase, side, rollback and QB permissions; live mobile testing is outstanding.
 
+## Patch 33–34 — shared career development and contract choices (implemented)
+- Weekly weight-room limits are enforced using the existing career calendar, with completed-session feedback, restored free blocks for capped ratings, and save-safe callbacks in college and NFL.
+- NFL depth chart uses the actual league lineup and position-specific slots (including separate OLB/MLB groups). Two consecutive A-grade field-work weeks can earn a starting job for a close reserve. Existing battles, camp and performance-based benching remain in place.
+- College portal offers consider available starting slots and positional fit alongside prestige; eligibility and NIL logic are unchanged.
+- NFL free agency can offer the standard deal, a cap-compatible one-year prove-it contract, or a discounted three-year security deal. Review and commit through the existing roster/cap owner. Trade rules are unchanged.
+- Automated targeted tests; full browser/mobile play, portal and offseason save testing remain outstanding.
+- Next major update: Patch 35, optional legends.
+
 ## Next batches — not yet implemented or verified
 - Shared gameplay: extend fatigue to every snap; visible form/stamina indicators; expand hot-route options after phone testing; ability labels on player cards; ability/weather/pressure tuning after live tests; all-weather wind and simulated gameplay coverage. Verify the human and CPU paths in college and NFL.
-- College and NFL career: position battles, depth charts, practice choices and persistent morale; college portal/NIL/eligibility and NFL contract negotiation, trade requests, combine/draft projection. Extend existing systems rather than create parallel save owners.
+- College and NFL career: more practice choices and persistent morale; expand college NIL/eligibility, NFL trade requests and combine/draft projection; tune new contract/depth/portal systems after playtesting. Extend existing systems rather than create parallel save owners.
 - League ecosystem: coaching personalities and carousel, records and Hall of Fame, dynamic rivalries, weekly college/NFL league news (injuries, transactions, upsets and breakout players).
 - Each batch: automated regressions plus real played games and pre-existing save import/load tests on both levels; deploy on nfl-career-fixes with the corresponding build number.
 

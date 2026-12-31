@@ -278,10 +278,16 @@
     if(C.signedPlayer(m))root.requestAnimationFrame(H.returnToHub);
   });
   function train(x,focus,cost,pts){
+    const now=H.context(),battle=root.RBC27CareerBattle;
+    if(!now||now.s!==x.s||now.key!==x.key||now.pro?.finished||now.pro?.retired||now.j.retired||
+      battle.liftUsed(now.j,now.key,focus))return H.toast('Session unavailable this week.');
+    if(now.p && (C.get(now.p,'injured')||C.get(now.p,'resting')||C.get(now.p,'suspended')))return H.toast('Recover before training.');
     if(!H.spend(cost))return;
-    const gain=B().train(x.s,focus,pts);
-    if(!gain)x.j.time+=cost;
-    if(x.p)B().sync(x.s,x.m,x.p);
+    const gain=B().train(now.s,focus,pts);
+    if(!gain)now.j.time+=cost;
+    else battle.markLift(now.j,now.key,focus);
+    if(now.p)B().sync(now.s,now.m,now.p);
+    H.save();H.refresh();
     H.toast(gain?'Training complete.  +'+gain+' attribute points':'Already at your ceiling');
   }
   // WEIGHT ROOM: one card per lift with the rating it moves, a bar with
@@ -295,10 +301,11 @@
     let out=box(10,34,460,22)+t('ONE SESSION A WEEK PER LIFT',18,34,260,22,8,muted)+t(x.time+' FREE BLOCKS',300,34,164,22,8,gold,'right');
     lifts.forEach(([label,stat,id,v,cost,pts,icon],i)=>{
       const l=i<3?10+i*155:10+(i-3)*232,y=i<3?60:146,w=i<3?150:227,h=82;
-      const can=x.time>=cost,next=Math.min(99,(v||0)+pts);
+      const used=root.RBC27CareerBattle.liftUsed(x.j,x.key,id);
+      const can=!used&&!x.pro?.finished&&!x.pro?.retired&&!x.j.retired&&x.time>=cost&&(v||0)<99,next=Math.min(99,(v||0)+pts);
       out+=H.button('',l,y,w,h,can?()=>train(x,id,cost,pts):null,can?'j-tab':'rbc-ui-off')+
         H.ui.sprite(icon,l+8,y+8,20)+t(label,l+34,y+6,w-40,13,8,can?'#fff':muted)+t(stat,l+34,y+20,w-40,11,7,gold)+
-        t(v||'--',l+8,y+36,40,22,16,'#fff')+t('> '+next,l+48,y+40,60,16,9,green)+
+        t(v||'--',l+8,y+36,40,22,16,'#fff')+t(used?'DONE':'> '+next,l+48,y+40,60,16,9,used?muted:green)+
         box(l+8,y+62,w-16,6,'var(--j-well,#160e28)')+box(l+8,y+62,(w-16)*(v||0)/99,6,gold)+box(l+8+(w-16)*(v||0)/99,y+62,(w-16)*pts/99+1,6,green)+
         H.ui.pips(cost,2,l+w-24,y+40,can?gold:'#7a6d8a');
     });

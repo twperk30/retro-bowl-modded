@@ -269,10 +269,10 @@
       btn('PRESS CONFERENCE','media',220,197,131,32)+btn('ROOKIE YEAR',()=>H.home('hub'),356,197,115,32,'j-primary');
     return {title:'DRAFT NIGHT',extra:out};
   });
-  function sign(x,o){
+  function sign(x,o,choice){
     try{
-      if(x.preview){x.pro.club=o.club;x.pro.player.start=o.gap>=0;x.pro.offers=[];}
-      else if(!L().careerSign(x.m,o.club))return H.toast('Club no longer available');
+      if(x.preview){x.pro.club=o.club;x.pro.player.start=o.gap>=0;x.pro.offers=[];if(choice){x.pro.salary=choice.salary;x.pro.years=choice.years;}}
+      else if(!L().careerSign(x.m,o.club,choice?.id))return H.toast('Club or contract no longer available');
       H.news(x,'SIGNED',team(o.club)+' brings in a new '+x.pos+'.');H.home('hub');
     }catch(e){C.warn('contract',e);H.toast('Could not save that contract');}
   }
@@ -382,12 +382,21 @@
   }
   function freeAgency(x){
     const q=x.pro,{box:b,text:t,logo}=H.ui,frame=H.frame(),o=q.offers.find(a=>a.club===frame.offer);
-    function reset(){delete frame.offer;H.refresh();}
-    if(o)return {title:'SIGN CONTRACT?',back:reset,extra:b(9,35,462,139,ink)+logo(o.club,27,57,91,true)+
-      t(team(o.club),139,47,314,25,14,gold)+t(term(q)+'    '+salary(o.salary!=null?o:q)+' / YEAR',139,81,310,19,10)+
-      t(o.gap>=0?'Projected starter':'Compete for a roster spot',139,108,310,18,9,mint)+
-      t('Accepting closes all other offers.',139,136,310,19,8,muted)+
-      btn('CANCEL',reset,80,187,154,38)+btn('SIGN CONTRACT',()=>sign(x,o),244,187,158,38,'j-primary')};
+    function reset(){delete frame.offer;delete frame.term;H.refresh();}
+    if(o){
+      const terms=o.terms||[{id:'standard',salary:o.salary??q.salary,years:o.years??q.years}];
+      const picked=terms.find(a=>a.id===frame.term);
+      const labels={standard:'STANDARD OFFER',prove:'PROVE-IT DEAL',security:'LONG-TERM SECURITY'};
+      if(picked)return {title:'SIGN CONTRACT?',back:()=>{delete frame.term;H.refresh();},extra:b(9,35,462,139,ink)+logo(o.club,27,57,91,true)+
+        t(team(o.club),139,47,314,25,14,gold)+t(term(picked)+'    '+salary(picked)+' / YEAR',139,81,310,19,10)+
+        t(labels[picked.id],139,108,310,18,9,mint)+t('Accepting closes all other offers.',139,136,310,19,8,muted)+
+        btn('CANCEL',()=>{delete frame.term;H.refresh();},80,187,154,38)+btn('SIGN CONTRACT',()=>sign(x,o,picked),244,187,158,38,'j-primary')};
+      let extra=t(team(o.club),12,36,450,20,11,gold)+t(o.gap>=0?'Projected starter':'Compete for a roster spot',12,58,450,17,9,mint);
+      terms.forEach((a,i)=>{const y=80+i*48;extra+=b(9,y,462,44,ink)+
+        t(labels[a.id],17,y+3,203,20,9,gold)+t(term(a)+'  /  '+salary(a)+' PER YEAR',17,y+23,310,16,8)+
+        btn('REVIEW',()=>{frame.term=a.id;H.refresh();},371,y+6,91,32,'j-tab');});
+      return {title:'NEGOTIATE CONTRACT',back:reset,extra};
+    }
     let out=t('ASKING PRICE',12,36,112,19,9,gold)+t(salary(q)+' / YEAR    '+term(q),129,36,198,19,9)+
       t(x.pos+'   '+(q.rating??root.RBC27CareerBuilder.grade(x.s))+' OVR',337,36,130,19,9,mint,'right')+
       t('CLUB',16,60,91,16,8,muted)+t('ROLE',155,60,76,16,8,muted)+t('OVR EDGE',236,60,66,16,8,muted)+t('THEY PAY',306,60,68,16,8,muted);

@@ -135,15 +135,23 @@
     const me={overall:root.RBC27CareerBuilder?.grade(x.s)||60,coach:x.m.gmlrelationship_boss,
       trust:root.RBC27CareerSocial?.trust(x.s)};
     const club=x.pro&&!x.preview&&x.pro.club>=0?root.RBC27ProLeague.state()?.teams[x.pro.club]:null;
-    if(club)me.overall=x.pro.rating;
+    if(club){me.overall=x.pro.rating;me.slots=x.pro.depth?.slots||B.starters[x.pos];}
     const players=x.pro?.club<0?[]:club?club.filter(p=>p.pos===x.pro.player?.pos&&p.id!==x.pro.player.id).map(p=>({
-      name:p.name,year:p.age,bars:p.ovr/10,cpu:p})):Array.from({length:B.starters[x.pos]+1},(_,i)=>({
+      id:p.id,name:p.name,year:p.age,bars:p.ovr/10,cpu:p})):Array.from({length:B.starters[x.pos]+1},(_,i)=>({
       name:'CAMP '+x.pos+(i+1),year:20-i%3,bars:clamp(me.overall+(B.starters[x.pos]-i)*4-3,10,98)/10}));
     const k=C.knobs(), depth=B.competition(x.s,k,me,players);
     const plan=B.rotation(x.s,k,depth,weeklyKey(x),!x.s.suspended&&!(x.pro?.club<0),100);
     if(x.pro?.club>=0&&x.pro.player){
       plan.starter=!!x.pro.player.start;plan.reps=0;
-      plan.rank=plan.starter?Math.min(plan.slots,plan.rank):Math.max(plan.slots+1,plan.rank);
+      plan.slots=x.pro.depth?.slots||plan.slots;
+      plan.rank=x.pro.depth?.rank||(plan.starter?Math.min(plan.slots,plan.rank):Math.max(plan.slots+1,plan.rank));
+      if(x.pro.depth?.ids){
+        const ids=x.pro.depth.ids;
+        depth.rivals=depth.rivals.filter(q=>ids.includes(q.id)).sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));
+        depth.best=depth.rivals[plan.slots-1]||null;
+        depth.gap=depth.best?+(depth.best.score-depth.me).toFixed(1):-99;
+        depth.warning=!!depth.best&&Math.abs(depth.gap)<=k.crBattleMargin+4;
+      }
     }
     return {depth,plan};
   }
@@ -391,7 +399,7 @@
   const link=(name,detail,id)=>item(name,detail,()=>H.open(id));
   function recap(x){
     const r=status(x).last;
-    return r?r.name+' / '+r.grade+' / TRUST '+sign(r.delta)+(r.line?' / '+r.line:''):'Practice is optional. A B or better earns backup reps.';
+    return r?r.name+' / '+r.grade+' / TRUST '+sign(r.delta)+(r.line?' / '+r.line:''):x.pro?'Two consecutive A field sessions can earn a close reserve battle.':'Practice is optional. A B or better earns backup reps.';
   }
   function team(x,type){
     const d=status(x),played=d[type]===String(x.pro?.year||x.m.gmlyear);
@@ -542,7 +550,7 @@
         b(185,111,285,48,strip)+button(items[2],190,116,101,37)+
         t(costLine(x,'film'),298,118,166,13,8,gold)+t(reason(x,'film')||'Playbook + awareness',298,135,166,13)+
         button(items[3],186,167,150,30)+H.button('DEPTH CHART',341,167,128,30,()=>H.open('depth'),'j-tab')+
-        t(d.last?'LAST   '+d.last.name+'   '+d.last.grade:'B or better can earn game reps.',187,203,282,22,8,muted);
+        t(d.last?'LAST   '+d.last.name+'   '+d.last.grade:x.pro?'Two A field weeks can earn a close starting job.':'B or better can earn game reps.',187,203,282,22,8,muted);
       v.footer=t('One field session a week',154,238,190,28,8,muted)+button(items[4],352,238,117,28,'j-flat');
     }else if(id==='film'){
       out+=t('FILM STUDY',188,42,280,20,12,gold)+t(costLine(x,'film'),188,66,279,16,9,muted)+
