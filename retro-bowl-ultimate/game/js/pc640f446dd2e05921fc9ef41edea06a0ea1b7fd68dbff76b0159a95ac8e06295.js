@@ -377,7 +377,7 @@
     }
     var action=!gain?'AT LIMIT':dp<cost?'NEED '+cost+' DP':'+'+gain+' FOR '+cost+' DP';
     return {title:'TRAIN ATTRIBUTES',extra:out,
-      footer:ui.text(inPros(x)?'3 DP = +1 NFL OVR':native?'Roster rating':effect(k,pos),151,237,165,29,8,ui.muted)+
+      footer:ui.text(inPros(x)?'OVR: GAME REPORT':native?'Roster rating':effect(k,pos),151,237,165,29,8,ui.muted)+
         H.button(action,320,237,150,29,gain&&dp>=cost?spend:null,'j-primary')};
   }
   groups.forEach(function(id,i){H.page(id,function(x){return group(x,i);});});
