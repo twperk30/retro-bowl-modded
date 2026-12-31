@@ -61,6 +61,52 @@
       'from x', x);
   }
 
+  // Evaluate at the sideline crossing, never at a later out-of-bounds spot.
+  // Let the native TD branch own the scorer, replay, stats and clock.
+  const trace=new WeakMap();
+  function plane(ball,c,runner){
+    const dir=Number(c.gmldrivedir);
+    if(Math.abs(dir)!==1)return false;
+    const x=Number(ball.x),y=Number(runner.y),rx=Number(runner.x);
+    const prev=trace.get(ball);
+    trace.set(ball,{runner,x,y,rx,dir});
+    if(![x,y,rx].every(Number.isFinite))return false;
+    const goal=dir===1?GOAL_RIGHT:GOAL_LEFT,edge=y<300?132:468;
+    let t=1;
+    if(y<132||y>468){
+      if(!prev||prev.runner!==runner||prev.dir!==dir||prev.y<132||prev.y>468)return false;
+      t=(edge-prev.y)/(y-prev.y);
+    }
+    const spot=t===1?x:prev.x+(x-prev.x)*t;
+    const body=t===1?rx:prev.rx+(rx-prev.rx)*t;
+    const corner=Math.abs((t===1?y:edge)-edge)<=3;
+    return dir*(spot-goal)>=0||corner&&Math.min(Math.abs(spot-goal),Math.abs(body-goal))<=3;
+  }
+  const R=root.RBC27,D=root.RBDefense;
+  if(R&&D){
+    const prior=D.crossedGoalLine;
+    if(typeof prior==='function')D.crossedGoalLine=function(c,b,r){
+      if(!b||!r||!c||R.online()||Number(c.gmlkicking)||Number(b.gmlstate)!==5||R.master()?.gmlgamepractice)
+        return prior.apply(this,arguments);
+      return !!r.gmloffense&&!r.gmldead&&plane(b,c,r);
+    };
+    R.hook('s_check_ball_position','goal-line-v2',function(native){
+      return function(b,other){
+        const c=controller(),r=b&&Number(b.gmlstate)===5&&first(b.gmlholder);
+        if(!r&&b)trace.delete(b);
+        if(!c||!r||!r.gmloffense||r.gmldead||b.gmlis_dead||R.online()||R.master()?.gmlgamepractice||
+           Number(c.gmlkicking)||!(c.gmldown>=1&&c.gmldown<=4)||D.playing?.(c)||!plane(b,c,r))
+          return native.apply(this,arguments);
+        const x=b.x,y=r.y,f=r.gmlfacing,dir=Number(c.gmldrivedir);
+        try{
+          b.x=dir===1?Math.max(x,GOAL_RIGHT+.01):Math.min(x,GOAL_LEFT-.01);
+          r.y=Math.max(132,Math.min(468,y));r.gmlfacing=dir;
+          return native.apply(this,arguments);
+        }finally{b.x=x;r.y=y;r.gmlfacing=f;}
+      };
+    });
+  }
+
   var originalUpdateXdead = root.gml_Script_s_update_xdead;
   if (typeof originalUpdateXdead !== 'function') return;
   root.gml_Script_s_update_xdead = function (ball, other) {
