@@ -111,3 +111,20 @@ console.log('Goal-line, pylon, pre-snap, late-clock and PAT checks passed');
  click('close');assert.equal(app.innerHTML,'');
 }
 console.log('Impact, receiver, legends and guide checks passed');
+{
+ const s=code('js/p2a63b670ff72504153b10b95a4a9b76a7373b29cd959b577b7a355d37d3886f9.js');
+ let rolls=0,roll=.5,bats=0;
+ const player={id:10,gmlposition:6,gmlskill:10,gmlballdist:14};
+ const ball={gmlstate:3,gmlheight:16,gmlholder:-4,gmlbullet_throw:true};
+ const make=vm.runInNewContext('('+s.slice(s.indexOf('  function balancedCollision'),s.indexOf('\n  }',s.indexOf('  function balancedCollision'))+4)+')',{
+   controller:()=>({gmldown:1}),ball:()=>ball,scrimmageSnap:()=>true,playerIsCPU:()=>true,
+   root:{gml_Script_s_drop_ball:()=>bats++},RBC27:{online:()=>false},bulletRolls:new WeakMap(),
+   receiverCheck:null,Math:Object.assign(Object.create(Math),{random:()=>{rolls++;return roll;}})
+ });
+ const check=make(()=>true);
+ assert.equal(check(player),false);assert.equal(check(player),false);assert.equal(rolls,1);
+ roll=.1;ball.rbRbc27TipSequence=1;assert.equal(check(player),false);assert.equal(bats,1);
+ roll=.001;ball.rbRbc27TipSequence=2;assert.equal(check(player),true);
+ player.gmlballdist=19;assert.equal(check(player),false);
+}
+console.log('Bullet contact and single-roll checks passed');
