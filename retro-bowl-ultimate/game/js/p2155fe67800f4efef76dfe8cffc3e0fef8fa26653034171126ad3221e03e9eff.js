@@ -219,6 +219,8 @@
           const n=Number(root.ds_map_find_value(map,'stat_'+key));
           if(Number.isFinite(n)&&n)line[key]=n;
         }
+        const condition=Number(root.ds_map_find_value(map,'condition'));
+        if(Number.isFinite(condition)&&condition<0)line.injuryWeeks=-condition;
         lines.set(id,line);
       }
     }
@@ -387,5 +389,57 @@
       finish(run,'Match setup failed');
     }
   }
+  // Results never advance the schedule. The existing report remains underneath.
+  function showFinal(names,score,side,league,week,ot=false){
+    if(!score?.every(n=>Number.isInteger(n)&&n>=0)||score.length!==2||
+       ![0,1].includes(side)||R.online()||!root.document?.body)return;
+    const d=root.document;
+    if(d.getElementById('rb-final'))return;
+    const dialog=d.createElement('dialog');
+    dialog.id='rb-final';
+    dialog.setAttribute('aria-label','Game result');
+    const margin=score[side]-score[1-side];
+    const color=margin>0?'#76efb0':margin<0?'#ff9486':'#ffd36b';
+    dialog.innerHTML='<style>#rb-final::backdrop{background:#061322ed}'+
+      '#rb-final{box-sizing:border-box;width:min(92vw,470px);max-height:94dvh;padding:clamp(10px,4vh,24px);background:#10243a;color:white;text-align:center;font:bold clamp(13px,3.8vh,17px) monospace;border:2px solid #496682;border-top:5px solid '+color+'}'+
+      '#rb-final header{color:#bbccdf;letter-spacing:2px;font-size:.8em}'+
+      '#rb-final h2{color:'+color+';margin:.25em;font-size:1.8em}'+
+      '#rb-final div{display:flex;align-items:center;gap:10px;padding:.35em .6em;border-top:1px solid #40546b;text-align:left}'+
+      '#rb-final span{flex:1;overflow-wrap:anywhere}#rb-final b{font-size:1.6em}'+
+      '#rb-final button{font:inherit;background:#ffce61;border:0;color:#10243a;width:100%;min-height:44px;margin-top:.6em;touch-action:manipulation}</style>'+
+      '<header></header><h2></h2><div><span></span><b></b></div><div><span></span><b></b></div><button autofocus>CONTINUE</button>';
+    dialog.querySelector('header').textContent=league+(week?'  /  WEEK '+week:'')+'  /  FINAL'+(ot?' • OT':'');
+    dialog.querySelector('h2').textContent=margin>0?'VICTORY':margin<0?'DEFEAT':'TIE';
+    dialog.querySelectorAll('div').forEach((row,i)=>{
+      row.firstChild.textContent=(names[i]||['Away','Home'][i])+(i===side?'  • YOU':'');
+      row.lastChild.textContent=score[i];
+      if(i===side)row.style.background='#203e59';
+    });
+    dialog.querySelector('button').onclick=()=>dialog.close();
+    dialog.onclose=()=>dialog.remove();
+    d.body.append(dialog);
+    try{dialog.showModal();}catch(e){dialog.remove();}
+  }
+  function collegeFinal(m,teams,score,side,ot){
+    if(!m||!teams||!score||R.online()||root.global?.rbCareerHS||m.rbHS||
+       root.RBC27CareerStart?.practice?.()||root.global?.gmlexhibition)return;
+    const names=[0,1].map(i=>root.ds_map_find_value(teams[i],'name'));
+    return [names,[Number(score[0]),Number(score[1])],side,'COLLEGE',m.gmlweek,ot];
+  }
+  R.matchEnd.listen('college/final',{
+    before(ctx){
+      const c=ctx.inst?.gmlteam_score?ctx.inst:R.controller();
+      return collegeFinal(R.master(),c?.gmlteam,c?.gmlteam_score,Number(c?.gmlhuman_team),c?.gmlquarter>4);
+    },
+    after(ctx,result){if(result)showFinal(...result);}
+  });
+  R.quickFinal=m=>{
+    const f=root.gml_Script_s_get_human_fixture_by_week(m,m,m.gmlweek);
+    const ids=['away_team','home_team'].map(k=>Number(root.ds_map_find_value(f,k)));
+    const teams=ids.map(id=>root.gml_Script_s_get_team_by_id(m,m,id));
+    const result=collegeFinal(m,teams,m.gmltscore,ids.indexOf(Number(m.gmlmyteam_id)));
+    if(result)showFinal(...result);
+  };
+  R.showFinal=showFinal;
   root.RBC27FranchiseMatch={play,crowd:()=>valid()?session.crowd:undefined,active:()=>!!valid(),coachMode:()=>!!valid()&&session.coachMode,unit,opponentRoster,venue,field,exhibitionTeams,exhibitionVenue,onlineVenue,preloadOnline,teamInfo,logoUrl,logoUrlReady,primetime,primetimeGames,debugScorebug,scorebug,overtimeMode,matchVenue,hashRows};
 })(window);

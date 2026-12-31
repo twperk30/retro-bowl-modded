@@ -2646,8 +2646,10 @@
         if(advance && master && master.gmlco_mode &&
            Number(master.gmlstage)===4){
           var fixture=gml_Script_s_get_human_fixture_by_week(_inst,_other,master.gmlweek);
-          if(master.rbQuickSimSavePending===true)
+          if(master.rbQuickSimSavePending===true){
             rb27RecordQuickSimStats(master,fixture,null,false);
+            root.RBC27.quickFinal?.(master);
+          }
           else if(typeof root.rb_phase_enabled==='function' &&
                   !root.rb_phase_enabled('offense') &&
                   !(root.RBC27.online()))

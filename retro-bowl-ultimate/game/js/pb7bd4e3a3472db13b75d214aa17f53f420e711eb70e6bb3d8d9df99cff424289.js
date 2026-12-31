@@ -703,15 +703,38 @@
   }
   // One seeded roll per eligible veteran after the championship. The age
   // here is the player's age next season. No position has a forced cutoff.
-  function retirementChance(p){
-    const start=peakAge(p.pos)+3;
-    return Math.max(0,Math.min(75,10+12*(p.age-start)));
+  // Evaluate the completed season before stats reset. Only actual awards count.
+  function retirementChance(p,s={},previous=p.ovr||0){
+    const base=10+12*(p.age-peakAge(p.pos)-3);
+    if(base<=0)return 0;
+    const t=p.seasonStats||{}, games=t.games||0;
+    const yards=(t.yards||0)+(t.rush_yards||0);
+    const td=(t.touchdowns||0)+(t.rush_touchdowns||0);
+    let production=0;
+    if(p.pos==='QB')production=yards/4500+td/36;
+    else if(['RB','TE','WR'].includes(p.pos))production=yards/(p.pos==='TE'?950:1350)+td/14;
+    else if(['DB','S','MLB','OLB','DL'].includes(p.pos))
+      production=(t.tackles||0)/95+(t.sacks||0)/11+(t.int||0)/5;
+    else if(p.pos==='K'&&t.attempts>=15)production=2*(t.complete||0)/t.attempts;
+    else if(games)production=Math.min(1,games/16)*Math.max(0,(previous-65)/15);
+    const won=year=>{
+      const a=s.rbAwards?.[year];
+      return !!a?.final && (a.allPro?.some?.(r=>r.id===p.id) ||
+        ['mvp','opoy','dpoy','oroy','droy'].some(k=>a[k]?.[0]?.id===p.id));
+    };
+    const award=won(s.year) ? .4 : won(s.year-1) ? .75 : 1;
+    const form=1-Math.min(.65,production*.32);
+    const decline=Math.max(0,previous-(p.ovr||0)-2);
+    const hurt=Math.min(12,Math.max(0,t.injuryWeeks||0));
+    const risk=base+decline*2+hurt*2;
+    return Math.min(95,Math.max(1,Math.round(risk*form*award)));
   }
   // Store sparse lines on the player so trades and signings keep history.
   // The box-score generator owns simulation and has its own RNG stream.
   function record(p,line,week){
     const stats={games:1};
     for(const key of root.RBC27BoxScore.KEYS)if(Number.isFinite(line[key])&&line[key])stats[key]=line[key];
+    if(line.injuryWeeks>0)stats.injuryWeeks=Math.min(18,Math.ceil(line.injuryWeeks));
     p.lastGame=stats;
     p.lastGameWeek=week;
     for(const totals of [p.seasonStats??={},p.careerStats??={}]){
@@ -804,8 +827,9 @@
         root?.RBC27Legends?.trackPeak(p);
         p.years--;p.age++;
         const bonus=roster===s.teams[s.user] && p.age<30 && office(s).facilities[1]>2 && roll(s,20)<office(s).facilities[1]-2?1:0;
+        const previous=p.ovr;
         ageProfile(p,bonus,roll(s,4));
-        const chance=retirementChance(p);
+        const chance=retirementChance(p,s,previous);
         if(chance && roll(s,100)<chance){
           p.retired=true;
           root?.RBC27Legends?.induct(s,p,s.teams.indexOf(roster));

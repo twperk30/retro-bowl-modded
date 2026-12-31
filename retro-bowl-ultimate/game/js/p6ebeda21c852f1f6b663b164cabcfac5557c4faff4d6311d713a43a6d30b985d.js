@@ -307,6 +307,12 @@
       // Show the box score straight after any week the player appeared in.
       const played=!x.preview&&y.pro?.entry?.pointsWeek&&y.pro.entry.pointsWeek!==q.entry?.pointsWeek;
       if(played)H.open('proGame');else H.home('hub');
+      if(!x.preview&&q.club>=0&&q.opponent>=0){
+        try{
+          const g=L().state().weeks[q.week-1]?.find(g=>g.away===q.club||g.home===q.club);
+          if(g)R.showFinal?.([team(g.away),team(g.home)],[g.a,g.h],g.home===q.club?1:0,'NFL',q.week,result?.ot);
+        }catch(e){C.warn('final score',e);}
+      }
     }catch(e){C.warn('pro week',e);H.home('hub');H.toast('Game could not be saved. Retry the week.');}
   }
   H.page('proPregame',x=>{
@@ -356,11 +362,11 @@
     const signature=H.signature?.(x);if(signature?.ovr>=95&&signature.options.some(v=>v[0]===signature.a.name)){fields.rbEliteAbility=signature.a.name;fields.rbEliteTier=signature.a.tier||1;}
     H.close();match=true;
     fourthGame={pos:x.pos,pending:null,entries:[]};
-    const done=(score,error,lines)=>{
+    const done=(score,error,lines,periods)=>{
       const fourthTrust=fourthGame?.entries||[];
       fourthGame=null;match=false;
       if(error||!score){H.home('hub');H.toast(error||'Fixture still available');return;}
-      sim(x,{score,lines,id:q.player.id,year:q.year,fourthTrust});
+      sim(x,{score,lines,ot:!!periods?.ot,id:q.player.id,year:q.year,fourthTrust});
     };
     try{root.RBC27FranchiseMatch.play(state,clubs,done,{...opts,career:{id:q.player.id,fields}});}
     catch(e){C.warn('pro kickoff',e);done(null,'Could not start this fixture');}

@@ -51,6 +51,8 @@
 
   // Newest first. Each release owns a short page in the in-game log.
   const updates=[
+    ['3.0','FINAL SCORE','College and NFL career games show both teams and the final score. Tap Continue for your usual postgame screen.'],
+    ['3.0','NFL RETIREMENT','Productive veterans and recent award winners are more likely to play another year. Age, position, rating decline and recorded injuries affect retirement.'],
     ['3.0','NFL DEVELOPMENT','Buy OVR on Game Report. Higher ratings cost more DP and take more games between upgrades. Training improves skills separately. A non-film practice score of 75+ earns 1 DP once a week.'],
     ['2.0','NFL RATINGS','Four position-weighted NFL ratings drive play. New rookies enter at 65–80 OVR. College skills stay on the 1–10 scale.'],
     ['2.0','GAME DAY','Late in the half, open CALL to kneel or spike. Watch the ball at the goal line. Hard tackles can trigger BIG HIT!'],
