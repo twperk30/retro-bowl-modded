@@ -12,6 +12,66 @@ var S={log:[],buf:{},size:{},order:[],cur:null,next:null,err:null,snap:null,over
 root.rbuCommentary=S; S.played=[]; S.recent=[];
 /* everyday calls he sometimes lets go by, so he is not talking over every snap */
 var QUIET={heresthrow:.35,letsfly:.35,fires:.35,handsoff:.3,upmiddle:.3,givesback:.3,brought:.2,hit:.2,down:.2,wrapped:.2,dragged:.2,herekick:.2};
+/* Editorial pacing only. Every preset uses the installed play-by-play recordings. */
+var styles={
+  balanced:{pause:.16,filler:24000,energy:.12},
+  fast:{pause:.09,filler:19000,energy:.2},
+  measured:{pause:.23,filler:33000,energy:.06},
+  prime:{pause:.19,filler:27000,energy:.16}
+};
+function broadcast(m){
+  var pro=root.RBC27FranchiseMatch;
+  var rendered;
+  // The scoreboard resolves playoff and conference overrides after setup.
+  try{if(root.RBCScorebug?.active)rendered=root.RBCScorebug.inspect().autoScorebug;}catch(_){}
+  var network=String(rendered||pro?.scorebug?.()||m.gmlscorebug||root.scorebug||'').toLowerCase();
+  var style=/^(nflfox|fox|nflespn|espn|tnt)$/.test(network)?'fast':
+    /^(cbs|abc|cw)$/.test(network)?'measured':
+    /^(nflnbc|nbc|nfltnf|nflnetflix|cfp)$/.test(network)?'prime':'balanced';
+  S.network=network;
+  S.style=style;
+  S.pro=!!pro?.active?.()||network.startsWith('nfl');
+  S.week=pro?.broadcastWeek?.()||0;
+}
+function pace(){return styles[S.style]||styles.balanced;}
+function closeGame(m){
+  var sc=m.gmlteam_score;
+  return !!sc&&Math.abs(num(sc[0])-num(sc[1]))<=8;
+}
+function trailing(m){
+  var side=Number(m.gmlpossession),sc=m.gmlteam_score;
+  return !!sc&&(side===0||side===1)&&num(sc[side])<num(sc[1-side]);
+}
+function removeSkip(){
+  if(S.skip){S.skip.remove();S.skip=null;}
+}
+function introControl(){
+  if(!S.cur?.intro||!root.document?.body||root.RBC27.online())return;
+  var current=S.cur,button=root.document.createElement('button');
+  button.type='button';
+  button.textContent='SKIP INTRO';
+  button.style.cssText='position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:80;background:#142034ed;color:#ffda64;font:bold 13px monospace;min-height:44px;padding:0 16px;border:1px solid #ffda64;touch-action:manipulation';
+  ['pointerdown','touchstart','touchend','pointerup'].forEach(function(name){
+    button.addEventListener(name,function(e){e.stopPropagation();});
+  });
+  button.onclick=function(e){
+    e.stopPropagation();
+    if(S.cur===current)stop();
+  };
+  S.skip=button;
+  root.document.body.appendChild(button);
+}
+function resetMatch(m){
+  // Keep the decoded audio cache, never the last drive, queue or score.
+  if(m||!S.final)stop();
+  removeSkip();
+  fresh();
+  Object.assign(S,{controller:m,snap:null,last:'',state:-1,rv:0,over:true,final:false,
+    otSaid:false,otAt:0,welcomed:false,started:false,second:false,score:undefined,
+    away:false,minute:false,red:false,knock:false,short:false,lineupAt:0,filledAt:0,
+    unit:false,two:false,four:false,used:{},recent:[],atLineup:false});
+  if(m)broadcast(m);
+}
 function duck(){}
 /* breath between two clips of one call: a yard line runs straight on, a reaction gets a beat */
 var REACT=/^(oh|ohwow|whoa|ohno|lookout|rkidding|kidding|unbelievable)$/;
@@ -39,7 +99,7 @@ function gap(prev,next){
   if(REACT.test(prev)) return 0.15;
   if(NAMEY.test(prev)&&NAMEY.test(next)) return -0.035;   /* a bridge and a name are one sentence */
   if(NAMEY.test(prev)||NAMEY.test(next)) return 0.05;
-  return 0.16;
+  return pace().pause;
 }
 /* where the talking starts and stops inside a clip, so joins don't carry its silent edges */
 function edges(b){
@@ -72,7 +132,7 @@ function toGoal(m,x){ var d=num(m.gmldrivedir)||1; return ((d>0?2300:300)-num(x)
 var BIG=/^(td\d|t_\w+|champions|whatawin|survive|alltheway|nobody|breaking|omg|intercepted|pickedoff|pickeddef|unbelievable|kidding|finish2)$/;
 var PLAIN=/^(y\d+|n\d+|takeover|ballis|ften|firstten|startat)$/;
 function hype(keys){
-  var chance=0.12, m=match();
+  var chance=pace().energy, m=match();
   if(keys.some(function(k){ return BIG.test(k); })) chance=0.7;
   else if(m&&num(m.gmlquarter)>=4&&m.gmlteam_score&&Math.abs(num(m.gmlteam_score[0])-num(m.gmlteam_score[1]))<=8) chance=0.4;
   return Math.random()<chance;
@@ -107,30 +167,31 @@ function load(k,loud){
   return S.buf[k];
 }
 function stop(){
+  removeSkip();
   var c=S.cur; S.cur=null; S.next=null; if(!c) return;
   var a=ctx();
   c.srcs.forEach(function(v){ v.src.onended=null; try{ v.g.gain.setTargetAtTime(0,a.currentTime,0.02); v.src.stop(a.currentTime+0.08); }catch(e){} });   /* a short fade, never a click */
 }
 /* pri 1 = chatter, 2 = action, 3 = result. A higher call cuts a lower one off; results wait their turn. */
-function say(keys,pri){
+function say(keys,pri,lineup=S.atLineup){
   keys=[].concat(keys).filter(Boolean).filter(function(k){ return has(k)||/^td\d$/.test(k); });
   if(!keys.length) return;
   if(!enabled()) return;
   var a=ctx(); if(!a||a.state!=='running') return;
   if(S.cur){
     if(pri>S.cur.pri) stop();
-    else { if(pri>=2&&(!S.next||pri>=S.next.pri)) S.next={keys:keys,pri:pri,t:performance.now()}; return; }
+    else { if(pri>=2&&(!S.next||pri>=S.next.pri)) S.next={keys:keys,pri:pri,t:performance.now(),lineup:!!lineup}; return; }
   }
   if(keys.length===1&&QUIET[keys[0]]&&Math.random()<QUIET[keys[0]]) return;
   var loud=hype(keys);
   S.recent=S.recent.concat(keys).slice(-16);
   S.log.push(keys.join('+')); if(S.log.length>300) S.log.shift();
-  var me=S.cur={pri:pri,srcs:[]};
+  var me=S.cur={pri:pri,srcs:[],intro:keys[0]==='welcome',lineup:!!lineup};
   if(loud) S.loudAt=performance.now();
   duck(true);
   function done(){
-    if(S.cur!==me) return; S.cur=null; S.spokeAt=performance.now(); if(loud) S.loudAt=S.spokeAt;
-    var n=S.next; S.next=null; if(n&&performance.now()-n.t<3500) say(n.keys,n.pri); else duck(false);
+    if(S.cur!==me) return; removeSkip(); S.cur=null; S.spokeAt=performance.now(); if(loud) S.loudAt=S.spokeAt;
+    var n=S.next; S.next=null; if(n&&performance.now()-n.t<3500) say(n.keys,n.pri,n.lineup); else duck(false);
   }
   /* decode the whole call first, then lay the clips on the audio clock so the joins are even */
   var names=[];
@@ -155,7 +216,7 @@ function kicking(m){ return !!num(m.gmlkicking); }
 function gain(m,b){ var from=kickoff(m)?S.catchX:num(m.gmlx_scrim); if(from===null) return 0; return (num(b.x)-from)*(num(m.gmldrivedir)||1)/20; }
 function carrier(b){ try{ if(!(num(b.gmlholder)>0)) return null; var L=root.GetWithArray(b.gmlholder); return (L&&L[0])||null; }catch(e){ return null; } }
 function isQB(p){ return !!p&&num(p.gmlposition)===1; }
-function fresh(){ S.passed=false; S.caught=false; S.done=false; S.run=0; S.cut=false; S.tg=null; S.fumbled=false; S.trouble=false; S.catchX=null; S.gave=false; S.back=false; S.snapAt=0; }
+function fresh(){ S.passed=false; S.caught=false; S.done=false; S.run=0; S.cut=false; S.tg=null; S.fumbled=false; S.returning=false; S.trouble=false; S.catchX=null; S.gave=false; S.back=false; S.snapAt=0; }
 function result(st){
   var m=live(), b=ball(); if(!m||!b) return;
   var prev=S.state; S.state=st; if(st===prev) return;
@@ -178,10 +239,10 @@ function result(st){
     S.catchX=num(b.x);
     if(!S.passed&&!kickoff(m)&&!kicking(m)) S.snapAt=performance.now();   /* the quarterback has the snap */
   }
-  else if(st===6){ S.done=true; S.over=true; say(num(m.gmldown)===6?'good':react(0.3,['ohwow','unbelievable','kidding'],pick('td1','td2','td3','t_a','t_in','t_six','t_house','t_end','t_scores','t_what')),3);   /* a two-point try is not a touchdown */ }
+  else if(st===6){ S.done=true; S.over=true; say(num(m.gmldown)===6?'good':S.returning?['alltheway',pick('t_house','t_six')]:react(0.3,['ohwow','unbelievable','kidding'],pick('td1','td2','td3','t_a','t_in','t_six','t_house','t_end','t_scores','t_what')),3);   /* a two-point try is not a touchdown */ }
   else if(st===7){ S.done=true; say(pick('incomplete','couldnthang','falls','nobodythere'),3); }
   else if(st===8){ S.done=true; say(S.passed&&prev===3&&!S.caught&&!carrier(b)?'overthrown':pick('stopped','outbounds'),2);   /* out of bounds with the ball in hand is not an overthrow */ }
-  else if(st===9){ S.done=true; S.over=true; say(react(0.4,['ohno','whoa','rkidding'],pick('intercepted','pickedoff','pickeddef')),3); }
+  else if(st===9){ S.returning=true; S.done=true; S.over=true; say(react(0.4,['ohno','whoa','rkidding'],pick('intercepted','pickedoff','pickeddef')),3); }
   else if(st===10){ S.over=true; if(S.fumbled) say('defcomes',3); }
   else if(st===11){ if(!S.done){ S.done=true; say(pick('sacked','gotto'),3); } }
   else if(st===12){ S.done=true; S.over=true; say('safety',3); }
@@ -210,12 +271,15 @@ function tackled(){
 }
 /* clock, downs and drives */
 function watch(){
-  var m=match(); if(!m){ S.final=false; S.otSaid=false; S.otAt=0; S.welcomed=false; S.started=false; S.second=false; S.stage=null; if(S.snap){ stop(); S.snap=null; S.over=true; S.rv=0; S.opened=0; S.state=-1; S.score=undefined; S.away=false; S.minute=false; S.red=false; S.knock=false; S.short=false; S.lineupAt=0; S.filledAt=0; S.welcomed=false; S.started=false; S.second=false; S.stage=null; S.unit=false; } return; }
+  var m=match();
+  if(m!==S.controller)resetMatch(m);
+  if(!m)return;
+  if(S.final){if(S.cur&&!enabled())stop();return;}
   if(!enabled()){ if(S.cur) stop(); S.snap=S.snap||{o:0,dn:0,r:0,togo:0}; return; }
   if(!S.cur) duck(false);
   var q=num(m.gmlquarter);
   welcome(m);
-  scores(m);
+  // Call the play before the new score, even on a single polling tick.
   if(!S.minute&&q===4&&num(m.gmlminutes)===0&&num(m.gmlseconds)>0&&num(m.gmlstate)===2){ S.minute=true; say('minute',2); }
   if(S.rv&&q>S.rv){ var end=q>=5?[]:[q===3?'halftime':'endquarter'];
     if(q===2&&has('q2')) end.push('q2');
@@ -229,8 +293,14 @@ function watch(){
     if(!S.otAt) S.otAt=performance.now();
     else if(performance.now()-S.otAt>1500){ S.otSaid=true; say('overtime',3); }
   } else S.otAt=0;
-  var b=ball(); if(!b) return; var st=num(b.gmlstate), dn=num(m.gmldown);
+  var b=ball(); if(!b){scores(m);return;}
+  var st=num(b.gmlstate), dn=num(m.gmldown);
+  if(st!==0){
+    if(S.next?.lineup)S.next=null;
+    if(S.cur?.lineup||S.cur?.intro)stop();
+  }
   if(st!==S.state) result(st);   /* a score leaves the live state at the same moment */
+  scores(m);
   if(num(m.gmlstate)!==2) return;
   if(st===5&&!S.done&&!kicking(m)){
     /* a catch changes the ball without going through the result function, so it is picked up here */
@@ -263,8 +333,12 @@ function watch(){
   if(!S.trouble&&!S.passed&&!S.done&&!S.gave&&!kickoff(m)&&!kicking(m)&&(st===1||st===2||st===5)&&S.snapAt&&performance.now()-S.snapAt>4000){ S.trouble=true; say('qbtrouble',1); }
   if(st!==0){ S.lineupAt=0; return; }
   
+  S.atLineup=true;
+  try{lineup(m,q,dn);}finally{S.atLineup=false;}
+}
+function lineup(m,q,dn){
   filler(m,dn);
-  var o=num(m.gmlpossession), r=num(m.gmlscrimmage), key=[q,o,dn,Math.round(r)].join('|');
+  var o=num(m.gmlpossession), r=num(m.gmlscrimmage), key=[q,o,dn,Math.round(r),m.rbDefensePlanSerial].join('|');
   if(key===S.last) return; S.last=key;
   if(dn===6){ S.over=true; return; }
   if(dn<1||dn>4) return;
@@ -277,11 +351,14 @@ function watch(){
       situation(m,call); say(call,2);
     } else if(!same||p.dn!==1){
       var open=(p&&!S.over&&p.dn===4?['ondowns']:[]).concat(drive(yd));
-      S.red=false; S.knock=false; situation(m,open); say(open,2);
+      S.red=false; S.knock=false;
+      if(q===4&&num(m.gmlminutes)===0&&trailing(m)&&closeGame(m))open.push('needfast');
+      else situation(m,open);
+      say(open,2);
     }
   }
-  else if(dn>1) downCall(m,dn,togo);
-  else if(!S.knock&&toGoal(m,m.gmlx_scrim)<=5){ S.knock=true; say('knocking',2); }
+  else if(dn===2&&!S.knock&&toGoal(m,m.gmlx_scrim)<=5){ S.knock=true; say('knocking',2); }
+  else downCall(m,dn,togo);
   S.over=false; S.snap={o:o,dn:dn,r:r,togo:togo};
 }
 /* extra line for a first down near the goal */
@@ -299,7 +376,11 @@ function scores(m){
   if(S.score===undefined){ S.score=key; S.sig=sig; return; }
   if(key===S.score) return; S.score=key;
   var turned=sig!==S.sig, big=!turned&&!S.away&&Math.abs(d)>=17; if(turned) S.sig=sig; if(big) S.away=true;
-  if(turned) say(sig?'lead':'tie',3); else if(big) say('away',3);
+  if(turned){
+    if(!sig)say('tie',3);
+    else if(num(m.gmlquarter)>=4&&closeGame(m))say(['lead','whatagame'],3);
+    else say('lead',3);
+  }else if(big)say('away',3);
 }
 /* filler for the quiet moments: only at a lineup, only when nothing else is talking, and no line again until its group is used up */
 var FILL={
@@ -314,10 +395,15 @@ function filler(m,dn){
   var now=performance.now();
   if(!S.lineupAt){ S.lineupAt=now; S.fillRoll=Math.random(); return; }
   if(S.cur||dn<1||dn>4||!m.gmlteam_score) return;
-  if(now-S.lineupAt<2500||now-(S.spokeAt||0)<2500||now-(S.filledAt||-1e9)<22000||S.fillRoll>0.6) return;
+  if(now-S.lineupAt<2500||now-(S.spokeAt||0)<2500||now-(S.filledAt||-1e9)<pace().filler||S.fillRoll>0.6) return;
   var q=num(m.gmlquarter), d=Math.abs(num(m.gmlteam_score[0])-num(m.gmlteam_score[1])), late=q>=4;
   var group=S.short?'quiet':late&&d<=8?'close':d>=17?'ahead':pick2(['any','any','presnap']);
-  var pool=FILL[group].filter(function(k){ return has(k)&&!(k==='needfast'&&late&&num(m.gmlminutes)===0); });
+  var pool=FILL[group].filter(function(k){
+    if(k==='bandfired'&&S.pro)return false;
+    if(k==='night'&&!['nflnbc','nfltnf'].includes(S.network))return false;
+    if(k==='needfast'&&(!late||!trailing(m)))return false;
+    return has(k);
+  });
   if(!pool.length) return;
   var fresh=pool.filter(function(k){ return !S.used[k]; });
   if(!fresh.length){ pool.forEach(function(k){ delete S.used[k]; }); fresh=pool; }
@@ -338,25 +424,48 @@ function react(chance,keys,call){
 /* second, third and fourth down: say how far there is to go */
 function downCall(m,dn,togo){
   var yards=num(m.gmlyards), goal=toGoal(m,m.gmlx_scrim)<=togo+0.5, size=togo>=7?'long':togo<=3?'short':'';
-  if(dn===4&&yards<1&&has('inches')) return say('inches',2);
+  if(dn===4){
+    if(yards>0&&yards<1)return say('inches',2);
+    if(num(m.gmlquarter)>=4&&closeGame(m))return say('needplay',2);
+    return;
+  }
+  if(dn===3){
+    if(goal)return say(['third','bigone'],2);
+    return say(size==='long'?'long3':size==='short'?'short3':'third',2);
+  }
   if(!goal&&yards<=1&&has('justshort')&&Math.random()<0.7) return say('justshort',2);
   if(dn===2&&Math.random()<0.55){ var a=size==='long'?'long2':size==='short'?'short2':null; return say(a&&Math.random()<0.6?[a]:['seconddown'],2); }
-  if(dn===3&&Math.random()<0.7) say(size==='long'?pick('long3','third'):size==='short'?pick('short3','third'):'third',2);
+
 }
 /* the welcome, once a match, when it starts scoreless */
 function welcome(m){
   var a=ctx(), sc=m.gmlteam_score; if(S.welcomed||!a||a.state!=='running'||!enabled()||!sc) return;
+  if(num(m.gmlquarter)!==1||num(sc[0])||num(sc[1])){S.welcomed=true;return;}
+  if(!kickoff(m)&&num(m.gmldown)!==1)return;
+  if(!ball())return;
   S.welcomed=true;
-  if(num(m.gmlquarter)!==1||num(sc[0])||num(sc[1])) return;
-  say(['welcome','setkick'],2);
+  if(num(ball().gmlstate)!==0||S.started||S.snap)return;
+  broadcast(m);
+  var open=['welcome'];
+  if(S.week===22)open.push('champline');
+  else if(S.week>=19||S.network==='cfp')open.push('wingohome');
+  else if(S.style==='prime')open.push('packed');
+  open.push(kickoff(m)?'setkick':'herewego');
+  say(open,2);
+  introControl();
 }
-function finish(){
-  var m=match(); if(!m||S.final) return; S.final=true;
+function finish(controller){
+  var m=controller||match(); if(!m||S.final)return;
+  if(S.controller!==m)resetMatch(m);
+  S.final=true;
   var call=['ballgame'], u=num(m.gmlhuman_team), f=m.gmlteam_score;
   // Both online players hear this audio. The human side follows possession.
   if(!root.RBC27.online()&&f&&num(f[0])!==num(f[1])&&(u===0||u===1)){
     var d=num(f[u])-num(f[1-u]), won=d>0, near=Math.abs(d)<=8;
-    if(won) call.push(near?pick('survive','whatawin','doneit','finish2'):d>=17?pick('dominant','doneit'):pick('doneit','whatawin'));
+    if(won&&S.week===22)call.push('champions');
+    else if(won&&S.week>=19)call.push('movingon');
+    else if(!won&&S.week>=19)call.push('seasonends');
+    else if(won) call.push(near?pick('survive','whatawin','doneit','finish2'):d>=17?pick('dominant','doneit'):pick('doneit','whatawin'));
     else call.push(near?pick('tough','heartbreaker'):'tough');
   }
   call.push('goodnight');
@@ -367,7 +476,8 @@ function hook(name,fn){
     return function(){ try{ fn(); }catch(e){ S.err=name+' '+e; } return native.apply(this,arguments); };
   });
 }
-root.RBC27.matchEnd.listen('audio/commentary',{before:finish});
+S.finish=finish;
+root.RBC27.matchEnd.listen('audio/commentary',{before:function(){finish();}});
 hook('s_do_timeout',function(){ say('timeout',2); });
 hook('s_punt',function(){ if(match()) say('punt',3); });
 setInterval(function(){ try{ watch(); }catch(e){ S.err='watch '+(e&&e.stack||e); } },60);

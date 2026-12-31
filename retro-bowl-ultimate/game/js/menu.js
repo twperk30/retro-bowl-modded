@@ -51,6 +51,7 @@
 
   // Newest first. Each release owns a short page in the in-game log.
   const updates=[
+    ['3.1','COMMENTARY','Skip the opening call, hear third-down distance and late lead changes, and listen for special NFL playoff calls. Broadcasts vary the pace of the same voice. Turn on Commentary and Sound FX.'],
     ['3.0','GAMEDAY','Open GAMEDAY before NFL kickoff to compare the last three results and key starters. Check the matchup tip before choosing your opening drive.'],
     ['3.0','DEFENSIVE READS','In Realism, CPU defenses can pick up repeating run and pass sequences in college and the NFL. Break your pattern to catch them leaning the wrong way.'],
     ['3.0','MANUAL UPDATES','Tap BUILD below to check for updates. Choose UPDATE NOW and confirm to reload. You can keep playing offline.'],

@@ -256,6 +256,8 @@
       // college postmatch controller, which writes a college save on Create.
       if(c.gmlstate===10)root.audio_resume_all?.();
       root.audio_sound_gain?.(root.YYASSET_REF(0x02000014),0,3000);
+      // NFL games consume the route before the normal college listeners run.
+      if(!run.error)try{root.rbuCommentary?.finish?.(c);}catch(e){console.warn('Final call skipped',e);}
       root.RBC27FranchiseRooms.park(()=>finish(run,run.error));
       return true;
     }
@@ -372,7 +374,7 @@
       g.rbCollegeExhibition || g.rbCareerHS || root.RBC27Career?.onlineBusy?.())
       return done(null,'Match unavailable');
     const window=primetime(s,game);
-    const run=session={master:m,done,coachMode:!!s.rbYou,venue:venue(s),primetime:window,side:game.home===s.user?1:0,wait:0,crowd:options.crowd,
+    const run=session={master:m,week:s.week,done,coachMode:!!s.rbYou,venue:venue(s),primetime:window,side:game.home===s.user?1:0,wait:0,crowd:options.crowd,
       saved:{},maps:[],lists:[],units:new Map(),
       scorebug:s.scorebug==='original'?'rb':window?.broadcast||broadcasts[Math.floor(Math.random()*broadcasts.length)]};
     try{
@@ -441,5 +443,5 @@
     if(result)showFinal(...result);
   };
   R.showFinal=showFinal;
-  root.RBC27FranchiseMatch={play,crowd:()=>valid()?session.crowd:undefined,active:()=>!!valid(),coachMode:()=>!!valid()&&session.coachMode,unit,opponentRoster,venue,field,exhibitionTeams,exhibitionVenue,onlineVenue,preloadOnline,teamInfo,logoUrl,logoUrlReady,primetime,primetimeGames,debugScorebug,scorebug,overtimeMode,matchVenue,hashRows};
+  root.RBC27FranchiseMatch={play,broadcastWeek:()=>valid()?session.week:0,crowd:()=>valid()?session.crowd:undefined,active:()=>!!valid(),coachMode:()=>!!valid()&&session.coachMode,unit,opponentRoster,venue,field,exhibitionTeams,exhibitionVenue,onlineVenue,preloadOnline,teamInfo,logoUrl,logoUrlReady,primetime,primetimeGames,debugScorebug,scorebug,overtimeMode,matchVenue,hashRows};
 })(window);
