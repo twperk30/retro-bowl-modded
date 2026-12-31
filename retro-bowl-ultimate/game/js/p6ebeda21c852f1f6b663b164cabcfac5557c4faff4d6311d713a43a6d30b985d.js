@@ -519,16 +519,19 @@
       const y=56+i*13;
       out+=b(211,y,259,13,i%2?ink:strip)+t(key.replace(/_/g,' ').toUpperCase(),216,y,170,13,8)+t(displayStat(key,value),409,y,55,13,8,mint,'right');
     });
+    const {cost,wait,capped}=q.upgrade||{cost:0,capped:true};
+    const locked=capped?'AT POTENTIAL':wait?'PLAY '+wait+' MORE GAME'+(wait===1?'':'S'):'';
+    const label=locked||('+1 OVERALL  /  '+cost+' DP');
     out+=t('DEVELOPMENT POINTS: '+points,214,180,253,14,8,gold)+
-      btn('+1 OVERALL  /  3 POINTS',()=>{
+      btn(label,()=>{
         if(x.preview)return H.toast('Not available in the test career');
         try{
-          const banked=Math.min(college,3);
-          if(!L().careerUpgrade(x.m,banked))return H.toast(rating>=99?'Already at 99 overall':'Earn 3 points by playing games');
+          const banked=Math.min(college,cost);
+          if(!L().careerUpgrade(x.m,banked))return H.toast(locked||('Need '+cost+' DP for +1 OVR'));
           if(banked){const d=root.RBC27CareerDevelopment.progress(x.s);d.points-=banked;x.s.development=d;H.save();}
           H.refresh();
         }catch(e){C.warn('pro upgrade',e);H.toast('Upgrade could not be saved. Try again.');}
-      },213,196,256,30,points>=3&&rating<99?'j-primary':'j-flat');
+      },213,196,256,30,points>=cost&&!locked?'j-primary':'j-flat');
     return {title:'GAME REPORT',extra:out,footer:btn('SEASON STATS','proStats',229,238,126,28)+btn('CONTINUE',()=>H.home('hub'),360,238,109,28,'j-primary')};
   });
   H.page('proStats',x=>{
