@@ -523,7 +523,23 @@
     if(Number(b.gmlstate)===5&&b.gmlholder==p.id)cpu.steerCarrier(p,ctx.cont,b);
     return result;
   });
-  function canAudible(){return !careerMatch();}
+  function canAudible(){
+    var pro=!!root.RBC27Journey?.proMatch?.();
+    if(!careerMatch()&&!pro)return true;
+    if(practice()||hsGame())return false;
+    var pos=position();
+    if(pos&&pos!=='QB')return false;
+    var c=RBC27.controller();
+    if(!c||Number(c.gmlpossession)!==Number(c.gmlhuman_team))return false;
+    // The actual on-field career QB may change the play; reserves and
+    // non-QB careers cannot direct a unit while their coach calls the plays.
+    try {
+      return Object.values(root.GetWithArray(root.YYASSET_REF(0x6c))||{}).some(function(p){
+        return p&&p.gmloffense&&!p.gmldead&&Number(p.gmlposition)===1&&
+          (mine(p,c)||(pro&&C.exists(p.gmlpmap)&&C.get(p.gmlpmap,'rb_career')!=null));
+      });
+    }catch(_){return false;}
+  }
   RBC27.modifiers('control.audible').add(OWNER,function(allowed){
     return allowed&&canAudible();
   });

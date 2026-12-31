@@ -1,188 +1,205 @@
-/*
- * RBC27 play caller: call your own play before the snap on offense.
- *
- * A CALL button sits in the bottom-left corner while your offense lines up
- * (where the coverage call sits on defense). It reads CALL AUTO. Tap it for
- * a row: AUTO, SHORT, MEDIUM, LONG, RUN. Picking one redraws the formation
- * and routes at once and closes the row.
- *   AUTO    today's call, picked by down and distance (the default).
- *   SHORT / MEDIUM / LONG
- *           a pass concept from that depth group only (quick, intermediate,
- *           deep). offense-rework.js already groups its concepts that way.
- *           Near the goal line LONG is an end-zone shot (a mid-depth
- *           concept with a corner, fade, post, seam or go route).
- *   RUN     a run set (I-Form, Pistol Sniffer, Ace, Pistol H-Back), the QB
- *           skips his dropback, receivers show a hitch (the quick option
- *           throw) and stalk-block once you hand off, the lead blocker leads.
- * One pick per snap: once you leave AUTO the call is locked until the snap.
- * The native Change Play button (an audible) still re-rolls a new play
- * inside the locked call. Every new play starts on AUTO again.
- * Nothing stops you running on a pass call or throwing on a run call; the
- * call only decides how your players block and who runs a route.
- * The CPU defense never sees the call.
- *
- * Owns: nothing. Uses: 'offense.call' (offense-rework.js reads the call when
- * it plans the play), RBC27DefenseControls (frame tick, corner layout,
- * native button object). Re-plans through s_set_up_play like Change Play,
- * without spending an audible.
- * Online: off for now (the button is not shown in Head to Head).
- * Debug toggle: playCaller (shipped off while being tested).
- */
-(function (root) {
+/* Patch 32: pre-snap play control. Uses the existing shareable formation
+ * chooser and private receiver paths. Both actions spend the native QB
+ * audible allowance; one directed play call and one hot route per snap.
+ * Offline only. Native Change Play continues to work. */
+(function(root){
   'use strict';
-  if (!root || !root.RBC27 || root.RBC27PlayCall) return;
-  var RBC27 = root.RBC27, DC = root.RBC27DefenseControls;
-  if (!DC || !DC.lib) return;
-  var lib = DC.lib, gml = lib.gml, list = lib.list;
-
-  RBC27.knobs('New features (test)', [
-    {key: 'playCaller', label: 'Play caller: CALL button on offense (AUTO / SHORT / MEDIUM / LONG / RUN), one pick per snap', toggle: true, on: false}
-  ]);
-  RBC27.feature({id: 'playCaller', area: 'gameplay', name: 'Play caller (offense)', default: false, online: 'off'});
-
-  var CALLS = ['auto', 'short', 'medium', 'long', 'run'];
-  var LABELS = {auto: 'AUTO', short: 'SHORT', medium: 'MEDIUM', long: 'LONG', run: 'RUN'};
-  // One line under each call in the open rail: what the call is for.
-  // The game's button font fits about 7 letters across a rail button.
-  var HINTS = {short: 'QUICK', medium: 'STICKS', long: 'DEEP', run: 'HANDOFF'};
-  var RAIL_H = 28, AUTO_H = 20, RAIL_GAP = 2, RAIL_DROP = 4;
-  var COLOUR_ON = 0x00D7FF;   // gold, BGR (same as the coverage picker)
-  var COLOUR_LOCKED = 0x808080;
-
-  // The call for the play being set up. Keyed by the drive state, so a new
-  // down/spot (a new play) starts on AUTO again; the snap also clears it
-  // (sync), so a replayed down after a penalty starts fresh too. The clock
-  // is left out of the key: it can run before the snap.
-  var state = {key: '', call: 'auto', locked: false};
-  function playKey(cont) {
-    return [cont.gmlpossession, cont.gmldown, cont.gmlscrimmage, cont.gmlyards,
-      cont.gmlteam_score && cont.gmlteam_score.join ? cont.gmlteam_score.join('-') : ''].join('|');
+  if(!root||!root.RBC27||root.RBC27PlayCall)return;
+  var R=root.RBC27,DC=root.RBC27DefenseControls;
+  if(!DC||!DC.lib)return;
+  var lib=DC.lib,gml=lib.gml,list=lib.list;
+  R.knobs('Gameplay', [{key:'playCaller',label:'Pre-snap directed plays and hot routes',toggle:true,on:true}]);
+  R.feature({id:'playCaller',area:'gameplay',name:'Play control',default:true,online:'off'});
+  var CALLS=['short','medium','long','run'];
+  var LABELS={auto:'AUTO',short:'SHORT',medium:'MEDIUM',long:'DEEP',run:'RUN'};
+  var ROUTES=[['route_streak','GO'],['route_quick_slant','SLANT'],['route_out2','OUT'],
+    ['route_dig2','DIG'],['route_post','POST'],['route_hitch','HITCH']];
+  var state={cont:null,key:'',call:'auto',locked:false,hotUsed:false,hotLabel:''};
+  var menu='closed',selected=null,native=null;
+  function controller(){return list(lib.ASSET_CONTROLLER)[0]||null;}
+  function playKey(c){return [c.gmlquarter,c.gmlpossession,c.gmldown,c.gmlscrimmage,c.gmlyards,
+    c.gmlteam_score&&Array.prototype.join.call(c.gmlteam_score,'-')].join('|');}
+  function reset(c,key){
+    state={cont:c,key:key||'',call:'auto',locked:false,hotUsed:false,hotLabel:''};
+    menu='closed';selected=null;
   }
-  function current(cont) {
-    if (!cont) return 'auto';
-    if (state.key !== playKey(cont)) { state.key = playKey(cont); state.call = 'auto'; state.locked = false; }
+  function current(c){
+    if(!c)return 'auto';
+    var key=playKey(c);
+    if(state.cont!==c||state.key!==key)reset(c,key);
     return state.call;
   }
-  RBC27.modifiers('offense.call').add('playCaller', function (call, ctx) {
-    var cont = ctx && ctx.cont;
-    if (!RBC27.on('playCaller') || !yourOffense(cont)) return call;
-    var mine = current(cont);
-    return mine === 'auto' ? call : mine;
+  function offense(c){
+    if(!c||R.online()||(R.bothHuman&&R.bothHuman()))return false;
+    var down=Number(c.gmldown),m=R.master();
+    return !(m&&m.gmlgamepractice)&&Number(c.gmlpossession)===Number(c.gmlhuman_team)&&
+      (Number(c.gmlpossession)===0||Number(c.gmlpossession)===1)&&!Number(c.gmlkicking)&&down>=1&&down<=4;
+  }
+  function permitted(c){return offense(c)&&R.modifiers('control.audible').apply(true,{cont:c});}
+  function preSnap(c){
+    var b=lib.currentBall();
+    return !!(c&&b&&!b.gmlis_dead&&[0,18].indexOf(Number(b.gmlstate))>=0&&
+      Number(c.gmlstate)===2&&!c.gmlrunning_play);
+  }
+  function allowance(c){
+    if(!c||typeof root.gml_Script_s_count_audibles!=='function'||
+       typeof root.gml_Script_s_update_audibles!=='function')return 0;
+    try{return Math.max(0,Math.floor(Number(root.gml_Script_s_count_audibles(c,c))||0));}
+    catch(_){return 0;}
+  }
+  function canCall(c){return R.on('playCaller')&&permitted(c)&&preSnap(c)&&allowance(c)>0;}
+  function clearInput(){try{if(typeof root.mouse_clear==='function')root.mouse_clear(1);}catch(_){}}
+  function spend(c){root.gml_Script_s_update_audibles(c,c,-1);}
+  R.modifiers('offense.call').add('playCaller',function(call,ctx){
+    var c=ctx&&ctx.cont;
+    if(!R.on('playCaller')||!offense(c))return call; // selection was authorized before native re-plan
+    var mine=current(c);
+    return mine==='auto'?call:mine;
   });
-
-  function yourOffense(cont) {
-    if (!cont || RBC27.online()) return false;
-    if (!RBC27.modifiers('control.audible').apply(true, {cont:cont})) return false;
-    var down = Number(cont.gmldown);
-    return Number(cont.gmlpossession) === Number(cont.gmlhuman_team) &&
-      Number(cont.gmlkicking || 0) === 0 && ((down >= 1 && down <= 4) || down === 6);
+  function pick(c,call){
+    current(c);
+    if(!canCall(c)||state.locked||CALLS.indexOf(call)<0)return false;
+    var before=c.rbOffensePlan,previous=state.call;
+    state.call=call;
+    clearInput();
+    try{
+      root.gml_Script_s_set_up_play(c,c,true);
+      if(!c.rbOffensePlan||c.rbOffensePlan===before||c.rbOffensePlan.call!==call){
+        state.call=previous;return false;
+      }
+      state.cont=c;state.key=playKey(c);state.call=call;state.locked=true;
+      spend(c);menu='closed';selected=null;return true;
+    }catch(e){state.call=previous;console.warn('[Play control] call failed',e);return false;}
   }
-  function preSnap(cont) {
-    var b = lib.currentBall();
-    return !!(b && !b.gmlis_dead && [0, 1].indexOf(Number(b.gmlstate)) >= 0 &&
-      Number(cont.gmlstate) === 2 && !cont.gmlrunning_play);
+  function players(c){
+    var plan=c&&c.rbOffensePlan;
+    if(!plan||plan.call==='run')return [];
+    return list(lib.ASSET_OFFENSE).filter(function(p){
+      return p&&p.gmloffense&&!p.gmldead&&!p.gmlte_blocking&&!p.rbOffenseLeadBlock&&
+        [3,4].indexOf(Number(p.gmlposition))>=0&&Number(p.rbOffenseFormationSerial)===Number(plan.serial)&&
+        plan.routes&&plan.routes[Number(p.gmlinum)];
+    }).sort(function(a,b){return Number(a.y)-Number(b.y);});
   }
-  function canCall(cont) {
-    return RBC27.on('playCaller') && yourOffense(cont) && preSnap(cont) &&
-      !(root.RBC27 && RBC27.bothHuman && RBC27.bothHuman());
+  function targets(c){
+    var n=0;
+    return players(c).map(function(p){
+      return {p:p,slot:Number(p.gmlinum),label:Number(p.gmlposition)===3?'TE':'WR '+(['TOP','MID','LOW'][n++]||n)};
+    });
   }
-  // Pick a call: lock it and redraw the play (formation + routes) through
-  // the same path as Change Play, without spending an audible.
-  function pick(cont, call) {
-    if (!canCall(cont) || state.locked || CALLS.indexOf(call) < 0) return false;
-    current(cont);
-    state.call = call;
-    state.locked = call !== 'auto';
-    if (call === 'auto') return true;
-    try { root.gml_Script_s_set_up_play(cont, cont, true); } catch (e) { console.warn('[RBC27 play call]', e); }
-    state.key = playKey(cont);
-    return true;
+  function hot(c,slot,route){
+    current(c);
+    if(!canCall(c)||state.hotUsed||ROUTES.every(function(r){return r[0]!==route;}))return false;
+    var target=targets(c).find(function(t){return t.slot===Number(slot);});
+    var engine=root.RBOffenseRework;
+    if(!target||!engine||typeof engine.hotRoute!=='function')return false;
+    clearInput();
+    try{
+      if(!engine.hotRoute(target.p,route,c))return false;
+      state.hotUsed=true;
+      state.hotLabel=target.label+' '+ROUTES.find(function(r){return r[0]===route;})[1];
+      spend(c);menu='closed';selected=null;return true;
+    }catch(e){console.warn('[Play control] route failed',e);return false;}
   }
-
-  // ---- Native buttons (obj_button_9s, like the coverage picker).
-  var native = null, open = false;
-  function destroy() {
-    if (!native) return;
-    try { if (gml('layer_exists') && root.layer_exists(native.layer)) root.layer_destroy(native.layer); } catch (_) {}
-    native = null;
+  function canHot(c){return !state.hotUsed&&players(c).length>0;}
+  function destroy(){
+    if(!native)return;
+    try{if(gml('layer_exists')&&root.layer_exists(native.layer))root.layer_destroy(native.layer);}catch(_){}
+    native=null;
   }
-  function makeButton(layer, x, y, w, h, text, onClick) {
-    var id = root.instance_create_layer(x, y, layer, root.YYASSET_REF(lib.OBJ_BUTTON));
-    if (id && typeof id === 'object' && 'value' in id) id = id.value;
-    var b = root.GetWithArray(id)[0];
-    if (!b) return null;
-    b.image_xscale = w / Number(b.sprite_width || w);
-    b.image_yscale = h / Number(b.sprite_height || h);
-    b.gmltext = text;
-    b.gmlonClickAction = function () {
-      var cont = list(lib.ASSET_CONTROLLER)[0];
-      if (canCall(cont)) onClick(cont);
-    };
+  function makeButton(layer,x,y,w,h,text,click){
+    var id=root.instance_create_layer(x,y,layer,root.YYASSET_REF(lib.OBJ_BUTTON));
+    if(id&&typeof id==='object'&&'value' in id)id=id.value;
+    var b=root.GetWithArray(id)[0];
+    if(!b)return null;
+    b.image_xscale=w/Number(b.sprite_width||w);b.image_yscale=h/Number(b.sprite_height||h);
+    b.gmltext=text;b.gmlgoto_room=0;b.gmlactive=true;
+    b.gmlonClickAction=function(){var c=controller();if(canCall(c))click(c);};
     return b;
   }
-  function build(cont) {
-    var guiW = Number(root.display_get_gui_width());
-    if (!(guiW > 0) || !gml('instance_create_layer') || !gml('layer_create')) return;
-    var layer = root.layer_create(-950, 'RBC27PlayCall'), h = 30, gap = 4;
-    var y = lib.cornerY(h), x0 = lib.cornerX();
-    native = {layer: layer, open: open, buttons: [], rects: []};
-    function add(x, w, call, text, onClick) {
-      var b = makeButton(layer, x, y, w, h, text, onClick);
-      if (!b) return;
-      native.buttons.push({inst: b, call: call});
-      native.rects.push([x - 3, y - 3, x + w + 3, y + h + 3]);
+  var GOLD=0x00D7FF,GRAY=0x808080;
+  function colour(){return root.global&&root.global.gmlc_background||0x3b2850;}
+  function build(c,key){
+    var guiW=Number(root.display_get_gui_width());
+    if(!(guiW>0)||!gml('instance_create_layer')||!gml('layer_create'))return;
+    var layer=root.layer_create(-950,'RBC27PlayCall'),h=26,gap=4;
+    var x0=lib.cornerX(),y=lib.cornerY(h),w=Math.min(92,Math.floor((guiW-x0-12-gap)/2));
+    if(w<50){try{root.layer_destroy(layer);}catch(_){}return;}
+    native={layer:layer,key:key,rects:[],buttons:[]};
+    function add(x,by,width,height,label,action,kind){
+      var b=makeButton(layer,x,by,width,height,label,action);
+      if(!b)return;
+      native.buttons.push({b:b,kind:kind});
+      native.rects.push([x-6,by-7,x+width+6,by+height+7]);
     }
-    if (!open) {
-      add(x0, 100, null, '', function () { if (!state.locked) open = true; });
+    if(menu==='closed'){
+      add(x0,y,w,h,'CALL',function(){if(!state.locked)menu='calls';},'call');
+      add(x0+w+gap,y,w,h,'HOT ROUTE',function(z){if(canHot(z))menu='targets';},'hot');
       return;
     }
-    // Open: the calls stack up the left sideline from the corner, so the
-    // formation and routes stay in view. AUTO (one line) on top, then each
-    // call with a word on what it is for; RUN sits nearest the thumb. The
-    // rail ends just below the corner button (still clear of the broadcast
-    // scorebugs) and starts below Change Play.
-    var w = 78, rows = CALLS.map(function (call) { return call === 'auto' ? AUTO_H : RAIL_H; });
-    var by = y + h + RAIL_DROP - rows.reduce(function (t, r) { return t + r; }, 0) - (rows.length - 1) * RAIL_GAP;
-    CALLS.forEach(function (call, i) {
-      var text = call === 'auto' ? LABELS[call] : LABELS[call] + '\r\n' + HINTS[call];
-      var b = makeButton(layer, x0, by, w, rows[i], text, function (c) { pick(c, call); open = false; });
-      if (b) {
-        native.buttons.push({inst: b, call: call});
-        native.rects.push([x0 - 3, by - 3, x0 + w + 3, by + rows[i] + 3]);
-      }
-      by += rows[i] + RAIL_GAP;
+    function grid(items,action){
+      var rows=Math.ceil(items.length/2),rh=25;
+      items.forEach(function(item,i){
+        add(x0+(i%2)*(w+gap),y+h-rows*(rh+gap)+gap+Math.floor(i/2)*(rh+gap),
+          w,rh,item.label,function(z){action(z,item);},'option');
+      });
+    }
+    var back={label:'BACK',back:true};
+    if(menu==='calls'){
+      grid(CALLS.map(function(a){return {label:LABELS[a],call:a};}).concat([back]),function(z,item){
+        if(item.back)menu='closed';else pick(z,item.call);
+      });
+    }else if(menu==='targets'){
+      grid(targets(c).concat([back]),function(z,item){
+        if(item.back){menu='closed';return;}
+        selected=item.slot;menu='routes';
+      });
+    }else if(menu==='routes'){
+      grid(ROUTES.map(function(r){return {label:r[1],route:r[0]};}).concat([back]),function(z,item){
+        if(item.back){menu='targets';selected=null;}else hot(z,selected,item.route);
+      });
+    }
+  }
+  function sync(c){
+    if(!offense(c)||!preSnap(c)){
+      reset(c,'');destroy();return;
+    }
+    current(c);
+    if(!canCall(c)){menu='closed';selected=null;destroy();return;}
+    if((menu==='calls'&&state.locked)||((menu==='targets'||menu==='routes')&&!canHot(c))){
+      menu='closed';selected=null;
+    }
+    var plan=c.rbOffensePlan,key=[menu,selected,plan&&plan.serial,targets(c).map(function(t){return t.slot;}).join(',')].join('|');
+    if(native&&(!gml('layer_exists')||!root.layer_exists(native.layer)||native.key!==key))destroy();
+    if(!native){build(c,key);if(!native)return;}
+    native.buttons.forEach(function(e){
+      if(e.kind==='call'){
+        e.b.gmltext=state.locked?LABELS[state.call]+'\r\nLOCKED':'CALL\r\n'+allowance(c)+' LEFT';
+        e.b.gmlcolour=state.locked?GRAY:colour();
+      }else if(e.kind==='hot'){
+        e.b.gmltext=state.hotUsed?state.hotLabel:'HOT\r\nROUTE';
+        e.b.gmlcolour=state.hotUsed?GOLD:canHot(c)?colour():GRAY;
+      }else e.b.gmlcolour=colour();
     });
   }
-  function sync(cont) {
-    if (yourOffense(cont) && !preSnap(cont)) state.key = '';
-    var want = canCall(cont);
-    if (!want) open = false;
-    if (state.locked) open = false;
-    if (native && (!want || !gml('layer_exists') || !root.layer_exists(native.layer) || native.open !== open)) destroy();
-    if (!want) return;
-    if (!native) { build(cont); if (!native) return; }
-    var call = current(cont);
-    native.buttons.forEach(function (e) {
-      var b = e.inst;
-      if (e.call === null) {
-        b.gmltext = state.locked ? LABELS[call] + '\r\nLOCKED' : 'CALL\r\n' + LABELS[call];
-        b.gmlcolour = state.locked ? COLOUR_LOCKED : root.global.gmlc_background;
-      } else b.gmlcolour = e.call === call ? COLOUR_ON : root.global.gmlc_background;
-    });
+  function pointerOnButtons(){
+    if(!native||!gml('device_mouse_x_to_gui')||!gml('device_mouse_y_to_gui'))return false;
+    var x=Number(root.device_mouse_x_to_gui(0)),y=Number(root.device_mouse_y_to_gui(0));
+    return native.rects.some(function(r){return x>=r[0]&&x<=r[2]&&y>=r[1]&&y<=r[3];});
   }
-  function pointerOnButtons() {
-    if (!native || !gml('device_mouse_x_to_gui')) return false;
-    var x = Number(root.device_mouse_x_to_gui(0)), y = Number(root.device_mouse_y_to_gui(0));
-    return native.rects.some(function (r) { return x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]; });
-  }
-  DC.onFrame(function (cont) { try { sync(cont); } catch (_) {} });
-
-  root.RBC27PlayCall = {
-    calls: CALLS.slice(),
-    current: function () { return current(list(lib.ASSET_CONTROLLER)[0]); },
-    locked: function () { return state.locked; },
-    pick: function (call) { return pick(list(lib.ASSET_CONTROLLER)[0], call); },
-    canCall: function () { return canCall(list(lib.ASSET_CONTROLLER)[0]); },
-    pointerOnButtons: pointerOnButtons
+  // Block only the football's snap/aim touch when the pointer is on our
+  // native buttons; the menu button itself still receives the same tap.
+  R.hook('s_is_touch_allowed','playCaller',function(old){
+    return function(inst,other){
+      if(native&&inst===lib.currentBall()&&preSnap(controller())&&pointerOnButtons())return false;
+      return old.apply(this,arguments);
+    };
+  });
+  DC.onFrame(function(c){try{sync(c);}catch(e){destroy();menu='closed';}});
+  root.RBC27PlayCall={
+    calls:CALLS.slice(),current:function(){return current(controller());},
+    locked:function(){return state.locked;},pick:function(call){return pick(controller(),call);},
+    canCall:function(){return canCall(controller());},targets:function(){return targets(controller()).map(function(t){return {label:t.label,slot:t.slot};});},
+    hotRoute:function(slot,route){return hot(controller(),slot,route);},
+    pointerOnButtons:pointerOnButtons
   };
-})(typeof window !== 'undefined' ? window : null);
+})(typeof window!=='undefined'?window:null);

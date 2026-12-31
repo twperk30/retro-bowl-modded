@@ -959,6 +959,47 @@
         defense.hideRouteAndUpdateDirection(p);
     } catch (_) { /* Keep route names usable if the runner lacks path helpers. */ }
   }
+  // Hot routes replace one receiver's PRIVATE path atomically. No new
+  // formation, snap, substitution or defensive re-alignment is needed.
+  var userHotRoutes=['route_streak','route_quick_slant','route_out2','route_dig2','route_post','route_hitch'];
+  function hotRoute(p,name,cont) {
+    var R=root.RBC27, plan=cont&&cont.rbOffensePlan, b=defense.ball&&defense.ball();
+    if(!R||R.online()||R.bothHuman&&R.bothHuman()||!isScrimmage(cont)||
+       Number(cont.gmlstate)!==2||Number(cont.gmlpossession)!==Number(cont.gmlhuman_team)||
+       !b||b.gmlis_dead||[0,18].indexOf(Number(b.gmlstate))<0||cont.gmlrunning_play||
+       !R.modifiers('control.audible').apply(true,{cont:cont})||
+       !plan||plan.call==='run'||!p||!p.gmloffense||p.gmldead||p.gmlte_blocking||p.rbOffenseLeadBlock||
+       [3,4].indexOf(Number(p.gmlposition))<0||Number(p.rbOffenseFormationSerial)!==Number(plan.serial)||
+       list(PLAYER_OFFENSE).indexOf(p)<0||userHotRoutes.indexOf(name)<0||p.gmlmy_route_name===name)return false;
+    var slot=Number(p.gmlinum);
+    if(!plan.routes||!plan.routes[slot])return false;
+    var points=customRoutePoints(p,name,cont);
+    if(!points||typeof root.path_add!=='function'||typeof root.path_exists!=='function'||
+       typeof root.path_add_point!=='function'||typeof root.path_delete!=='function')return false;
+    var old=p.gmlmy_route,next=null;
+    try {
+      next=root.path_add();
+      if(!root.path_exists(next)||next===old)return false;
+      if(typeof root.path_set_kind==='function')root.path_set_kind(next,0);
+      if(typeof root.path_set_closed==='function')root.path_set_closed(next,false);
+      points.forEach(function(xy){root.path_add_point(next,xy[0],xy[1],100);});
+      if(typeof root.path_get_number==='function'&&root.path_get_number(next)!==points.length)throw Error('invalid path');
+    }catch(e){
+      try{if(next!==null&&next!==old&&root.path_exists(next))root.path_delete(next);}catch(_){}
+      return false;
+    }
+    p.gmlmy_route=next;p.gmlmy_route_name=name;
+    p.rbOffenseWaypoint=1;p.rbOffenseRouteFinished=false;p.rbScrambleDrill=null;
+    p.rbOffenseLiveRouteAt=0;p.rbOffenseLiveRouteSerial=null;
+    p.rbOffenseLastMotionAt=0;p.rbOffenseLastMotionX=null;p.rbOffenseLastMotionY=null;
+    p.rbOffenseCrossing=null;p.rbOffenseScrambleAction=null;
+    rebaseRoute(p);
+    plan.routes[slot]=name;
+    try{if(defense.hideRouteAndUpdateDirection)defense.hideRouteAndUpdateDirection(p);}catch(_){}
+    // Only dispose the displaced path after the new one is usable.
+    try{if(old!=null&&old!==next&&root.path_exists(old))root.path_delete(old);}catch(_){}
+    return true;
+  }
   function applyFormation(p, cont) {
     if (!p || !p.gmloffense || !cont || !isScrimmage(cont)) return false;
     var plan = cont.rbOffensePlan;
@@ -1908,6 +1949,8 @@
     runFormations:RUN_FORMATIONS.slice(),
     formationPoints:formationPoints,
     applyFormation:applyFormation,
+    hotRoute:hotRoute,
+    hotRoutes:userHotRoutes.slice(),
     concepts:passConcepts,
     authenticConcepts:authenticConcepts.slice(),
     conceptLayout:conceptLayout,
