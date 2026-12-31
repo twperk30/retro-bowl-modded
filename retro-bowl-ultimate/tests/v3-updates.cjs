@@ -15,7 +15,7 @@ vm.runInNewContext(menu.slice(menu.indexOf('  const running='),menu.indexOf('  f
 assert.equal(ctx.installed,running);
 assert.equal(ctx.newer('2.0.0'),false);
 assert.throws(()=>ctx.newer('broken'));
-assert(ctx.newer('3.0.10'));
+assert(ctx.newer('3.1.10'));
 assert.deepEqual(Array.from(ctx.versionParts('3.0.0')),[3,0,0,Number.MAX_SAFE_INTEGER]);
 const click=()=>button.onclick({stopPropagation(){}});
 (async()=>{
@@ -23,9 +23,9 @@ const click=()=>button.onclick({stopPropagation(){}});
  assert.equal(fetches,0);
  await click();assert.match(status.textContent,/latest/);
  version=null;await click();assert.match(status.textContent,/online/);
- version='3.0.10';await click();assert.equal(button.textContent,'UPDATE NOW');
+ version='3.1.10';await click();assert.equal(button.textContent,'UPDATE NOW');
  await click();assert.equal(reload,null);
  accept=true;saved=false;await click();assert.equal(reload,null);
- saved=true;await click();assert.equal(reload,'https://example.org/test/?slot=1&refresh=3.0.10#home');
+ saved=true;await click();assert.equal(reload,'https://example.org/test/?slot=1&refresh=3.1.10#home');
  console.log('Manual update checks, offline recovery, confirmation and save guard passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
