@@ -111,7 +111,7 @@
         var resultDL=record.players.get(p);
         if(resultDL===undefined){
           var skill=Math.max(1,Math.min(10,Number(p.gmlskill)||1));
-          var roll=Math.random(),pick=.025+.006*skill;
+          var roll=Math.random(),pick=.004+.0016*skill;
           resultDL=roll<pick?'pick':roll<pick+.28?'bat':'miss';
           record.players.set(p,resultDL);
           if(resultDL==='bat'&&typeof root.gml_Script_s_drop_ball==='function'){
