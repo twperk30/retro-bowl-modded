@@ -50,3 +50,21 @@ for(let i=0;i<6;i++){
  for(const p of s.teams.flat())assert(!p.seasonStats);
  console.log(s.year,s.teams.flat().length)
 }
+const team=C.create(0,'Test',123);
+const player=team.teams[0].find(p=>p.ovr<85&&C.canDevelop(p,''));
+player.rbDevelopmentGames=4;
+const values=C.abilities(player,C.rating(player));
+const stat=values.slice(0,4).findIndex((v,i)=>v<values[i+4]);
+const startOverall=player.ovr,attribute=C.attributes(player)[stat];
+C.develop(team,player.id,stat,'');
+assert(player.ovr>startOverall&&player.rbAttributes[stat]>attribute);
+assert.equal(player.ovr,C.weighted(player.pos,player.rbAttributes));
+assert.equal(C.developmentPoints(player),0);
+const rival=C.create(-1,'Test',543);
+while(rival.phase==='season')C.advance(rival);
+const prospect={name:'Test Rookie',pos:'QB',age:22,ovr:98,nflPotential:99,rbScoutGrade:99,
+  rbCareerProspect:'test',college:{level:'p4'},bars:[10,10,9,8,10,10,10,10]};
+C.draft(rival,[prospect]);
+const rookie=[...rival.teams.flat(),...rival.market].find(p=>p.rbCareerProspect==='test');
+assert(rookie&&rookie.ovr===80&&rookie.nflPotential===99);
+console.log('Opening rosters, migration, progression, season and rookie checks passed');
