@@ -166,7 +166,7 @@
     active?.remove();
     const doc=root.document,el=doc.createElement('div');active=el;
     el.style.cssText='position:fixed;inset:0;z-index:2147483600;background:#090d17e8;display:grid;place-items:center;color:#f7f4e9;font:600 14px system-ui,sans-serif;padding:8px;box-sizing:border-box;touch-action:manipulation';
-    let tab=opts.college===false?'NFL ROOKIES':'COLLEGE RECRUITS',busy=false,notice='';
+    let tab=opts.college===false?'NFL ROOKIES':opts.startTab||'COLLEGE RECRUITS',busy=false,notice='';
     const tabs=opts.college===false?['NFL ROOKIES','NFL HALL OF FAME']:['COLLEGE RECRUITS','NFL ROOKIES','COLLEGE LEGENDS','NFL HALL OF FAME'];
     const item=(tag,text,style)=>{const n=doc.createElement(tag);if(text!=null)n.textContent=text;if(style)n.style.cssText=style;return n;};
     function btn(text,fn,selected=false){const n=item('button',text,'padding:8px 10px;min-height:34px;border-radius:6px;border:1px solid #c8a65d;color:'+(selected?'#17151a':'#f6e5b3')+';background:'+(selected?'#e4bb69':'#292331')+';font:700 12px system-ui;cursor:pointer');n.onclick=fn;return n;}
@@ -201,7 +201,7 @@
   }
   function openShared(m,readonly=false){
     const world=()=>!readonly&&m&&root.RBC27?.master?.()===m?root.RBC27ProLeague?.state?.():null;
-    return open({getState:world,getCollege:()=>readonly?{}:root.RBC27Awards?.history?.(m)||{},
+    return open({startTab:"COLLEGE LEGENDS",getState:world,getCollege:()=>readonly?{}:root.RBC27Awards?.history?.(m)||{},
       toggle:readonly?null:on=>root.RBC27ProLeague?.setLegends?.(m,on),team:id=>root.RBC27ProLeague?.team?.(id)});
   }
   const api={catalog,enabled,setEnabled,seedCollege,draftClass,trackPeak,achievement,induct,collegeHall,hall,open,openShared};
