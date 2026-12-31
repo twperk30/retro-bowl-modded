@@ -27,7 +27,16 @@ Target: active offline college **and** NFL careers and coach/franchise modes. Sh
 - College portal offers consider available starting slots and positional fit alongside prestige; eligibility and NIL logic are unchanged.
 - NFL free agency can offer the standard deal, a cap-compatible one-year prove-it contract, or a discounted three-year security deal. Review and commit through the existing roster/cap owner. Trade rules are unchanged.
 - Automated targeted tests; full browser/mobile play, portal and offseason save testing remain outstanding.
-- Next major update: Patch 35, optional legends.
+- Next major update after balance fixes: Patch 36, optional legends.
+
+## Patch 35 — gameplay tuning
+- Simulated PATs use kicker skill and experience in the native scoring roll, rather than a flat one-in-nine miss rate. Manual kicks and field goals are unchanged.
+- Career teammate RB passing-route speed is 94% of its rated value, up from 85%; no receiving boost on live carries.
+- Directed calls and hot routes have independent one-per-snap allowances, while native random Change Play retains its game budget. The custom rail hides on fourth down to avoid covering punt/field-goal/go-for-it options.
+- Modest extra receiving reach and open-catch protection for skilled receivers. Contested catches and wet-ball effects are retained.
+- Stronger user-team AI wrap-ups and a modest rating-based simulated-defense improvement. No guaranteed stops.
+- Defensive linemen get a rare, close-range bullet-pass interception roll, with some other real contacts becoming batted passes; no repeated frame rolls.
+- Offline college and NFL; tune further after actual mobile gameplay.
 
 ## Next batches — not yet implemented or verified
 - Shared gameplay: extend fatigue to every snap; visible form/stamina indicators; expand hot-route options after phone testing; ability labels on player cards; ability/weather/pressure tuning after live tests; all-weather wind and simulated gameplay coverage. Verify the human and CPU paths in college and NFL.

@@ -1,6 +1,7 @@
 /* Patch 32: pre-snap play control. Uses the existing shareable formation
- * chooser and private receiver paths. Both actions spend the native QB
- * audible allowance; one directed play call and one hot route per snap.
+ * chooser and private receiver paths. One directed call and one hot route
+ * per snap, independent
+ * of the native Change Play game's limited allowance.
  * Offline only. Native Change Play continues to work. */
 (function(root){
   'use strict';
@@ -33,7 +34,7 @@
     if(!c||R.online()||(R.bothHuman&&R.bothHuman()))return false;
     var down=Number(c.gmldown),m=R.master();
     return !(m&&m.gmlgamepractice)&&Number(c.gmlpossession)===Number(c.gmlhuman_team)&&
-      (Number(c.gmlpossession)===0||Number(c.gmlpossession)===1)&&!Number(c.gmlkicking)&&down>=1&&down<=4;
+      (Number(c.gmlpossession)===0||Number(c.gmlpossession)===1)&&!Number(c.gmlkicking)&&down>=1&&down<=3;
   }
   function permitted(c){return offense(c)&&R.modifiers('control.audible').apply(true,{cont:c});}
   function preSnap(c){
@@ -41,15 +42,10 @@
     return !!(c&&b&&!b.gmlis_dead&&[0,18].indexOf(Number(b.gmlstate))>=0&&
       Number(c.gmlstate)===2&&!c.gmlrunning_play);
   }
-  function allowance(c){
-    if(!c||typeof root.gml_Script_s_count_audibles!=='function'||
-       typeof root.gml_Script_s_update_audibles!=='function')return 0;
-    try{return Math.max(0,Math.floor(Number(root.gml_Script_s_count_audibles(c,c))||0));}
-    catch(_){return 0;}
-  }
-  function canCall(c){return R.on('playCaller')&&permitted(c)&&preSnap(c)&&allowance(c)>0;}
+  // Fourth down keeps its original kick/punt/go-for-it controls unobstructed.
+  // A fresh scrimmage snap gets one directed call and one route adjustment.
+  function canCall(c){return R.on('playCaller')&&permitted(c)&&preSnap(c);}
   function clearInput(){try{if(typeof root.mouse_clear==='function')root.mouse_clear(1);}catch(_){}}
-  function spend(c){root.gml_Script_s_update_audibles(c,c,-1);}
   R.modifiers('offense.call').add('playCaller',function(call,ctx){
     var c=ctx&&ctx.cont;
     if(!R.on('playCaller')||!offense(c))return call; // selection was authorized before native re-plan
@@ -68,7 +64,7 @@
         state.call=previous;return false;
       }
       state.cont=c;state.key=playKey(c);state.call=call;state.locked=true;
-      spend(c);menu='closed';selected=null;return true;
+      menu='closed';selected=null;return true;
     }catch(e){state.call=previous;console.warn('[Play control] call failed',e);return false;}
   }
   function players(c){
@@ -97,7 +93,7 @@
       if(!engine.hotRoute(target.p,route,c))return false;
       state.hotUsed=true;
       state.hotLabel=target.label+' '+ROUTES.find(function(r){return r[0]===route;})[1];
-      spend(c);menu='closed';selected=null;return true;
+      menu='closed';selected=null;return true;
     }catch(e){console.warn('[Play control] route failed',e);return false;}
   }
   function canHot(c){return !state.hotUsed&&players(c).length>0;}
@@ -173,7 +169,7 @@
     if(!native){build(c,key);if(!native)return;}
     native.buttons.forEach(function(e){
       if(e.kind==='call'){
-        e.b.gmltext=state.locked?LABELS[state.call]+'\r\nLOCKED':'CALL\r\n'+allowance(c)+' LEFT';
+        e.b.gmltext=state.locked?LABELS[state.call]+'\r\nLOCKED':'CALL\r\n1 / SNAP';
         e.b.gmlcolour=state.locked?GRAY:colour();
       }else if(e.kind==='hot'){
         e.b.gmltext=state.hotUsed?state.hotLabel:'HOT\r\nROUTE';

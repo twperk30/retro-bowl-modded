@@ -14,7 +14,7 @@ function fixture(level,dir){
  gmloffense:true,rbOffenseFormationSerial:1,x:1300-dir*20,y:175+i*75,gmlmy_route:100+i,gmlmy_route_name:c.rbOffensePlan.routes[slot]}));
  const paths=new Map(wrs.map(p=>[p.gmlmy_route,[[0,0,100],[100,0,100]]]));
  const mods=new Map(),hooks={},frames=[],buttons=new Map(),layers=new Set(),deleted=[];
- let next=200,layer=700,button=900,mouse={x:0,y:0},allowed=true,online=false,both=false,failed=false,clears=0,audibles=3;
+ let next=200,layer=700,button=900,mouse={x:0,y:0},allowed=true,online=false,both=false,failed=false,clears=0,audibles=0;
  const master={gmlco_mode:level==='college',gmlgamepractice:0};
  function modifier(name){if(!mods.has(name)){const f=new Map();mods.set(name,{add:(id,fn)=>f.set(id,fn),apply:(v,ctx)=>{for(const fn of f.values()){const a=fn(v,ctx);if(a!==undefined)v=a;}return v;}});}return mods.get(name);}
  modifier('control.audible').add('guard',v=>v&&allowed);
@@ -53,17 +53,17 @@ for(const level of ['college','NFL'])for(const dir of [1,-1]){
  callButton.gmlonClickAction();x.frame();
  const short=[...x.buttons.values()].find(b=>b.gmltext==='SHORT');
  assert.ok(short);short.gmlonClickAction();x.frame();
- assert.equal(c.rbOffensePlan.call,'short');assert.equal(x.audibles(),2);assert.equal(api.locked(),true);
+ assert.equal(c.rbOffensePlan.call,'short');assert.equal(x.audibles(),0);assert.equal(api.locked(),true);
  assert.equal(api.pick('long'),false);
  const p=wrs[1],otherPath=wrs[2].gmlmy_route,old=p.gmlmy_route,serial=c.rbOffensePlan.serial;
- x.setFailed(true);assert.equal(api.hotRoute(p.gmlinum,'route_post'),false);assert.equal(p.gmlmy_route,old);assert.ok(paths.has(old));assert.equal(x.audibles(),2);
+ x.setFailed(true);assert.equal(api.hotRoute(p.gmlinum,'route_post'),false);assert.equal(p.gmlmy_route,old);assert.ok(paths.has(old));assert.equal(x.audibles(),0);
  x.setFailed(false);const hot=[...x.buttons.values()].find(b=>b.gmltext.startsWith('HOT'));
  assert.ok(hot);hot.gmlonClickAction();x.frame();
  const wr=[...x.buttons.values()].find(b=>b.gmltext==='WR TOP');assert.ok(wr);wr.gmlonClickAction();x.frame();
  const post=[...x.buttons.values()].find(b=>b.gmltext==='POST');assert.ok(post);post.gmlonClickAction();x.frame();
  assert.equal(p.gmlmy_route_name,'route_post');assert.equal(c.rbOffensePlan.routes[p.gmlinum],'route_post');
  assert.equal(c.rbOffensePlan.serial,serial);assert.equal(wrs[2].gmlmy_route,otherPath);
- assert.ok(deleted.includes(old));assert.equal(paths.has(old),false);assert.equal(x.audibles(),1);
+ assert.ok(deleted.includes(old));assert.equal(paths.has(old),false);assert.equal(x.audibles(),0);
  const pts=paths.get(p.gmlmy_route);assert.ok(pts.length>=2);
  assert.ok(pts.slice(1).every(([dx,dy])=>dx*dir>0&&p.y+(p.y>300?-dy:dy)>=152&&p.y+(p.y>300?-dy:dy)<=448));
  assert.equal(api.hotRoute(wrs[2].gmlinum,'route_streak'),false);
@@ -75,8 +75,10 @@ for(const level of ['college','NFL'])for(const dir of [1,-1]){
  c.gmlpossession=1;assert.equal(api.canCall(),false);c.gmlpossession=0;
  x.master.gmlgamepractice=1;assert.equal(api.canCall(),false);x.master.gmlgamepractice=0;
  c.rbOffensePlan.call='run';assert.equal(engine.hotRoute(p,'route_hitch',c),false);
- assert.ok(api.pick('run'));assert.equal(x.audibles(),0);assert.equal(api.canCall(),false);
- console.log(level+' '+dir+': play call, budget, native button, private hot path, rollback, phase/side/online guards passed');
+ assert.ok(api.pick('run'));assert.equal(x.audibles(),0);assert.equal(api.canCall(),true);assert.equal(api.pick('short'),false);
+ c.gmldown=4;x.frame();assert.equal(x.buttons.size,0);assert.equal(api.canCall(),false);assert.equal(api.pick('short'),false);
+ c.gmldown=1;c.gmlscrimmage=35;c.gmlquarter=2;x.frame();assert.ok(api.canCall());assert.ok(x.buttons.size>0);assert.ok(api.pick('short'));
+ console.log(level+' '+dir+': play call, per-snap allowance, fourth-down priority, native button, private hot path, rollback, phase/side/online guards passed');
 }
 // Run the exact career permission function against live lineup stubs, not
 // a separately reimplemented rule.

@@ -57,8 +57,31 @@
   });
   R.modifiers('catch.reach').add(ID,function(reach,ctx){
     if(!ctx||!scrimmage(ctx.cont)||!Number.isFinite(reach))return reach;
-    var name=ability(ctx.player);
+    var p=ctx.player,name=ability(p),pos=Number(p?.gmlposition);
+    // Restore a modest skilled receiver window without giving defenders a
+    // larger interception radius, or making unreachable passes catchable.
+    if(p?.gmloffense&&[2,3,4].includes(pos))reach+=1.6+.17*rating(p,'skill');
     return name==='SURE HANDS'||name==='SECURE TARGET'||name==='BALL HAWK'?reach+1.4:reach;
+  });
+  R.modifiers('catch.canSaveBobble').add(ID,function(saved,ctx){
+    if(saved)return saved;
+    var p=ctx?.player,b=ctx?.ball;
+    if(!scrimmage(ctx?.cont)||!p?.gmloffense||![2,3,4].includes(Number(p.gmlposition))||
+       rating(p,'skill')<7||!b||Number(b.gmlstate)!==3||Number(b.gmlheight)<12||
+       Number(b.gmldropped_time)>0)return false;
+    // Only clean, in-reach catches for skilled receivers. Native weather,
+    // crowd-induced drops and contested catches still apply after this check.
+    return !!p.gmlintheclear&&!list(0x6d).some(function(d){
+      return d&&!d.gmloffense&&!d.gmldead&&Math.hypot(Number(d.x)-Number(p.x),Number(d.y)-Number(p.y))<34;
+    });
+  });
+  R.modifiers('tackle.strength').add(ID,function(value,ctx){
+    var c=ctx?.cont,a=ctx?.attacker,t=ctx?.target,b=ctx?.ball;
+    if(!scrimmage(c)||!a||a.gmloffense||!t?.gmloffense||!b||b.gmlholder!=t.id||
+       Number(c.gmlpossession)===Number(c.gmlhuman_team)||!Number.isFinite(value))return value;
+    // Help AI teammates finish actual wrap-ups, based on the defender's raw
+    // skill. Do not boost interception reach or defender sprint speed.
+    return value*(1.05+.008*rating(a,'skill'));
   });
   // Pressure comes from the actual distance to a live pass rusher, rather
   // than from difficulty or whether the QB is controlled by the user.

@@ -1294,10 +1294,49 @@
     return RBC27.modifiers('kick.onsideChance').apply(ONSIDE_BASE_CHANCE + skill,
       {cont:ctx.inst, kicker:ctx.map}) - ONSIDE_BASE_CHANCE;
   });
+  // Native simulated PATs miss 1 in 9, irrespective of the kicker.
+  // Replace only the stage-11 irandom(8) result; native scoring, statistics,
+  // commentary, overtime and possession handling still run unmodified.
+  function patMakeChance(skill, level) {
+    skill=Math.max(1,Math.min(10,Number(skill)||5));
+    level=Math.max(0,Math.min(12,Number(level)||0));
+    return Math.min(.991,.905+.0078*(skill-1)+.0014*level);
+  }
+  function simulatedPat(c,other,previous,self,args) {
+    var raw=root.irandom;
+    if(typeof raw!=='function')return previous.apply(self,args);
+    var chance=.945;
+    try{
+      var roster=c.gmlteam_roster?.[Number(c.gmlpossession)];
+      var map=root.gml_Script_s_get_player_by_position_from_roster(c,other,10,1,roster);
+      if(map!=null&&map!==-4&&root.ds_exists(map,1))
+        chance=patMakeChance(root.ds_map_find_value(map,'skill'),root.ds_map_find_value(map,'xp_level'));
+    }catch(_){}
+    var rolled=false;
+    root.irandom=function(max){
+      if(!rolled&&Number(max)===8&&Number(c.gmlcomm_stage)===11){rolled=true;return Math.random()<chance?1:0;}
+      return raw.apply(this,arguments);
+    };
+    try{return previous.apply(self,args);}finally{root.irandom=raw;}
+  }
+  function simDefense(c,previous,self,args) {
+    var side=1-Number(c.gmlpossession),ratings=c.gmlteam_defense;
+    if(!ratings||!(side===0||side===1)||!Number.isFinite(Number(ratings[side])))return previous.apply(self,args);
+    var next=Array.prototype.slice.call(ratings);
+    // Modest rating-based boost to the native simulated drive contest.
+    // No added turnovers, points, clock changes or permanent rating changes.
+    next[side]=Math.min(17,Number(ratings[side])*1.14+.35);
+    c.gmlteam_defense=next;
+    try{return previous.apply(self,args);}finally{c.gmlteam_defense=ratings;}
+  }
   RBC27.hook('s_update_commentary', OWNER, function (previous) {
     return function (c, other) {
       if (RBC27.modifiers('commentary.before').apply(false, {cont:c, other:other})) return;
       var stage = c ? Number(c.gmlcomm_stage) : NaN;
+      if(!RBC27.online()&&!RBC27.bothHuman()&&!RBC27.master()?.gmlgamepractice){
+        if(stage===11)return simulatedPat(c,other,previous,this,arguments);
+        if(stage===4)return simDefense(c,previous,this,arguments);
+      }
       if ((stage === 1 || stage === 27) && Number(c.gmlquarter) === 4 &&
           Number(c.gmlpossession) === Number(c.gmlhuman_team)) {
         var oldOnside = humanOnside;

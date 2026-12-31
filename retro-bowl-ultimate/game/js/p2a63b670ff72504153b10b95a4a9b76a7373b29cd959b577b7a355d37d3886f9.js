@@ -50,7 +50,7 @@
   var saveBobble = RBC27.modifiers('catch.canSaveBobble');
   var completed = RBC27.modifiers('catch.completed');
   var BOBBLE_FIELDS = ['gmldirec','gmlvelocity','gmlzvel','gmlroll','gmldropped_time','gmlstate','gmlholder'];
-  var receiverCheck = null;
+  var receiverCheck = null, bulletRolls = new WeakMap();
 
   function list(asset) {
     try { return root.GetWithArray(root.YYASSET_REF(asset)) || []; } catch (_) { return []; }
@@ -100,6 +100,29 @@
       // defense; additional defender touches cannot create pinball picks.
       if (!p.gmloffense && Number(b.rbRbc27DeflectionCount)>=2) return false;
       var original=Number(p.gmlballdist), factor=1;
+      // A lineman is not a cornerback. On a bullet throw, allow a rare
+      // clean pick only inside real contact range. Other close contacts can
+      // bat the ball down. One roll per lineman per released pass.
+      if(!RBC27.online()&&!p.gmloffense&&Number(p.gmlposition)===6&&b.gmlbullet_throw){
+        if(!Number.isFinite(original)||original>17||Number(b.gmlheight)>35||
+           b.gmlholder&&b.gmlholder!==-4)return false;
+        var seq=Number(b.rbRbc27TipSequence)||0, record=bulletRolls.get(b);
+        if(!record||record.seq!==seq){record={seq:seq,players:new WeakMap()};bulletRolls.set(b,record);}
+        var resultDL=record.players.get(p);
+        if(resultDL===undefined){
+          var skill=Math.max(1,Math.min(10,Number(p.gmlskill)||1));
+          var roll=Math.random(),pick=.025+.006*skill;
+          resultDL=roll<pick?'pick':roll<pick+.28?'bat':'miss';
+          record.players.set(p,resultDL);
+          if(resultDL==='bat'&&typeof root.gml_Script_s_drop_ball==='function'){
+            root.gml_Script_s_drop_ball(p,other,false);
+            b.rbRbc27DeflectionCount=(Number(b.rbRbc27DeflectionCount)||0)+1;
+            b.gmlzvel=Math.min(Number(b.gmlzvel)||0,-.4);
+            if(typeof root.gml_Script_s_sound_bounce==='function')root.gml_Script_s_sound_bounce(p,other);
+          }
+        }
+        if(resultDL!=='pick')return false;
+      }
       if (p.gmloffense) {
         if (playerIsCPU(p,c) && [2,3,4].indexOf(Number(p.gmlposition))>=0)
           factor=1/1.25;
