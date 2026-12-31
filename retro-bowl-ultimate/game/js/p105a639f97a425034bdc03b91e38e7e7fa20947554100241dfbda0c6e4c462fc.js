@@ -496,7 +496,7 @@
       nativeProfile(playerData(),back,null,null,null,{
         points,available:bars.slice(0,4).map((value,i)=>value<bars[i+4]),upgrade,next
       });
-      widget(100443).gmltext='AGE: '+p.age;
+      widget(100443).gmltext='AGE '+p.age+' / '+p.ovr+' OVR';
       widget(100447).gmltext=club.name;
       if(p.college?.school)widget(100436).gmltext=p.college.school.toUpperCase();
     }
@@ -803,7 +803,7 @@
       const canView=editable||((from==='trade'||from==='market')&&p.careerStats);
       const controller=nativeProfile(playerData(),back,editable&&openEdit,canView&&(()=>go('stats')),navigatePlayer());
       // Retirement follows the NFL offseason decision, not a fixed age.
-      widget(100443).gmltext='AGE: '+p.age;
+      widget(100443).gmltext='AGE '+p.age+' / '+p.ovr+' OVR';
       if(p.retired)widget(100435).gmltext='RETIRED';
       else if(!renew&&!p.years)widget(100435).gmltext='CONTRACT EXPIRED';
       // Use the native value and offer slots for franchise-specific details.
@@ -915,7 +915,7 @@
       const {p,offer}=detail;
       const q=C.renewalQuote(s,p.id,offer.years,offer.salary);
       top('CONTRACT OFFER',()=>go('profile'));
-      label(p.name.toUpperCase()+'  '+p.pos+'  '+(host?C.starText(p.ovr):p.ovr+' OVR'),16,40,448,8,gold);
+      label(p.name.toUpperCase()+'  '+p.pos+'  '+(p.ovr+' OVR'),16,40,448,8,gold);
       frame('YOUR OFFER',16,61,218,139);
       frame('AGENT',246,61,218,139);
       const revise=(years,salary)=>{
@@ -952,7 +952,7 @@
       const withdraw=off?C.withdrawOffseasonOffer:C.withdrawMarketOffer;
       const submitOffer=off?C.submitOffseasonOffer:C.submitMarketOffer;
       top('FREE AGENT OFFER',()=>go('profile'));
-      label(p.name.toUpperCase()+'  '+p.pos+'  '+(host?C.starText(p.ovr):p.ovr+' OVR'),16,40,448,8,gold);
+      label(p.name.toUpperCase()+'  '+p.pos+'  '+(p.ovr+' OVR'),16,40,448,8,gold);
       frame('YOUR OFFER',16,61,218,139);
       frame('TOP CPU OFFER',246,61,218,139);
       const revise=(years,salary)=>{
