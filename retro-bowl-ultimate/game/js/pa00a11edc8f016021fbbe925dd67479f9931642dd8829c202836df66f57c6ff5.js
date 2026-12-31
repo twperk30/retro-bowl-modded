@@ -351,6 +351,7 @@
     pool = generatePool(m, year, list, o);
     pool.seed = saveSeed(m);
     pool.prospects.forEach(function (p) { namePool(m, p); });
+    root.RBC27Legends?.seedCollege(root.RBC27ProLeague?.state?.(),pool);
     console.info('[RBC27 recruiting] new pool: ' + pool.prospects.length + ' prospects for ' + list.length + ' schools');
     return pool;
   }
@@ -610,6 +611,7 @@
     pool = generatePool(m, year - 1, list, options());
     pool.seed = saveSeed(m);
     pool.prospects.forEach(function (p) { namePool(m, p); });
+    root.RBC27Legends?.seedCollege(root.RBC27ProLeague?.state?.(),pool);
     pool.stage = 'offseason';
     return pool;
   }

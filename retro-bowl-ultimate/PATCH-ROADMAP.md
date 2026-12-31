@@ -44,6 +44,13 @@ Target: active offline college **and** NFL careers and coach/franchise modes. Sh
 - League ecosystem: coaching personalities and carousel, records and Hall of Fame, dynamic rivalries, weekly college/NFL league news (injuries, transactions, upsets and breakout players).
 - Each batch: automated regressions plus real played games and pre-existing save import/load tests on both levels; deploy on nfl-career-fixes with the corresponding build number.
 
-## Future optional legends system
-- College and NFL historical legend pools/classes, opt-in for careers and historical exhibition matchups; use original roster data and abilities, not copied third-party ratings or art.
-- Dynamic legends from your own career universe, Hall of Fame induction, retired jersey numbers, all-time teams and career milestones across levels. Historical legends remain disabled by default in realistic careers.
+## Patch 36 — Legends (implemented)
+- Shared per-save historical mode, disabled by default. Access through player Legacy > Legends, college/NFL League > Legends, or NFL Franchise Hall of Fame > Legends. Toggle affects only future classes.
+- Up to two historical college names replace position-matched, generated five-star recruits in each newly generated class; usual recruiting/scholarship rules apply. Up to two separate historical NFL profiles enter each new draft, using original rookie bars and normal cap/draft logic. Finite distinct pools, no forced school/team, no existing roster reset.
+- College Legends reads Heisman and repeat All-American awards from the actual save. The NFL Hall of Fame archives qualified retiring players using real league career statistics and personal legacy scores. Archive limited to 240 inductees.
+- Original player ratings; historical profiles are fictional future entrants, not reconstructed historical teams. Existing saved classes are unchanged on toggle.
+- Automated tests plus save/rollover checks; real iPhone gameplay and live deployment still need verification.
+
+## Future legends expansion
+- Additional historical profiles, opt-in historical exhibition matchups and playable all-time rosters.
+- Retired jersey numbers, deeper career milestones and all-time teams across levels; avoid assigning numbers until the existing roster/save system can track them.

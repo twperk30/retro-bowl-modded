@@ -604,6 +604,7 @@
     function retire(){
       if(x.j.retired)return H.home('retired');
       x.j.retired=true;H.news(x,'FAREWELL','Legacy score '+legacy(x).score);
+      if(!x.preview)L().retireLegend?.(x.m,legacy(x).score);
       H.save();if(!x.preview)root.gml_Script_s_savegame(x.m,x.m);H.home('retired');
     }
     return {title:'HANG IT UP?',extra:summary(x)+t('Retiring ends your playing career in this slot.',10,165,460,18,8,red,'center')+

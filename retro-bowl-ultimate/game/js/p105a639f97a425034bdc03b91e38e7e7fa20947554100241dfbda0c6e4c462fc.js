@@ -706,6 +706,11 @@
       if(!hof&&s.week>18)return nativePlayoffs(s,clubs,()=>go('standings'));
       top(hof?'HALL OF FAME':'PLAYOFF PICTURE',hof?home:()=>go('standings'));
       if(hof){
+        btn('LEGENDS',18,231,115,()=>root.RBC27Legends?.open({
+          college:!!host,getState:()=>s,team:id=>clubs[id]?.name,
+          getCollege:()=>host?root.RBC27Awards?.history?.(R.master())||{}:{},
+          toggle:on=>change(next=>root.RBC27Legends.setEnabled(next,on),'history')
+        }),30);
         const titles=s.history.filter(g=>g.champ===user).length;
         label(s.coach.toUpperCase()+'    '+code(user)+'    TITLES '+titles,0,39,480,8,gold);
         frame('CHAMPIONSHIP HISTORY',64,67,352,141);

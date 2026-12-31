@@ -866,6 +866,20 @@
   function careerAllowed(m) {
     return on() && playerWorld(m) && state && state.user === C.SPECTATOR && !state.rbYou;
   }
+  // Use the league's existing transaction and save owner, not a separate
+  // global preference. Imported or older saves start with historical mode off.
+  function setLegends(m,enabled) {
+    if(!state||!world(m)||m!==RBC27.master()||RBC27.online()||typeof enabled!=='boolean'||!root.RBC27Legends)return false;
+    var previous=state.rbLegends==null?null:JSON.parse(JSON.stringify(state.rbLegends));
+    root.RBC27Legends.setEnabled(state,enabled);
+    if(writeDynasty())return true;
+    if(previous)state.rbLegends=previous;else delete state.rbLegends;
+    return false;
+  }
+  function retireLegend(m,score){
+    var info=careerStatus(m),p=info?.entry&&careerPlayer(info.entry.ref)?.player;
+    return !!p&&!!root.RBC27Legends?.induct(state,p,info.club,score);
+  }
   function careerDraft(m, player) {
     if (!careerAllowed(m)) return null;
     if (state.rbPlayerCareer) return careerStatus(m);
@@ -2254,8 +2268,8 @@
         {cls: boardPosition === 'all' ? '' : 'rbc-ui-pick',
           attrs: {'data-act': 'board-position-picker', 'aria-label': 'Filter by position', style: UI.at(362,232,100,30)}});
     }
-    if (view !== 'board') [['afc', 'AFC', 58], ['nfc', 'NFC', 58], ['draft', 'DRAFT', 70], ['coaches', 'COACHES', 88],
-      youOn() ? ['team', 'MY TEAM', 104] : ['pros', 'YOUR PROS', 104]].forEach(function (t) {
+    if (view !== 'board') [['afc', 'AFC', 43], ['nfc', 'NFC', 43], ['draft', 'DRAFT', 57], ['coaches', 'COACHES', 72],
+      youOn() ? ['team', 'MY TEAM', 84] : ['pros', 'YOUR PROS', 84], ['legends','LEGENDS',80]].forEach(function (t) {
       h += UI.button(t[1], {cls: view === t[0] ? 'rbc-ui-sel' : '', attrs: {'data-act': t[0], style: UI.at(x, 232, t[2], 30)}});
       x += t[2] + 8;
     });
@@ -2296,6 +2310,7 @@
         return;
       }
       if (act === 'team' && openFranchise()) return;
+      if (act === 'legends') { root.RBC27Legends?.openShared(RBC27.master()); return; }
       if (view === 'board' && canScout()) {
         boardNotice = '';
         if (act === 'board-position-picker') {
@@ -2350,6 +2365,7 @@
     franchise: openFranchise, you: function () { return state && state.rbYou || null; }, pickClub: pickClub,
     headlines: function () { return collegeHeadlines(RBC27.master()); },
     carouselMoves: carouselMoves,
+    setLegends:setLegends, retireLegend:retireLegend,
     careerDraft: careerDraft, careerSpend: careerSpend, careerStatus: careerStatus, careerWeek: careerWeek, careerSign: careerSign, careerTrade: careerTrade, careerRenew:careerRenew, careerPractice:careerPractice, careerUpgrade:careerUpgrade,
     offseason: function (candidates) { var m = RBC27.master(); return dynasty(m) && state ? offseason(m, num(m.gmlyear, 1), candidates || []) : null; }};
 })(typeof window !== 'undefined' ? window : null);

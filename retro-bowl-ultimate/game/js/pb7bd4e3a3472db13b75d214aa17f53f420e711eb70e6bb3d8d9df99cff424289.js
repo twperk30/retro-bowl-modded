@@ -734,12 +734,16 @@
       if(scaled(s))s.order=draftOrder(s);
       s.market=[];
       for(const roster of s.teams)for(const p of roster){
+        root?.RBC27Legends?.trackPeak(p);
         p.years--;p.age++;
         const bonus=roster===s.teams[s.user] && p.age<30 && office(s).facilities[1]>2 && roll(s,20)<office(s).facilities[1]-2?1:0;
         const ceiling=Number.isFinite(p.nflPotential)?Math.min(99,Math.max(p.ovr,p.nflPotential)):99;
         p.ovr=Math.max(50,Math.min(ceiling,p.ovr+bonus+roll(s,4)+(p.age<26?0:p.age>30?-4:-2)));
         const chance=retirementChance(p);
-        if(chance && roll(s,100)<chance)p.retired=true;
+        if(chance && roll(s,100)<chance){
+          p.retired=true;
+          root?.RBC27Legends?.induct(s,p,s.teams.indexOf(roster));
+        }
       }
       return;
     }
@@ -945,7 +949,8 @@
       while(s.rbOffMarket.round<=offseasonRounds)resolveOffseasonRound(s);
       delete s.rbOffMarket;
     }else settleExpiringContracts(s,false);
-    const real=prospects.filter(p=>p&&slots.includes(p.pos)&&Number.isFinite(p.ovr)).slice(0,260)
+    const eligible=prospects.filter(p=>p&&slots.includes(p.pos)&&Number.isFinite(p.ovr)).slice(0,260);
+    const real=(root?.RBC27Legends?.draftClass(s,eligible,260)||eligible)
       .map(p=>({...p,bars:validBars(p.bars)?p.bars.slice():undefined,id:++s.serial,years:4,salary:rookieSalary}));
     s.board=real.concat(range(260-real.length).map(i=>player(s,slots[i%24],57+roll(s,18)+roll(s,17),21+roll(s,3),4,rookieSalary))).sort(bySkill);
     s.phase='draft';s.pick=0;s.picks=[];

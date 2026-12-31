@@ -599,8 +599,9 @@
     if(!x.pro)records.push(['HALL','honors']);
     const width=Math.floor(460/records.length);
     records.forEach(([l,id],i)=>{out+=btn(l,id,10+i*width,205,width-4,27,'j-quiet');});
-    return {title:'LEGACY',extra:out,footer:btn('SCHEDULE','schedule',153,237,126,28,'j-tab')+
-      (pros?btn(x.j.retired?'RETIREMENT':'RETIRE',x.j.retired?'retired':'retire',287,237,183,28):'')};
+    return {title:'LEGACY',extra:out,footer:btn('SCHEDULE','schedule',153,237,99,28,'j-tab')+
+      btn('LEGENDS',()=>root.RBC27Legends?.openShared(x.m,x.preview||x.setup),256,237,110,28,'j-primary')+
+      (pros?btn(x.j.retired?'RETIREMENT':'RETIRE',x.j.retired?'retired':'retire',370,237,100,28):'')};
   });
   // COLLEGE STATS: one bar per season scaled to the best year, the best
   // year marked, career totals underneath.
