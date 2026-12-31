@@ -52,6 +52,44 @@
     var mine=current(c);
     return mine==='auto'?call:mine;
   });
+  function clockChoices(c){
+    const left=60*Number(c.gmlminutes)+Number(c.gmlseconds);
+    if(![2,4].includes(Number(c.gmlquarter))||!(left>0&&left<=120)||c.gmlcollege_overtime)return [];
+    const choices=[{clock:'spike',label:'SPIKE'}];
+    if(Number(c.gmlscrimmage)>-43)choices.unshift({clock:'knee',label:'KNEEL'});
+    return choices;
+  }
+  function clockPlay(c,action){
+    if(state.locked||!canCall(c)||!clockChoices(c).some(o=>o.clock===action))return false;
+    const b=lib.currentBall(),men=list(lib.ASSET_OFFENSE);
+    const qb=men.find(p=>p&&Number(p.gmlposition)===1&&p.gmloffense&&!p.gmldead);
+    if(!qb||!b||![0,18].includes(Number(b.gmlstate))||!Number.isFinite(qb.x)||!Number.isFinite(qb.y))return false;
+    if(action==='knee'&&(!root.RBC27Kneel||!root.gml_Script_s_receive_ball))return false;
+    if(action==='spike'&&!root.gml_Script_s_throw_ball)return false;
+    clearInput();menu='closed';
+    b.gmlholder=qb.id;b.x=qb.x;b.y=qb.y;
+    c.gmlplay_start=root.g_pBuiltIn.get_current_time();
+    if(action==='spike'){
+      // Native throw assigns the attempt. A dead incompletion cannot be picked up.
+      root.gml_Script_s_throw_ball(b,c);
+      b.gmlholder=-4;b.gmlstate=7;b.gmlxdead=c.gmlx_scrim??b.x;b.gmlvelocity=0;b.gmlheight=0;b.gmlzvel=0;
+    }else{
+      // Pull the backs tight behind the center before taking the knee.
+      const dir=Number(c.gmldrivedir)===-1?-1:1;
+      const backs=men.filter(p=>p&&p.gmloffense&&[2,3].includes(Number(p.gmlposition)));
+      backs.slice(0,3).forEach((p,i)=>{
+        p.x=qb.x-dir*(i===2?30:12);p.y=qb.y+[18,-18,0][i];
+        p.speed=0;p.hspeed=0;p.vspeed=0;
+      });
+      c.gmlrunning_play=true;
+      root.gml_Script_s_receive_ball(qb,c);
+      root.RBC27Kneel.take(qb,c);
+      root.RBC27Timeouts?.runoff(c,7);
+    }
+    const left=Math.max(1,c.gmlminutes*60+Number(c.gmlseconds)-(action==='knee'?2:1));
+    c.gmlminutes=Math.floor(left/60);c.gmlseconds=left%60;
+    destroy();return true;
+  }
   function pick(c,call){
     current(c);
     if(!canCall(c)||state.locked||CALLS.indexOf(call)<0)return false;
@@ -141,8 +179,8 @@
     }
     var back={label:'BACK',back:true};
     if(menu==='calls'){
-      grid(CALLS.map(function(a){return {label:LABELS[a],call:a};}).concat([back]),function(z,item){
-        if(item.back)menu='closed';else pick(z,item.call);
+      grid(CALLS.map(function(a){return {label:LABELS[a],call:a};}).concat(clockChoices(c),[back]),function(z,item){
+        if(item.back)menu='closed';else if(item.clock)clockPlay(z,item.clock);else pick(z,item.call);
       });
     }else if(menu==='targets'){
       grid(targets(c).concat([back]),function(z,item){
@@ -164,7 +202,10 @@
     if((menu==='calls'&&state.locked)||((menu==='targets'||menu==='routes')&&!canHot(c))){
       menu='closed';selected=null;
     }
-    var plan=c.rbOffensePlan,key=[menu,selected,plan&&plan.serial,targets(c).map(function(t){return t.slot;}).join(',')].join('|');
+    var plan=c.rbOffensePlan,key=[menu,selected,clockChoices(c).length,root.display_get_gui_width(),plan&&plan.serial,targets(c).map(function(t){return t.slot;}).join(',')].join('|');
+    // Room changes can destroy the buttons but retain the named layer.
+    if(native&&((menu==='closed'&&native.buttons.length!==2)||!native.buttons.length||native.buttons.some(e=>!e.b||e.b.visible===false||
+      (e.b.id!=null&&typeof root.instance_exists==='function'&&!root.instance_exists(e.b.id)))))destroy();
     if(native&&(!gml('layer_exists')||!root.layer_exists(native.layer)||native.key!==key))destroy();
     if(!native){build(c,key);if(!native)return;}
     native.buttons.forEach(function(e){
