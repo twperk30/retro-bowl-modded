@@ -944,7 +944,7 @@
     var depth={slots:slots,rank:peers.findIndex(function(q){return q.id===p.id;})+1,ids:peers.map(function(q){return q.id;})};
     return {entry: Object.assign({}, entry), club: club, week: state.week, year:state.year, finished: state.phase !== 'season', order:order, depth:depth, job:entry.job?.year===state.year&&entry.job.club===club?Object.assign({},entry.job):null,
       age:p?.age, salary:p?.salary, years:p?.years, rating:p?.ovr, retired:!!p?.retired,
-      player: p ? {id: p.id, name: p.name, pos: p.pos, stats: p.seasonStats, last: p.lastGame,
+      player: p ? {id: p.id, name: p.name, pos: p.pos, stats: p.seasonStats, last: p.lastGame, attributes:C.attributes(p).slice(),
         start: lineup.some(function (q) { return q.id === p.id; })} : null,
       opponent: fixture ? fixture.home === club ? fixture.away : fixture.home : -1,
       offers: club < 0 && p && state.phase === 'season' && state.week <= 18 ? careerOffers(p) : [],
@@ -2064,7 +2064,7 @@
     var r = b.list.map(function (p, i) {
       var cls = p.college.mine ? 'rbc-ui-gold' : '';
       return row([{t: '#' + (i + 1), w: 70, cls: cls}, {t: short(p.name), w: 140, cls: cls},
-        {t: p.pos, w: 40, a: 'center', cls: cls}, {t: C.rating(p)/2 + '★', w: 44, a: 'center', cls: cls}, {t: p.college.school, w: 142, a: 'right', cls: cls || 'rbc-ui-dim'}]);
+        {t: p.pos, w: 40, a: 'center', cls: cls}, {t: String(p.ovr), w: 44, a: 'center', cls: cls}, {t: p.college.school, w: 142, a: 'right', cls: cls || 'rbc-ui-dim'}]);
     });
     if (!r.length) return frame(14, 44, 452, 178, 'DRAFT BOARD') + '<div class="pl-c rbc-ui-dim" style="' + UI.at(24, 124, 432) + '">NO PROSPECTS YET.</div>';
     return frame(14, 44, 452, 178, 'COLLEGE YEAR ' + b.year + ' CLASS &middot; ' + r.length + ' PROSPECTS') + rows(22, 52, 436, 166, r);
@@ -2095,7 +2095,7 @@
     var list = pool.map(function (entry) {
       var p = entry.p, gold = entry.pinned || entry.scan.report ? 'rbc-ui-gold' : '';
       return row([{t: entry.rank, w: 35}, {t: (entry.pinned ? '+ ' : '') + short(p.name), w: 132, cls: gold},
-        {t: p.pos, w: 30}, {t: C.rating(p)/2 + '★', w: 33, a: 'right'}], entry.key, entry.key === boardSelected);
+        {t: p.pos, w: 30}, {t: String(p.ovr), w: 33, a: 'right'}], entry.key, entry.key === boardSelected);
     });
     var h = frame(14,44,246,178,needs.length ? 'TEAM NEEDS: ' + needs.join(' / ') : 'PROSPECTS') +
       '<div class="pl-list pl-board-list" style="' + UI.at(22,53,230,160) + '">' + list.join('') + '</div>';
@@ -2112,7 +2112,7 @@
     production = production.filter(function (stat) { return stat[0]; }).map(function (stat) { return stat.join(''); });
     h += line('PROJ. ' + (round > 7 ? 'LATE / UDFA' : 'ROUND ' + round) + (needs.indexOf(p.pos) >= 0 ? ' / NEED' : ''),90,'rbc-ui-gold');
     if (production.length) h += line('COLLEGE: ' + production.join(' / '),106);
-    h += line('CURRENT ' + C.starText(p.ovr),122);
+    h += line('CURRENT ' + p.ovr + ' OVR',122);
     if (report) {
       h += line('CEILING ' + C.starText(report.ceiling),140,'rbc-ui-gold') +
         line('SKL ' + p.bars[0] + '→' + report.skill + '  /  STR ' + p.bars[1] + '→' + report.strength,158) +
@@ -2183,7 +2183,7 @@
     var r = list.map(function (a) {
       var p = a.p, gone = a.note || (p.retired ? 'RETIRED' : a.club < 0 ? 'FREE AGENT' : CLUB[a.club]);
       return row([{t: short(p.name), w: 150}, {t: p.pos, w: 44, a: 'center'}, {t: gone, w: 86, a: 'center', cls: !a.note && (a.club < 0 || p.retired) ? 'rbc-ui-dim' : ''},
-        {t: p.retired ? '--' : C.rating(p)/2 + '★', w: 40, a: 'center'}, {t: (p.college.drafted || '') + (p.college.year ? ' Y' + p.college.year : ''), w: 116, a: 'right'}]);
+        {t: p.retired ? '--' : String(p.ovr), w: 40, a: 'center'}, {t: (p.college.drafted || '') + (p.college.year ? ' Y' + p.college.year : ''), w: 116, a: 'right'}]);
     });
     return frame(14, 44, 452, 178, list.length + ' FORMER PLAYERS IN THE NFL') + rows(22, 52, 436, 166, r);
   }
@@ -2275,9 +2275,9 @@
           attrs: {'data-act': 'board-position-picker', 'aria-label': 'Filter by position', style: UI.at(362,232,100,30)}});
     }
     if (view !== 'board') [['afc', 'AFC', 43], ['nfc', 'NFC', 43], ['draft', 'DRAFT', 57], ['coaches', 'COACHES', 72],
-      youOn() ? ['team', 'MY TEAM', 84] : ['pros', 'YOUR PROS', 84], ['legends','LEGENDS',80]].forEach(function (t) {
+      youOn() ? ['team', 'MY TEAM', 84] : ['pros', 'YOUR PROS', 84], ['legends','LEGENDS',85]].forEach(function (t) {
       h += UI.button(t[1], {cls: view === t[0] ? 'rbc-ui-sel' : '', attrs: {'data-act': t[0], style: UI.at(x, 232, t[2], 30)}});
-      x += t[2] + 8;
+      x += t[2] + 5;
     });
     var previous = screen.querySelector('.pl-board-list'), scroll = previous ? previous.scrollTop : 0;
     screen.innerHTML = h + '</div>';
