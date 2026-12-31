@@ -54,3 +54,9 @@ Target: active offline college **and** NFL careers and coach/franchise modes. Sh
 ## Future legends expansion
 - Additional historical profiles, opt-in historical exhibition matchups and playable all-time rosters.
 - Retired jersey numbers, deeper career milestones and all-time teams across levels; avoid assigning numbers until the existing roster/save system can track them.
+
+## Patch 37 — NFL opening-roster ratings audit
+- Checked all 768 existing NFL roster rows against the public EA Madden 27 player/team ratings (Week 15, the current official public snapshot on December 31, 2026). Also spot-checked 45 profiles against the independent Week 16 snapshot; no full Week 16 or Week 17 comparison claimed.
+- Original 1–10 game skills were retained for 752 players already within one displayed OVR point. Calibrated 16 outliers by changing the minimum role-appropriate skill bars, leaving every speed rating as-is, retaining development ceilings or raising them only when necessary. No Madden attribute tables are shipped.
+- Fresh NFL franchise and linked NFL worlds use the revised opening CSV. Existing saves retain earned skill progression, teams, contracts and history. College, historical legends, and generated players are untouched.
+- Sources: https://www.ea.com/games/madden-nfl/ratings ; https://www.maddenratings.com/ ; https://madden.tools/ (limited Week 16 spot checks). The Week 17 update wasn't verified at audit time.
