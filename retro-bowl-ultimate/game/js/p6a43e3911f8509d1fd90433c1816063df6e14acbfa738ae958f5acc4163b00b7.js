@@ -637,6 +637,7 @@
           var weeks = 1 + Math.floor(Math.random() * (s.hurt > 0 ? 3 : 2));
           C.set(p, 'condition', -weeks);
           C.set(p, 'injury_week', Number(m.gmlweek));
+          s.rbInjuryWeeks=(Number(s.rbInjuryWeeks)||0)+weeks;
           s.hurt = 0;
           C.save(s, m);
           var W = root.RBC27CareerWeek, E = root.RBC27CareerEvents;
