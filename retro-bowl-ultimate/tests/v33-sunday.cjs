@@ -4,7 +4,7 @@ const run=prefix=>require(path+fs.readdirSync(path).find(f=>f.startsWith(prefix)
 let track,actions={},raf,modal,online=false;
 const ctx={fillRect(){},fillText(s){assert(!/undefined|NaN/.test(s))},save(){},restore(){},translate(){}};
 const el=()=>({style:{},append(b){if(b.textContent)actions[b.textContent]=b;},setAttribute(){},addEventListener(){},
- replaceChildren(){actions={};},focus(){},showModal(){modal=this;},remove(){modal=null;},getContext:()=>ctx,clientWidth:844,clientHeight:390});
+ replaceChildren(){actions={};},focus(){},showModal(){modal=this;},remove(){if(this===modal)modal=null;},getContext:()=>ctx,clientWidth:844,clientHeight:390});
 const w=global.window={RBC27:{feature(){},on:()=>true,master:()=>({gmlmap_options:{op_soundfx:1}}),online:()=>online},
  document:{body:el(),createElement:el},ds_map_find_value:(m,k)=>m[k],
  Audio:class{constructor(url){track=this;this.url=url;this.currentTime=0}play(){}pause(){this.stopped=true}},
@@ -20,6 +20,21 @@ for(let week=1;week<=22;week++){
  assert(show);assert.equal(show.slate.length,state.weeks[week-1].length);
  assert.deepEqual(api.build(state),show);
  if(week===1)assert(!show.ticker.some(line=>line.startsWith('FINAL')));
+ if(week===1)assert.equal(show.picture,null);
+ else {
+   assert.deepEqual(show.picture.map(c=>c.teams.map(t=>t.id)),week<=18?C.seeds(C.table(state)):state.seeds);
+   for(const conf of show.picture){
+     assert.equal(conf.teams.filter(t=>t.role!=='OUT').length,week<=19?7:2**(22-week));
+     assert.equal(conf.matchups.length,week<=19?3:week===20?2:1);
+     if(week===18){
+       const next=structuredClone(state);
+       next.week=19;
+       next.seeds=C.seeds(C.table(state));
+       next.weeks[18]=show.picture.flatMap(c=>[1,2,3].map(i=>({away:c.teams[7-i].id,home:c.teams[i].id,a:null,h:null})));
+       assert.deepEqual(conf.matchups,api.build(next).picture[conf.name==='NFC'?1:0].matchups);
+     }
+   }
+ }
  if(week===7){
    module.exports=show;
    const sample=structuredClone(show),lines=[];
@@ -46,6 +61,12 @@ for(let week=1;week<=22;week++){
  for(const t of [.1,5,9,13,17,21,26]){track.currentTime=t;raf(t*1000)}
  const stale=track.onended;
  actions.SKIP.onclick();assert(track.stopped);
+ if(week>1){
+   actions['PLAYOFF PICTURE'].onclick();
+   assert(modal&&actions.AFC&&actions.NFC);
+   actions['DESK PICKS'].onclick();
+   assert(modal&&actions.MATCHUP);
+ }else assert(!actions['PLAYOFF PICTURE']);
  actions.REPLAY.onclick();stale();assert(actions.SKIP);
  track.onended();actions.BACK.onclick();assert(!modal);
  assert.equal(JSON.stringify(state),before);

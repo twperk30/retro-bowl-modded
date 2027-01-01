@@ -7,6 +7,26 @@ const stage=k=>['WILD CARD','DIVISIONAL ROUND','CONFERENCE FINALS','CHAMPIONSHIP
 const complete=g=>Number.isInteger(g.a)&&Number.isInteger(g.h)&&g.a>=0&&g.h>=0;
 const pair=g=>g.away.code+' @ '+g.home.code;
 const analysts=['MILES','REED','COACH'];
+function playoffPicture(s,C,rows,club){
+  if(s.week===1)return null;
+  const projected=s.week<=18;
+  const seeds=projected?C.seeds(rows):s.seeds;
+  if(seeds?.length!==2||seeds.some(ids=>ids.length!==7))return null;
+  const alive=new Set(s.weeks[s.week-1].flatMap(g=>[g.home,g.away]));
+  return seeds.map((ids,i)=>{
+    const teams=ids.map((id,index)=>{
+      const r=rows[id],seed=index+1;
+      const out=!projected&&!alive.has(id)&&!(s.week===19&&seed===1);
+      const role=out?'OUT':s.week>19?'ACTIVE':seed===1?'BYE':seed<=4?'DIV':'WC';
+      return {id,seed,code:club(id).code,mine:id===s.user,role,
+        record:r.w+'-'+r.l+(r.t?'-'+r.t:'')};
+    });
+    const games=s.weeks[s.week-1];
+    const matchups=projected?[6,5,4].map(j=>teams[j].code+' @ '+teams[7-j].code):
+      games.filter(g=>(g.away>>4)===i||s.week===22).map(g=>club(g.away).code+(s.week===22?' VS ':' @ ')+club(g.home).code);
+    return {name:i?'NFC':'AFC',teams,matchups};
+  });
+}
 function build(s){
   if(!s||s.phase!=='season'||R.online())return null;
   const C=w.RBC27FranchiseCore,club=w.RBC27Franchise.club,week=s.week;
@@ -56,7 +76,12 @@ function build(s){
   for(const slot of windows)stories.push([slot.name,club(slot.game.away).code+' @ '+club(slot.game.home).code]);
   if(!stories.length)stories.push([stage(week),pair(featured)]);
   const ticker=[...previous.map(g=>'FINAL  '+score(g)),...slate.map(g=>(g.prime||stage(week))+'  '+pair(g))];
-  return {week,title:stage(week),featured,slate,others:others.slice(0,4),stories:stories.slice(0,3),ticker};
+  const picture=playoffPicture(s,C,rows,club);
+  if(picture){
+    const conf=picture[s.user>>4],team=conf?.teams.find(t=>t.mine);
+    if(conf&&week<=18)ticker.unshift('PLAYOFF RACE  '+club(s.user).code+'  '+(team?conf.name+' #'+team.seed:'OUTSIDE TOP 7'));
+  }
+  return {picture,week,title:stage(week),featured,slate,others:others.slice(0,4),stories:stories.slice(0,3),ticker};
 }
 const ink='#061327',blue='#12325b',white='#f5fbff',teal='#54ecd8',red='#fa4555',gold='#ffce65';
 const cues=[[0,"Welcome to the Sunday Report! Let's get you caught up around the NFL."],
@@ -143,11 +168,34 @@ function frame(c,t,data,width=480,height=270){
   box(-left,267+top,width*clamp(t/29.5),3,red);
   c.restore();
 }
-function recap(parent,show,el,btn,replay,back){
+function recap(parent,show,el,btn,replay,back,playoffs=false){
   const menu=el('div',parent,'','height:100%;overflow:auto;box-sizing:border-box;padding:4vmin 6vw;text-align:center');
   el('div',menu,'SUNDAY REPORT   /   '+show.title,'color:'+teal+';font-size:1.3em');
   const controls=el('div',menu,'','display:flex;gap:14px;justify-content:center;margin:3vmin auto');
-  btn(controls,'REPLAY',replay);btn(controls,'BACK',back).focus();
+  controls.style.flexWrap='wrap';
+  btn(controls,'REPLAY',replay);
+  const toggle=show.picture&&btn(controls,playoffs?'DESK PICKS':'PLAYOFF PICTURE',()=>{
+    menu.remove();
+    recap(parent,show,el,btn,replay,back,!playoffs);
+  });
+  const close=btn(controls,'BACK',back);
+  (playoffs?toggle:close).focus();
+  if(playoffs){
+    const projected=show.week<=18;
+    el('div',menu,projected?'IF THE SEASON ENDED TODAY':'PLAYOFF SEEDS','color:'+gold);
+    const grid=el('div',menu,'','display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:3vmin;margin:2vmin auto;max-width:960px');
+    for(const conf of show.picture){
+      const panel=el('div',grid,'','background:'+ink+';padding:2vmin');
+      el('div',panel,conf.name,'color:'+teal+';margin-bottom:1vmin');
+      for(const t of conf.teams){
+        const row=el('div',panel,'','display:grid;grid-template-columns:1fr 2fr 3fr 2fr;padding:1vmin 0;font-size:.85em;background:'+(t.mine?gold:blue)+';color:'+(t.mine?ink:t.role==='OUT'?'#a3b6ca':white)+';margin-bottom:2px');
+        for(const value of ['#'+t.seed,t.code,t.record,t.role])el('span',row,value);
+      }
+      el('div',panel,projected?'PROJECTED WILD CARD':show.title,'color:'+teal+';margin:2vmin 0;font-size:.85em');
+      for(const pair of conf.matchups)el('div',panel,pair,'line-height:1.6');
+    }
+    return;
+  }
   for(const [label,value] of show.stories)el('p',menu,label+'   /   '+value,'font-size:.85em');
   const table=el('div',menu,'','display:grid;grid-template-columns:2fr repeat(3,1fr) 1.2fr;max-width:960px;margin:auto;gap:2px');
   const cell=(s,col)=>el('div',table,s,'padding:1.7vmin 0;background:'+blue+';color:'+col+';font-size:.9em');
