@@ -29,16 +29,16 @@ for(const [width,height] of [[844,390],[667,375],[1024,768]]){
  const c={gmlquarter:4,gmlminutes:1,gmlseconds:12,gmlpossession:0,gmlhuman_team:0,gmldown:1,gmlstate:2,gmlscrimmage:1};
  const qb={id:1,x:400,y:300,gmloffense:true,gmlposition:1};
  const b={gmlstate:0},buttons=new Map();
- let id=10,tick,layer=0,runoff=0,attempts=0;
+ let id=100,tick,layer=0,runoff=0,attempts=0,popup=false,onMessage,draws=0;
  const guiW=270*width/height;
  const lib={gml:()=>true,currentBall:()=>b,cornerX:()=>18,cornerY:h=>220-h,ASSET_OFFENSE:108,ASSET_CONTROLLER:105,
    list:i=>i===108?[qb]:[c]};
- const w={RBC27DefenseControls:{lib,onFrame:f=>tick=f},RBC27:{on:()=>true,online:()=>false,master:()=>({}),
-   feature(){},knobs(){},hook(){},modifiers:()=>({add(){},apply:v=>v})},
+ const w={rb_hud_draw_player:()=>++draws,RBC27DefenseControls:{lib,onFrame:f=>tick=f},RBC27:{on:()=>true,online:()=>false,master:()=>({}),
+   feature(){},knobs(){},hook(){},modifiers:key=>({add(owner,fn){if(key==='message.choiceHandled')onMessage=fn;},apply:v=>v})},
    g_pBuiltIn:{get_current_time:()=>500},display_get_gui_width:()=>guiW,
    layer_create:()=>++layer,layer_exists:i=>i===layer,layer_destroy:()=>buttons.clear(),
    instance_create_layer(x,y){buttons.set(++id,{id,x,y});return id;},YYASSET_REF:i=>i,
-   instance_exists:i=>buttons.has(i),GetWithArray:i=>[buttons.get(i)],
+   instance_exists:i=>i===0x4f?popup:buttons.has(i),GetWithArray:i=>[buttons.get(i)],
    gml_Script_s_throw_ball(){attempts++},gml_Script_s_receive_ball(){b.gmlstate=5;},
    RBC27Kneel:{take:p=>p.kneeling=true},RBC27Timeouts:{runoff:(z,n)=>runoff=n}};
  vm.runInNewContext(code('js/peb1e43517bf461a65bfdd47d23f0a7e7ef9996f2788558fdbaf73c477b413d47.js'),{window:w});
@@ -48,6 +48,22 @@ for(const [width,height] of [[844,390],[667,375],[1024,768]]){
  }
  tick(c);assert.equal(buttons.size,2);
  buttons.clear();tick(c);assert.equal(buttons.size,2);
+ for(const quarter of [2,4])for(const down of [1,2,3]){
+   Object.assign(c,{gmlquarter:quarter,gmldown:down,gmlminutes:0,gmlseconds:18});
+   tick(c);assert.equal(buttons.size,2);
+   const stale=[...buttons.values()][0];
+   if(down===2)tap('CALL');
+   if(down!==3){assert.equal(onMessage(false),false);assert.equal(buttons.size,0);}
+   popup=true;stale.gmlonClickAction();
+   const before=draws;w.rb_hud_draw_player();assert.equal(draws,before);
+   for(let frame=0;frame<5;frame++){tick(c);assert.equal(buttons.size,0);}
+   popup=false;tick(c);assert.equal(buttons.size,2);
+   w.rb_hud_draw_player();assert.equal(draws,before+1);
+   assert([...buttons.values()].some(e=>e.gmltext.startsWith('HOT')));
+   popup=true;tick(c);popup=false;c.gmlkicking=1;tick(c);assert.equal(buttons.size,0);
+   c.gmlkicking=0;
+ }
+ Object.assign(c,{gmlquarter:4,gmlminutes:1,gmlseconds:12});
  c.gmldown=4;tick(c);assert.equal(buttons.size,0);
  c.gmldown=2;tick(c);tap('CALL');
  for(const e of buttons.values())assert(e.x>=0&&e.x+92<=guiW&&e.y>=0&&e.y+26<=270);
@@ -103,7 +119,7 @@ console.log('Goal-line, pylon, pre-snap, late-clock and PAT checks passed');
  vm.runInNewContext(code('js/menu.js'),{window:{RBC27UI:ui},navigator:{},document,setTimeout:(fn,n)=>{if(!n)fn()}});
  assert(obj.innerHTML.includes('UPDATES'));
  function click(page){obj.click({target:{closest:()=>({dataset:{app:page}})},stopPropagation(){}});}
- for(const [tab,n] of [['log',24],['play',4]])for(let i=0;i<n;i++){
+ for(const [tab,n] of [['log',25],['play',4]])for(let i=0;i<n;i++){
    click('guide-'+tab+'-'+i);
    assert(app.innerHTML.includes((i+1)+(tab==='log'?'/':' / ')+n));
    assert.equal(app.innerHTML.includes('BUILD 3.4.1'),tab==='log');

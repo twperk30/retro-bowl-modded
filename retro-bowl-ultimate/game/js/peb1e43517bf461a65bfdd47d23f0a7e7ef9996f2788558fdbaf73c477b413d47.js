@@ -42,9 +42,25 @@
     return !!(c&&b&&!b.gmlis_dead&&[0,18].indexOf(Number(b.gmlstate))>=0&&
       Number(c.gmlstate)===2&&!c.gmlrunning_play);
   }
-  // Fourth down keeps its original kick/punt/go-for-it controls unobstructed.
+  // The native message backdrop also owns late-half kick choices on downs 1-3.
+  function popupOpen(){return !!root.instance_exists(root.YYASSET_REF(0x4f));}
+  // The kick dialog puts the wind arrow over the player nameplate.
+  // Leave the scoreboard and wind visible. Resume the nameplate on dismissal.
+  var drawPlayer=root.rb_hud_draw_player;
+  if(typeof drawPlayer==='function')root.rb_hud_draw_player=function(){
+    if(!R.online()&&popupOpen())return;
+    return drawPlayer.apply(this,arguments);
+  };
+  function dismissControls(){
+    menu='closed';selected=null;destroy();
+  }
+  // Remove the layer before the popup's first draw, without answering it.
+  R.modifiers('message.choiceHandled').add('playCaller',function(handled){
+    if(native&&!handled)dismissControls();
+    return handled;
+  });
   // A fresh scrimmage snap gets one directed call and one route adjustment.
-  function canCall(c){return R.on('playCaller')&&permitted(c)&&preSnap(c);}
+  function canCall(c){return R.on('playCaller')&&permitted(c)&&preSnap(c)&&!popupOpen();}
   function clearInput(){try{if(typeof root.mouse_clear==='function')root.mouse_clear(1);}catch(_){}}
   R.modifiers('offense.call').add('playCaller',function(call,ctx){
     var c=ctx&&ctx.cont;
@@ -198,7 +214,7 @@
       reset(c,'');destroy();return;
     }
     current(c);
-    if(!canCall(c)){menu='closed';selected=null;destroy();return;}
+    if(!canCall(c)){dismissControls();return;}
     if((menu==='calls'&&state.locked)||((menu==='targets'||menu==='routes')&&!canHot(c))){
       menu='closed';selected=null;
     }
@@ -227,7 +243,7 @@
   // native buttons; the menu button itself still receives the same tap.
   R.hook('s_is_touch_allowed','playCaller',function(old){
     return function(inst,other){
-      if(native&&inst===lib.currentBall()&&preSnap(controller())&&pointerOnButtons())return false;
+      if(native&&!popupOpen()&&inst===lib.currentBall()&&preSnap(controller())&&pointerOnButtons())return false;
       return old.apply(this,arguments);
     };
   });
