@@ -100,19 +100,26 @@
       // defense; additional defender touches cannot create pinball picks.
       if (!p.gmloffense && Number(b.rbRbc27DeflectionCount)>=2) return false;
       var original=Number(p.gmlballdist), factor=1;
-      // A lineman is not a cornerback. On a bullet throw, allow a rare
-      // clean pick only inside real contact range. Other close contacts can
-      // bat the ball down. One roll per lineman per released pass.
-      if(!RBC27.online()&&!p.gmloffense&&Number(p.gmlposition)===6&&b.gmlbullet_throw){
+      // NFL CPU line shares one contest per release, including normal throws.
+      // Other modes retain their per-lineman bullet rule and native high passes.
+      var lineman=!p.gmloffense&&Number(p.gmlposition)===6&&!RBC27.online();
+      var nflLine=lineman&&root.RBC27FranchiseMatch?.active?.()&&playerIsCPU(p,c);
+      if(lineman&&(b.gmlbullet_throw||nflLine)){
+        if(nflLine&&(p.gmldead||!Number.isFinite(Number(b.gmlheight))||
+           Number(b.gmlheight)>(b.gmlbullet_throw?35:30)))return false;
         if(!Number.isFinite(original)||original>17||Number(b.gmlheight)>35||
            b.gmlholder&&b.gmlholder!==-4)return false;
         var seq=Number(b.rbRbc27TipSequence)||0, record=bulletRolls.get(b);
         if(!record||record.seq!==seq){record={seq:seq,players:new WeakMap()};bulletRolls.set(b,record);}
+        // Consume even a miss. Neither a second rusher nor the next frame
+        // can turn a safe throw into a swat or retry a failed catch.
+        if(nflLine&&record.contested)return false;
+        if(nflLine)record.contested=true;
         var resultDL=record.players.get(p);
         if(resultDL===undefined){
           var skill=Math.max(1,Math.min(10,Number(p.gmlskill)||1));
           var roll=Math.random(),pick=.004+.0016*skill;
-          resultDL=roll<pick?'pick':roll<pick+.28?'bat':'miss';
+          resultDL=roll<pick?'pick':roll<pick+(nflLine?1/15:.28)?'bat':'miss';
           record.players.set(p,resultDL);
           if(resultDL==='bat'&&typeof root.gml_Script_s_drop_ball==='function'){
             root.gml_Script_s_drop_ball(p,other,false);

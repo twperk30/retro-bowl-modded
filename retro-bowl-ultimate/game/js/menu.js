@@ -51,6 +51,7 @@
 
   // Newest first. Each release owns a short page in the in-game log.
   const updates=[
+    ['3.4.1','NFL PASS RUSH','CPU defensive linemen share one swat chance per reachable pass. Extra rushers and repeated contact cannot stack attempts. College and downfield coverage are unchanged.'],
     ['3.4','SELECTION SUNDAY','College GameDay > Playoff Picture follows your 4, 8, 12 or 24-team bracket. Track title races, poll changes and the first four out. Watch Selection Sunday once the field is set.'],
     ['3.4','PLAYOFF PICTURE','From Week 2, skip or finish Sunday Report and tap Playoff Picture for both conferences. Your team is gold when in the top seven. DIV means division leader and WC means wild card.'],
     ['3.3.1','SUNDAY REPORT FIX','Both quarterbacks now show whole passing yards so touchdowns and interceptions stay readable. Saved stats are unchanged.'],

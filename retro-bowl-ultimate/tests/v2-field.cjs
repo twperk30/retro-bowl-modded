@@ -103,7 +103,7 @@ console.log('Goal-line, pylon, pre-snap, late-clock and PAT checks passed');
  vm.runInNewContext(code('js/menu.js'),{window:{RBC27UI:ui},navigator:{},document,setTimeout:(fn,n)=>{if(!n)fn()}});
  assert(obj.innerHTML.includes('UPDATES'));
  function click(page){obj.click({target:{closest:()=>({dataset:{app:page}})},stopPropagation(){}});}
- for(const [tab,n] of [['log',23],['play',4]])for(let i=0;i<n;i++){
+ for(const [tab,n] of [['log',24],['play',4]])for(let i=0;i<n;i++){
    click('guide-'+tab+'-'+i);
    assert(app.innerHTML.includes((i+1)+(tab==='log'?'/':' / ')+n));
    assert.equal(app.innerHTML.includes('BUILD 3.4.0'),tab==='log');
@@ -129,3 +129,30 @@ console.log('Impact, receiver, legends and guide checks passed');
  player.gmlballdist=19;assert.equal(check(player),false);
 }
 console.log('Bullet contact and single-roll checks passed');
+{
+ const src=code('js/p2a63b670ff72504153b10b95a4a9b76a7373b29cd959b577b7a355d37d3886f9.js');
+ const start=src.indexOf('  function balancedCollision');
+ let nfl=true,cpu=true,online=false,roll=0,rolls=0,bats=0,native=0;
+ const ball={gmlstate:3,gmlheight:18,gmlholder:-4};
+ const line=Array.from({length:4},(_,id)=>({id,gmlposition:6,gmlskill:6,gmlballdist:12}));
+ const wrap=vm.runInNewContext('('+src.slice(start,src.indexOf('\n  }',start)+4)+')',{
+   controller:()=>({gmldown:2}),ball:()=>ball,scrimmageSnap:()=>true,playerIsCPU:()=>cpu,
+   root:{RBC27FranchiseMatch:{active:()=>nfl},gml_Script_s_drop_ball:()=>bats++},
+   RBC27:{online:()=>online},reachModifiers:{apply:()=>0},bulletRolls:new WeakMap(),receiverCheck:null,
+   Math:Object.assign(Object.create(Math),{random:()=>{rolls++;return roll;}})
+ });
+ const check=wrap(()=>{native++;return true});
+ for(let i=0;i<15000;i++){
+   ball.rbRbc27TipSequence=i;ball.rbRbc27DeflectionCount=0;
+   ball.gmlbullet_throw=!!(i%2);roll=(i+.5)/15000;
+   for(let frame=0;frame<3;frame++)for(const p of line)check(p);
+ }
+ assert.equal(rolls,15000);assert.equal(bats,1000);assert.equal(native,204);
+ ball.rbRbc27TipSequence++;ball.gmlbullet_throw=false;ball.gmlheight=45;
+ assert(!check(line[0]));ball.gmlheight=12;
+ assert(!check({...line[0],gmlballdist:25}));assert.equal(rolls,15000);
+ assert(check({...line[0],gmlposition:7}));assert(check({...line[0],gmlposition:8}));
+ cpu=false;assert(check(line[0]));cpu=true;online=true;assert(check(line[0]));
+ online=false;nfl=false;assert(check(line[0]));assert.equal(rolls,15000);
+}
+console.log('NFL line: 1,000 swats on 15,000 reachable passes, with four rushers and three frames each');
