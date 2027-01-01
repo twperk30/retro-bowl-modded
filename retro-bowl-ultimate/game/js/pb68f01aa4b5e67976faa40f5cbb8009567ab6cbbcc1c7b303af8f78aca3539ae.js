@@ -432,6 +432,8 @@
     const rooms=[['STANDINGS','trophy',x.preview?null:()=>leagueTable(x)],['MEDIA','info',()=>H.open('media')],
       ['NFL','helmet',x.pro?()=>H.open('nflStandings'):x.preview?null:()=>{H.close();root.RBC27ProLeague.open('afc');}]];
     rooms.forEach(([label,icon,go],i)=>{out+=H.ui.tile(label,icon,240+i*78,112,74,56,go);});
+    if(!x.pro&&!x.preview&&root.RBCampus?.eligible(x.m))
+      out+=btn('COLLEGE GAMEDAY',()=>root.RBCampus.open(x.m),240,177,226,49,'j-primary');
     if(x.pro)out+=btn('NFL AWARDS','nflLeagueAwards',240,177,110,24,'j-tab')+btn('NFL RECORDS','nflRecords',356,177,110,24,'j-tab')+btn('LEAGUE ROSTERS','nflRosterTeams',240,204,226,25,'j-primary');
     return {title:'LEAGUE',extra:out,footer:x.preview?t('Sign in a test slot for league standings',151,237,318,26,8,muted,'right'):''};
   });

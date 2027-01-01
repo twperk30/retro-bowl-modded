@@ -96,6 +96,7 @@
       if (!b) return;
       var act = b.getAttribute('data-act');
       if (act === 'back') return close();
+      if (act === 'campus') return root.RBCampus.open(root.RBC27.master());
       if (act === 'awards') return openAwards();
       if (act === 'week' || act === 'hot' || act === 'past') { view = act; if (act === 'week') picked = -1; }
       if (act === 'pick') { picked = Number(b.getAttribute('data-i')); view = 'week'; }
@@ -309,8 +310,11 @@
     var h = '<div class="rbc-ui-stage">' + UI.header(state.title || (root.RBC27.master()?.rbHS?'AROUND THE STATE':'AROUND THE NATION'), {badges: false, right: esc(chip)});
     h += view === 'hot' ? hotView(d) : view === 'past' ? pastView() : weekView(d);
     h += UI.icon('back', {label: 'Back', attrs: {'data-act': 'back', style: at(5, 230, 32, 31)}});
-    var x = 64;
-    [['week', 'THIS WEEK', 92], ['hot', 'HOT SEAT', 88], ['awards', 'AWARDS', 82], ['past', 'PAST WEEKS', 100]].forEach(function (t) {
+    const campus = state.league !== 'nfl' && root.RBCampus?.eligible(root.RBC27.master());
+    var x = campus ? 46 : 64;
+    const tabs = campus ? [['campus','GAMEDAY',81],['week','THIS WEEK',87],['hot','HOT SEAT',80],['awards','AWARDS',68],['past','PAST WKS',79]]
+      : [['week', 'THIS WEEK', 92], ['hot', 'HOT SEAT', 88], ['awards', 'AWARDS', 82], ['past', 'PAST WEEKS', 100]];
+    tabs.forEach(function (t) {
       if(t[0]==='awards'&&root.RBC27.master()?.rbHS)return;
       h += UI.button(t[1], {cls: view === t[0] ? 'rbc-ui-sel' : '', attrs: {'data-act': t[0], style: at(x, 232, t[2], 30)}});
       x += t[2] + 8;

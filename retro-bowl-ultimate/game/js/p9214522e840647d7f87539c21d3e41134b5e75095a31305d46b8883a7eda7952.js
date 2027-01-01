@@ -253,7 +253,7 @@
     var w = watch(read(m));
     if (post && chunk >= 1 && w.heisman[0]) {
       var coach = coachOn() ? coachPick(m) : null;
-      s.winners[year] = {heisman: w.heisman[0], best: w.best, allAmerica: w.allAmerica, freshman: w.freshman};
+      s.winners[year] = {heisman: w.heisman[0], finalists: w.heisman.slice(0,3), best: w.best, allAmerica: w.allAmerica, freshman: w.freshman};
       if (coach) s.winners[year].coach = coach;
       save(m, s);
       return {heisman: w.heisman, best: w.best, allAmerica: w.allAmerica, freshman: w.freshman, winner: w.heisman[0], coach: coach, justAwarded: true};

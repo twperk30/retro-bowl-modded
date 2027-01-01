@@ -51,6 +51,8 @@
 
   // Newest first. Each release owns a short page in the in-game log.
   const updates=[
+    ['3.2','COLLEGE GAMEDAY','Coach: League > News > GameDay. Player: Football > League > View League. Watch the weekly host reveal and picks or skip to the results.'],
+    ['3.2','HEISMAN NIGHT','Open GameDay after the award is decided to watch the latest trophy presentation. Older saves without finalists show the winner directly.'],
     ['3.1.2','BUTTONS','Menus and game controls use their original layouts and colors again. Only Skip during team entrances keeps the navy pixel design.'],
     ['3.1.1','FULL SCREEN','Team entrances now fill the field of view on wide phones and tablets. Look for navy buttons with white pixel borders and black shadows.'],
     ['3.1','TEAM ENTRANCES','Watch both teams run out before kickoff or tap Skip. Open Voices to import optional touchdown calls for late lead changes. Clips stay on this device.'],
