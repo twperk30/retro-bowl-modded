@@ -127,7 +127,25 @@ function frame(g,show,t,width=560,height=270,still=false){
   r(-side,267,mid*2*clamp(t/show.at(-1).end),3,gold);
   g.restore();
 }
-let playing=false;
+// Use the game's unlocked audio context. Don't depend on OS narration for the show.
+let playing=false,context,buffer,loading;
+function prepare(){
+  try{
+    context=context||w.g_WebAudioContext||new (w.AudioContext||w.webkitAudioContext)();
+    if(context.state!=='running')context.resume().catch(()=>{});
+    if(!buffer&&!loading){
+      loading=w.fetch('honors.mp3?v=3.7.1').then(r=>{
+        if(!r.ok)throw Error('Missing ceremony audio');
+        return r.arrayBuffer();
+      }).then(bytes=>context.decodeAudioData(bytes)).then(b=>{buffer=b;})
+        .catch(()=>{loading=null;});
+    }
+  }catch(_){}
+}
+// Continue is a user gesture. The dialog's later close event isn't one on iOS.
+w.document?.addEventListener?.('click',e=>{
+  if(e.target?.closest?.('#rb-final'))prepare();
+},true);
 function play(cards){
   const doc=w.document;
   if(!cards.length||playing||!doc?.body||R?.online())return false;
@@ -138,13 +156,30 @@ function play(cards){
   const g=cv.getContext('2d');if(!g)return false;
   const still=w.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const speech=w.speechSynthesis;
-  let mute=!speech,own=false,id,prev='',last=0,time=0;
+  let mute=false,own=false,id,prev='',last=0,time=0,source,played,waiting=0;
   try{if(Number(w.ds_map_find_value(R.master().gmlmap_options,'op_soundfx'))===0)mute=true;}catch(_){}
-  function stop(){if(own){speech?.cancel();own=false;}}
+  function stopVoice(){if(own){speech?.cancel();own=false;}}
+  function silence(){
+    stopVoice();
+    if(source){try{source.stop();}catch(_){}source.disconnect();source=null;}
+    played=null;
+  }
+  function cue(card){
+    if(mute||played===card||!buffer||context?.state!=='running')return;
+    const offset=time-card.announce+2.5;
+    if(offset<0||offset>=buffer.duration)return;
+    source?.disconnect();
+    source=context.createBufferSource();
+    source.buffer=buffer;
+    const level=context.createGain();level.gain.value=.58;
+    source.connect(level);level.connect(context.destination);
+    source.start(0,offset);played=card;
+  }
   function say(line){
-    if(mute||!w.SpeechSynthesisUtterance)return;
+    if(mute||!speech||!w.SpeechSynthesisUtterance)return;
     try{
-      stop();if(speech.speaking||speech.pending)return;
+      stopVoice();
+      if(speech.paused)speech.resume();
       const u=new w.SpeechSynthesisUtterance(line);
       u.lang='en-US';u.rate=1;u.onend=u.onerror=()=>{if(own===u)own=false;};
       own=u;speech.speak(u);
@@ -152,7 +187,7 @@ function play(cards){
   }
   function close(){
     if(!playing||!d.isConnected)return;
-    playing=false;w.cancelAnimationFrame(id);stop();d.remove();
+    playing=false;w.cancelAnimationFrame(id);silence();d.remove();
   }
   function button(label,side,click){
     const b=doc.createElement('button');b.textContent=label;
@@ -161,18 +196,31 @@ function play(cards){
   }
   d.append(cv);
   button('SKIP','right',close);
-  if(speech)button(mute?'VOICE ON':'MUTE','left',e=>{
-    mute=!mute;if(mute)stop();else prev='';
-    e.currentTarget.textContent=mute?'VOICE ON':'MUTE';
+  if(!mute)prepare();
+  const toggle=button(mute?'SOUND ON':'MUTE','left',()=>{
+    mute=!mute;
+    if(mute)silence();
+    else{
+      prepare();prev='';waiting=0;
+      const card=show.find(x=>x.end>time);
+      if(card){time=card.start;last=0;}
+    }
+    toggle.textContent=mute?'SOUND ON':'MUTE';
   });
   d.oncancel=e=>{e.preventDefault();close();};d.onclose=close;
   function tick(ts){
-    if(!playing||!d.isConnected){stop();playing=false;return;}
+    if(!playing||!d.isConnected){silence();playing=false;return;}
     try{
-      if(last&&!doc.hidden)time+=Math.min(.15,(ts-last)/1000);
+      if(doc.hidden){silence();last=0;id=w.requestAnimationFrame(tick);return;}
+      if(!mute&&context?.state!=='running'){
+        waiting+=last?ts-last:0;
+        if(waiting>450){mute=true;silence();toggle.textContent='SOUND ON';}
+      }
+      if(last)time+=Math.min(.15,(ts-last)/1000);
       last=ts;
       const card=show.find(x=>x.end>time);
       if(!card)return close();
+      cue(card);
       const announced=time>=card.announce,key=card.title+announced;
       if(prev!==key){
         prev=key;

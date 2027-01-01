@@ -28,7 +28,7 @@ maps[1].stat_yards=555.1;
 assert.deepEqual(scan(rows).map(h=>[h.type,h.value,h.old]),[['TEAM + NFL',555,554],['NFL',5055,5000]]);
 maps[1].stat_yards=566;
 assert.deepEqual(scan(rows),[]);
-maps[2].stat_yards=156;
+maps[2].stat_yards=254;
 assert.equal(scan(rows)[0].name,'Other player');
 maps[1].stat_yards=0;
 rows=targets(c,m,null);
@@ -42,3 +42,32 @@ for(let i=0;i<10;i++)step(0,c);
 assert.equal(c.gmlstate,10);button.onclick();button.onclick();
 assert.equal(c.gmlstate,2);assert.equal(paused,2);
 console.log('Record thresholds, opponent, Yearbook, dead ball, pause and skip passed');
+// A one-TD save high is not a franchise record, and a tied mark must stay silent.
+const {teamHigh}=window.RBJumbotron;
+for(let i=0;i<32;i++){
+  for(const label of ['pass_yards','pass_touchdowns','rush_yards','rush_touchdowns','rec_yards','rec_touchdowns','sacks','int','completions','receptions'])
+    assert.ok(teamHigh({},i,label).value>0);
+  assert.ok(teamHigh({},i,'rec_touchdowns').value>=3);
+  assert.equal(teamHigh({},i,'tackles'),null);
+}
+assert.equal(teamHigh({},10,'pass_yards').value,497);
+assert.equal(teamHigh({},18,'sacks').value,4.5);
+assert.equal(teamHigh({},22,'rec_touchdowns').value,5);
+assert.equal(teamHigh({},32,'rec_touchdowns'),null);
+pro.clubs[1]=18;
+pro.league.teams[18]=pro.league.teams[1];
+pro.league.rbTeamRecords['18:rec_touchdowns']={value:1};
+const rec='18:rec_touchdowns';
+window.rbLeagueBook=()=>({'game:rec_touchdowns':{value:5}});
+rows=targets(c,m,pro);
+for(const n of [1,2,3,4]){
+  maps[2].stat_touchdowns=n;
+  assert.deepEqual(scan(rows),[]);
+}
+maps[2].stat_touchdowns=5;
+assert.deepEqual(scan(rows).map(x=>[x.type,x.old,x.value]),[['TEAM',4,5]]);
+maps[2].stat_touchdowns=6;
+assert.deepEqual(scan(rows).map(x=>[x.type,x.old,x.value]),[['NFL',5,6]]);
+pro.league.rbTeamRecords[rec].value=7;
+assert.equal(teamHigh(pro.league,18,'rec_touchdowns').value,7);
+console.log('32 franchise baselines and Eagles 1 to 2 regression passed');

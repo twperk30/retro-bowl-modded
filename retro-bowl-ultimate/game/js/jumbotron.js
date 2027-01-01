@@ -3,6 +3,56 @@
 'use strict';
 const R=w.RBC27, games=new WeakMap();
 const read=(map,k)=>map!=null&&map!==-4&&w.ds_exists(map,1)&&w.ds_map_exists(map,k)?w.ds_map_find_value(map,k):undefined;
+// Regular-season individual game highs in franchise-core order, including former cities.
+// NFL 2026 Record & Fact Book, club pages 47–235 (through 2025 season):
+// https://static.www.nfl.com/image/upload/league/apps/league-site/media-guides/2026/2026-Record-and-Fact-Book.pdf
+// All columns cross-checked with StatMuse per club (2027-01-01), e.g.
+// https://www.statmuse.com/nfl/ask/philadelphia-eagles-most-receiving-touchdowns-in-a-game-by-a-player
+// Cleveland passing correction: https://www.clevelandbrowns.com/news/jameis-winston-sets-franchise-record-in-passing-yards
+const categories=['rush_yards','pass_yards','pass_touchdowns','receptions','rec_yards','int','sacks','rec_touchdowns','rush_touchdowns','completions'];
+const clubHighs=[
+  [273,463,6,15,265,3,4.5,4,5,42], // Buffalo Bills
+  [228,521,6,15,253,4,4.5,4,4,39], // Miami Dolphins
+  [212,517,6,16,217,3,4.0,4,4,45], // New England Patriots
+  [219,496,6,17,228,3,4.0,4,3,42], // New York Jets
+  [251,499,7,21,226,4,4.0,4,5,39], // Denver Broncos
+  [259,504,6,14,309,4,7.0,4,4,43], // Kansas City Chiefs
+  [243,503,6,18,260,3,6.0,5,4,43], // Los Angeles Chargers
+  [229,513,6,14,247,3,5.0,4,3,43], // Las Vegas Raiders
+  [295,442,5,13,258,2,4.0,4,4,37], // Baltimore Ravens
+  [278,525,6,16,266,3,5.0,4,4,40], // Cincinnati Bengals
+  [286,497,5,14,265,3,5.0,3,5,40], // Cleveland Browns
+  [236,522,6,17,284,4,4.5,4,3,44], // Pittsburgh Steelers
+  [231,527,6,14,273,3,4.0,3,3,43], // Houston Texans
+  [253,472,6,15,224,3,4.5,3,4,42], // Indianapolis Colts
+  [234,432,5,16,291,2,4.0,3,5,37], // Jacksonville Jaguars
+  [250,527,7,13,272,3,4.0,3,4,41], // Tennessee Titans
+  [253,506,5,18,250,3,5,4,4,42], // Dallas Cowboys
+  [234,513,7,14,269,3,6.0,4,4,41], // New York Giants
+  [255,471,7,15,237,4,4.5,4,3,37], // Philadelphia Eagles
+  [221,471,6,14,255,4,4.0,3,3,41], // Washington Commanders
+  [228,522,6,16,256,4,5.0,5,4,47], // Arizona Cardinals
+  [247,554,5,18,336,3,5.0,4,4,45], // Los Angeles Rams
+  [212,476,6,20,289,4,6.0,5,4,38], // San Francisco 49ers
+  [266,452,5,15,261,3,4.0,4,4,39], // Seattle Seahawks
+  [275,468,7,14,249,3,4.5,4,4,36], // Chicago Bears
+  [237,520,5,14,329,4,5.5,4,4,38], // Detroit Lions
+  [218,480,6,14,257,4,5.0,4,4,39], // Green Bay Packers
+  [296,490,7,15,223,3,5.0,4,3,40], // Minnesota Vikings
+  [220,509,5,15,300,2,6.0,3,4,42], // Atlanta Falcons
+  [210,448,5,15,201,3,4.0,3,4,36], // Carolina Panthers
+  [206,510,7,16,211,3,4.0,4,6,39], // New Orleans Saints
+  [251,486,5,15,216,3,4.0,4,4,41], // Tampa Bay Buccaneers
+];
+
+// Save history may raise a real mark. A missing baseline cannot certify a record.
+function teamHigh(s,club,label){
+  const floor=clubHighs[club]?.[categories.indexOf(label)];
+  if(!floor)return null;
+  const prior=s.rbRecordBook?.['game:'+label],local=s.rbTeamRecords?.[club+':'+label];
+  return {value:Math.max(floor,Number(local?.value)||0,prior?.club===club?Number(prior.value)||0:0)};
+}
+const normalize=(key,n)=>key==='sacks'?Math.round(n*2)/2:Math.round(n);
 const fields=[
  ['yards','pass_yards','BestPass','PASS YDS','q'],['touchdowns','pass_touchdowns','MostTDPasses','PASS TD','q'],
  ['yards','rec_yards','BestRec','REC YDS','r'],['touchdowns','rec_touchdowns','MostTDRec','REC TD','r'],
@@ -33,19 +83,19 @@ function targets(c,m,pro){
         scopes.forEach((scope,j)=>{
           const stat=j===0?0:pro?Number(p[scope+'Stats']?.[key]??p[scope+'Stats']?.[label]??0):Number(read(map,scope+'_'+key)||0);
           function add(code,type,old){
-            if(!(Math.round(old?.value)>0))return;
-            if(!marks.has(code))marks.set(code,{value:Math.round(old.value),owner:null});
+            if(!(normalize(key,old?.value)>0))return;
+            if(!marks.has(code))marks.set(code,{value:normalize(key,old.value),owner:null});
             const mark=marks.get(code);
             // A standing career leader extending their total isn't a new winner every week.
-            if(j&&p&&old.id===p.id&&Math.round(stat)>=mark.value)mark.owner=map;
-            if(j&&!p&&Math.round(stat)>=mark.value&&mark.holder&&
+            if(j&&p&&old.id===p.id&&normalize(key,stat)>=mark.value)mark.owner=map;
+            if(j&&!p&&normalize(key,stat)>=mark.value&&mark.holder&&
               mark.holder===w.gml_Script_s_get_player_name_for_record?.(m,m,map))mark.owner=map;
             row.limits.push({scope,type,stat,mark});
           }
           if(pro){
             const code=scope+':'+label,old=books[j][code];
-            add(code,'NFL',old);
-            if(!j)add(club+code,'TEAM',pro.league.rbTeamRecords?.[club+':'+label]??(pro.league.rbRecordBook?.[code]?.club===club?pro.league.rbRecordBook[code]:null));
+            if(label!=='tackles')add(code,'NFL',old); // No verified historical tackle baseline.
+            if(!j)add(club+code,'TEAM',teamHigh(pro.league,club,label));
           }else{
             const code='ui_'+tag+scope[0].toUpperCase()+scope.slice(1);
             if(!marks.has(code)){
@@ -68,11 +118,11 @@ function scan(rows){
     row.last=n;
     if(!(n>last))continue;
     for(const {scope,type,stat,mark} of row.limits){
-      const value=Math.round(stat+n),old=mark.value;
+      const value=normalize(row.key,stat+n),old=mark.value;
       if(!(value>old))continue;
-      if(Math.round(stat+last)<=old&&mark.owner!==row.map){
+      if(normalize(row.key,stat+last)<=old&&mark.owner!==row.map){
         const match=hits.find(h=>h.map===row.map&&h.scope===scope&&h.title===row.title);
-        if(match)match.type='TEAM + NFL';
+        if(match){match.type='TEAM + NFL';match.teamOld=old;}
         else hits.push({type,scope,old,value,map:row.map,name:row.name,team:row.team,title:row.title});
       }
       mark.owner=row.map;mark.value=value;
@@ -131,7 +181,8 @@ function frame(g,play,h,t){
   g.restore();
   rect(38,65,71,15,night);text('REPLAY',74,76,9,white);
   text([h.team,h.name].filter(Boolean).join('  /  '),292,202,17,white,490);
-  text(h.scope+'  '+h.title+'   OLD '+h.old+'   NEW '+h.value,292,228,15,gold,490);
+  const prior=h.teamOld!=null&&h.teamOld!==h.old?'TEAM '+h.teamOld+' / NFL '+h.old:'OLD '+h.old;
+  text(h.scope+'  '+h.title+'   '+prior+'   NEW '+h.value,292,228,15,gold,490);
   rect(39,240,506,3,'#243453');rect(39,240,Math.round(506*Math.min(1,t/5)),3,'#54e4d1');
 }
 function show(c,play,hits){
@@ -204,7 +255,7 @@ function step(c){
     if(s.pending&&s.checks>3&&show(c,s.frames,s.pending))s.pending=null;
   }
 }
-w.RBJumbotron={frame,scan,targets,show,capture};
+w.RBJumbotron={frame,scan,targets,show,capture,teamHigh};
 R?.modifiers('match.step').add('records37',(v,c)=>{
   try{step(c);}catch(e){if(c)games.set(c,{disabled:true});console.warn('Record tracker',e);}
   return v;
