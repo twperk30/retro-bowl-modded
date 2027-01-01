@@ -110,7 +110,6 @@
     current(c);
     if(!canCall(c)||state.locked||CALLS.indexOf(call)<0)return false;
     var before=c.rbOffensePlan,previous=state.call;
-    var move=root.RBQuarterback?.choice(c);
     state.call=call;
     clearInput();
     try{
@@ -118,7 +117,6 @@
       if(!c.rbOffensePlan||c.rbOffensePlan===before||c.rbOffensePlan.call!==call){
         state.call=previous;return false;
       }
-      if(move&&call!=='run')root.RBQuarterback.choose(c,move);
       state.cont=c;state.key=playKey(c);state.call=call;state.locked=true;
       menu='closed';selected=null;return true;
     }catch(e){state.call=previous;console.warn('[Play control] call failed',e);return false;}
@@ -184,7 +182,7 @@
       native.rects.push([x-6,by-7,x+width+6,by+height+7]);
     }
     if(menu==='closed'){
-      add(x0,y,w,h,'CALL',function(){if(!state.locked)menu='calls';else if(root.RBQuarterback&&state.call!=='run')menu='qb';},'call');
+      add(x0,y,w,h,'CALL',function(){if(!state.locked)menu='calls';},'call');
       add(x0+w+gap,y,w,h,'HOT ROUTE',function(z){if(canHot(z))menu='targets';},'hot');
       return;
     }
@@ -196,15 +194,9 @@
       });
     }
     var back={label:'BACK',back:true};
-    if(menu==='qb'){
-      grid(['PUMP','POCKET','ROLL UP','ROLL DOWN'].map(label=>({label})).concat(back),function(z,item){
-        if(!item.back)root.RBQuarterback.choose(z,item.label);
-        menu='closed';clearInput();
-      });
-    }else if(menu==='calls'){
-      const moves=root.RBQuarterback&&c.rbOffensePlan&&c.rbOffensePlan.call!=='run'?[{label:'QB MOVES',qb:true}]:[];
-      grid(CALLS.map(function(a){return {label:LABELS[a],call:a};}).concat(moves,clockChoices(c),[back]),function(z,item){
-        if(item.qb)menu='qb';else if(item.back)menu='closed';else if(item.clock)clockPlay(z,item.clock);else pick(z,item.call);
+    if(menu==='calls'){
+      grid(CALLS.map(function(a){return {label:LABELS[a],call:a};}).concat(clockChoices(c),[back]),function(z,item){
+        if(item.back)menu='closed';else if(item.clock)clockPlay(z,item.clock);else pick(z,item.call);
       });
     }else if(menu==='targets'){
       grid(targets(c).concat([back]),function(z,item){
@@ -235,8 +227,6 @@
     native.buttons.forEach(function(e){
       if(e.kind==='call'){
         e.b.gmltext=state.locked?LABELS[state.call]+'\r\nLOCKED':'CALL\r\n1 / SNAP';
-        const move=root.RBQuarterback?.choice(c);
-        if(move&&move!=='POCKET')e.b.gmltext=move+'\r\nARMED';
         e.b.gmlcolour=state.locked?GRAY:colour();
       }else if(e.kind==='hot'){
         e.b.gmltext=state.hotUsed?state.hotLabel:'HOT\r\nROUTE';

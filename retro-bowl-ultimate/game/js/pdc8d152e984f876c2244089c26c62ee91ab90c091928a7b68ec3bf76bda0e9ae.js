@@ -74,13 +74,15 @@
     teamColors: "rb_set_team_colors",
     realism: "rb_set_realism",
     autoRecruit: "rb_set_auto_recruit",
+    qbMechanics: "rb_set_qb_mechanics",
+    qbRight: "rb_set_qb_right",
     touchStick: "rb_set_touch_stick",
     dynamicCrowd: "rb_set_dynamic_crowd",
     commentary: "rb_set_commentary"
   };
   // realism: legacy, read only (see the header). autoRecruit starts off so
   // recruiting stays yours until you hand it over.
-  var DEFAULTS = {announcers: true, weather: true, lighting: true, pulse: true, teamColors: true, realism: false, autoRecruit: false, touchStick: false, dynamicCrowd: true, commentary: true};
+  var DEFAULTS = {announcers: true, weather: true, lighting: true, pulse: true, teamColors: true, realism: false, autoRecruit: false, touchStick: false, qbMechanics: true, qbRight: false, dynamicCrowd: true, commentary: true};
   // Settings that follow the save file (see the header).
   var PER_SAVE = ["autoRecruit", "teamColors"];
 
@@ -411,6 +413,10 @@
     // GAMEPLAY page, under DEFENSE: drag to steer your ball carrier
     // (html5game/mod/gameplay/offense-touch.js). Players asked what it did,
     // so it gets the native (i) button; the text is in LanguageUS.txt.
+    {slot: "QBMode", name: "QB\nMECHANICS", value: function () { return get("qbMechanics") ? "ON" : "OFF"; },
+      click: toggle("qbMechanics"), x: 150, y: ROW_Y[3], page: 1},
+    {slot: "QBSide", name: "", value: function () { return get("qbRight") ? "STICK\nRIGHT" : "STICK\nLEFT"; },
+      click: toggle("qbRight"), x: 229, y: ROW_Y[3], page: 1},
     {slot: "TouchStick", name: "DRAG TO RUN", value: function () { return get("touchStick") ? "ON" : "OFF"; }, click: toggle("touchStick"),
       x: LEFT_X, y: ROW_Y[2], page: 1, info: "info_Options_DragToRun"},
     // GAMEPLAY page, under AUTO RECRUIT: dynasty playoff size, saved with

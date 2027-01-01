@@ -33,7 +33,7 @@ for(const [width,height] of [[844,390],[667,375],[1024,768]]){
  const guiW=270*width/height;
  const lib={gml:()=>true,currentBall:()=>b,cornerX:()=>18,cornerY:h=>220-h,ASSET_OFFENSE:108,ASSET_CONTROLLER:105,
    list:i=>i===108?[qb]:[c]};
- const w={rb_hud_draw_player:()=>++draws,RBC27DefenseControls:{lib,onFrame:f=>tick=f},RBC27:{on:()=>true,online:()=>false,master:()=>({}),
+ const w={rb_hud_draw_player:()=>++draws,RBC27DefenseControls:{lib,onFrame:f=>tick??=f},RBC27:{on:()=>true,online:()=>false,master:()=>({}),
    feature(){},knobs(){},hook(){},modifiers:key=>({add(owner,fn){if(key==='message.choiceHandled')onMessage=fn;},apply:v=>v})},
    g_pBuiltIn:{get_current_time:()=>500},display_get_gui_width:()=>guiW,
    layer_create:()=>++layer,layer_exists:i=>i===layer,layer_destroy:()=>buttons.clear(),
@@ -49,12 +49,9 @@ for(const [width,height] of [[844,390],[667,375],[1024,768]]){
  vm.runInNewContext(code('js/qb.js'),{window:w});
  c.rbOffensePlan={call:'medium',serial:1};
  tick(c);assert.equal(buttons.size,2);
- tap('CALL');tap('QB MOVES');tap('PUMP');
- assert.equal(w.RBQuarterback.choice(c),'PUMP');
- tap('PUMP');tap('QB MOVES');tap('ROLL DOWN');
- assert.equal(w.RBQuarterback.choice(c),'ROLL DOWN');
- c.rbOffensePlan={call:'deep',serial:2};
- tick(c);assert.equal(w.RBQuarterback.choice(c),'POCKET');
+ tap('CALL');
+ assert(![...buttons.values()].some(e=>/QB MOVES|PUMP|ROLL/.test(e.gmltext)));
+ tap('BACK');
  buttons.clear();tick(c);assert.equal(buttons.size,2);
  for(const quarter of [2,4])for(const down of [1,2,3]){
    Object.assign(c,{gmlquarter:quarter,gmldown:down,gmlminutes:0,gmlseconds:18});

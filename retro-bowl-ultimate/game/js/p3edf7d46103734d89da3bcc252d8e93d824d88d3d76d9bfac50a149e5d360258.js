@@ -431,6 +431,8 @@
         if (keys != null) apply(p, keys);
         else if (enabled(p, c) && carryKey(p) === localKey) apply(p, local.heading);
       } else if (who === 'remote') { var r = remoteFor(p); if (r) apply(p, r.heading); }
+      if(c&&b&&p.gmloffense&&(+p.gmlposition===1||p.gmlqb_rushing))
+        root.RBC27.modifiers('control.qbStick').apply(null,{player:p,cont:c,ball:b});
       return result;
     };
   });

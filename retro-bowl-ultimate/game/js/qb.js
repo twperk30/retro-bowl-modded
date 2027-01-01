@@ -4,7 +4,7 @@
 'use strict';
 const R=w.RBC27,lib=w.RBC27DefenseControls?.lib;
 if(!R||!lib||w.RBQuarterback)return;
-const sessions=new WeakMap(),moves=new WeakMap(),rolls=new WeakMap();
+const sessions=new WeakMap(),rolls=new WeakMap();
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const skill=p=>clamp(+p?.gmlskill||5,1,10);
 const dir=c=>+c.gmldrivedir<0?-1:1;
@@ -19,17 +19,95 @@ function session(c){
   return sessions.get(c);
 }
 function add(name,fn){R.modifiers(name).add('qb35',fn);}
-function choose(c,move){
-  if(!active(c)||!c.rbOffensePlan||c.rbOffensePlan.call==='run')return false;
-  moves.set(c.rbOffensePlan,move);
-  return true;
+const enabled=()=>w.RBC27Settings?.get('qbMechanics')!==false;
+const local=(p,c)=>R.modifiers('control.localPlayer').apply(true,{player:p,cont:c});
+const stick={id:null,x:0,y:0,force:0};
+let pad,knob,owner;
+function center(){
+  stick.id=null;stick.force=stick.x=stick.y=0;
+  if(knob)knob.style.transform='';
 }
-const choice=c=>moves.get(c?.rbOffensePlan)||'POCKET';
+function track(e){
+  if(e.pointerId!==stick.id)return;
+  const dx=e.clientX-stick.cx,dy=e.clientY-stick.cy;
+  const distance=Math.hypot(dx,dy),r=clamp(distance/stick.radius,0,1);
+  stick.x=dx/(distance||1);stick.y=dy/(distance||1);
+  stick.force=clamp((r-.13)/.87,0,1);
+  knob.style.transform='translate('+stick.x*r*stick.radius+'px,'+stick.y*r*stick.radius+'px)';
+}
+// Keep this pointer off the canvas. The engine can then use its first
+// input slot for aiming, regardless of which thumb lands first.
+function createPad(){
+  pad=w.document.createElement('div');
+  pad.id='qb-stick';
+  pad.style.cssText='position:fixed;z-index:10;top:54%;transform:translateY(-50%);width:clamp(88px,26vmin,144px);aspect-ratio:1;box-sizing:border-box;background:#08193266;border:3px solid #ffffffa6;border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:grid;place-items:center';
+  knob=w.document.createElement('div');
+  knob.style.cssText='pointer-events:none;width:36%;aspect-ratio:1;border:3px solid white;border-radius:50%;background:#342556cf;box-shadow:0 3px #08193277';
+  pad.append(knob);
+  pad.onpointerdown=e=>{
+    e.preventDefault();
+    if(stick.id!==null)return;
+    pad.setPointerCapture(e.pointerId);
+    const box=pad.getBoundingClientRect();
+    Object.assign(stick,{id:e.pointerId,cx:box.left+box.width/2,cy:box.top+box.height/2,radius:box.width*.34});
+    track(e);
+  };
+  pad.onpointermove=track;
+  pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId===stick.id)center();};
+  w.addEventListener('blur',center);
+  w.document.addEventListener('visibilitychange',center);
+  w.document.body.append(pad);
+}
+function available(c,b){
+  if(!active(c)||!enabled()||!b||b.gmlis_dead||+c.gmlstate!==2||w.global?.gmlgamepad||
+     w.instance_exists(w.YYASSET_REF(0x4f)))return false;
+  const state=+b.gmlstate;
+  if(state!==5&&(c.gmlrunning_play||c.rbOffensePlan?.call==='run'||![0,1,2,18].includes(state)))return false;
+  const q=state===5||state===2?holder(b):lib.list(lib.ASSET_OFFENSE).find(p=>+p.gmlposition===1&&p.gmloffense);
+  return q?.gmloffense&&!q.gmldead&&(state===5?q.gmlqb_rushing:+q.gmlposition===1)&&local(q,c);
+}
+w.RBC27DefenseControls.onFrame?.((c,b)=>{
+  if(!available(c,b)){
+    if(owner){center();pad.style.display='none';owner=null;}
+    return;
+  }
+  if(!pad)createPad();
+  if(owner!==c){center();owner=c;pad.style.display='grid';}
+  const right=w.RBC27Settings.get('qbRight');
+  pad.style.left=right?'auto':'max(5vw,env(safe-area-inset-left))';
+  pad.style.right=right?'max(5vw,env(safe-area-inset-right))':'auto';
+});
+function drive(q,c,b){
+  if(!c||owner!==c||+c.gmlstate!==2||(q.gmltackling&&q.gmltackling!==-4)||
+     !enabled()||!active(c)||!b||b.gmlis_dead||
+     !q.gmloffense||q.gmldead||holder(b)!==q||!local(q,c))return;
+  const passing=passPlay(c,b)&&+q.gmlposition===1;
+  if(!passing&&!(stick.id!==null&&+b.gmlstate===5&&q.gmlqb_rushing))return;
+  const f=dir(c),gap=(c.gmlx_scrim-q.x)*f;
+  if(passing){
+    const s=start(c,q,b);
+    if(stick.id===null&&!s.manual)return;
+    s.manual=true;
+    s.moving=stick.force>.15;
+    if(gap<=2&&stick.x*f*stick.force>.25)w.gml_Script_s_qb_run(b,c,true);
+    else if(gap<=3&&q.hspeed*f>0)q.hspeed=0;
+  }
+  const dx=+b.gmlstate===2&&gap<=3&&stick.x*f>0?0:stick.x;
+  const dy=q.y<=135&&stick.y<0||q.y>=465&&stick.y>0?0:stick.y;
+  steer(q,q.x+dx,q.y+dy,stick.force*Math.hypot(dx,dy));
+  // Bleed off sprint momentum when easing back to a walk.
+  const brake=stick.force===0 ? .64 :.9+.1*stick.force;
+  q.hspeed*=brake;q.vspeed*=brake;
+}
+add('control.qbStick',(v,{player,cont,ball})=>{
+  if(owner)drive(player,cont,ball);
+  return v;
+});
 function start(c,q,b){
   const s=session(c);
   if(s.plan!==c.rbOffensePlan||s.ball!==b||!s.live){
     Object.assign(s,{plan:c.rbOffensePlan,ball:b,live:true,ticks:0,y:q.y,
-      move:choice(c),fake:false,bit:false,moving:false});
+      manual:false,peak:0,fake:false,bit:false,moving:false});
   }
   return s;
 }
@@ -44,7 +122,7 @@ function flash(text){
 // A fake targets one underneath defender. A disciplined defender can
 // ignore it. No change to ball ownership, snap timing or attempt counters.
 function fake(q,c,b,s){
-  s.fake=true;
+  s.fake=true;s.fakeAt=s.ticks;
   const angle=Number(b.gmldirec)*Math.PI/180;
   const lane=clamp(q.y-110*Math.sin(angle),144,456);
   const targets=defenders().filter(d=>[7,8,9].includes(+d.gmlposition)&&
@@ -62,23 +140,13 @@ function steer(p,x,y,force){
   p.gmljforce=force;
 }
 add('offense.aim',(value,{player:p})=>{
-  if(!p||p.gmldead||!p.gmloffense||![1,5].includes(+p.gmlposition))return value;
+  if(!p||p.gmldead||!p.gmloffense||+p.gmlposition!==5||!enabled())return value;
   const c=R.controller(),b=lib.currentBall();
   if(!passPlay(c,b))return value;
   const q=holder(b);
   if(!q||+q.gmlposition!==1||q.gmldead)return value;
   const s=start(c,q,b),x=+c.gmlx_scrim,f=dir(c);
   if(!Number.isFinite(x))return value;
-  if(p===q){
-    if(s.move==='ROLL UP'||s.move==='ROLL DOWN'){
-      const target=clamp(s.y+(s.move==='ROLL UP'?-85:85),158,442);
-      const dy=Math.abs(target-q.y);
-      s.moving=dy>8;
-      steer(q,x-f*68,target,clamp(dy/24,0,.95));
-      if((q.x-x)*f>-18&&q.hspeed*f>0)q.hspeed=0;
-    }
-    return value;
-  }
   if((p.gmltackling&&p.gmltackling!==-4)||+p.gmlanim===4||s.ticks>95)return value;
   // Free linemen shade out around the pocket; once engaged, native blocks
   // take over. Only help against a threat in this lineman's lane.
@@ -99,13 +167,13 @@ add('offense.aim',(value,{player:p})=>{
 // Reuse the runner's existing distance and time limits. Never stack on
 // the Escape trait, apply after the line, or burst through a tackle.
 add('ratings.scrambleBurst',(burst,{player:p,cont:c})=>{
-  if(burst||!active(c)||!p?.gmlqb_rushing||!p.gmloffense||
+  if(burst||!enabled()||!active(c)||!p?.gmlqb_rushing||!p.gmloffense||
      !(dir(c)*(c.gmlx_scrim-p.x)>0)||defenders().some(d=>dist(d,p)<16))return burst;
   const speed=clamp(+p.rbGameplaySpeed||5,1,10);
   return {factor:1.03+.012*speed,distance:30+speed*2,maxSteps:24};
 });
 add('blocking.resistance',(value,{cont:c,ball:b,player:p,run})=>{
-  if(run||!passPlay(c,b)||!p?.gmloffense||+p.gmlposition!==5||!Number.isFinite(value))return value;
+  if(run||!enabled()||!passPlay(c,b)||!p?.gmloffense||+p.gmlposition!==5||!Number.isFinite(value))return value;
   const age=sessions.get(c)?.ticks||0;
   const grade=clamp((+p.gmlstrength||5)/10,0,1);
   return value*clamp(1.03+.17*grade-Math.max(0,age-50)*.0028,.78,1.2);
@@ -134,8 +202,11 @@ add('match.step',(v,c)=>{
   if(!q||+q.gmlposition!==1||q.gmldead)return v;
   const s=start(c,q,b);
   s.ticks++;
-  if(s.move==='PUMP'&&s.ticks===15)fake(q,c,b,s);
-  if(s.bit&&s.ticks<26&&!s.frozen.gmldead){
+  if(!enabled()||!local(q,c))return v;
+  const pull=Number(b.gmldragdist)||0;
+  s.peak=Math.max(s.peak,pull);
+  if(!s.fake&&s.peak>=65&&pull>=22&&pull<=s.peak*.5)fake(q,c,b,s);
+  if(s.bit&&s.ticks-s.fakeAt<11&&!s.frozen.gmldead){
     const d=s.frozen;
     if(Number.isFinite(d.hspeed))d.hspeed*=.65;
     if(Number.isFinite(d.vspeed))d.vspeed*=.65;
@@ -149,7 +220,7 @@ add('pass.prepare',(v,{ball:b})=>{
   if(!q||+q.gmlposition!==1)return v;
   const s=start(c,q,b);
   s.release={ball:b,line:+c.gmlx_scrim,dir:dir(c),fake:s.fake,skill:skill(q),
-    moving:s.moving&&Math.abs(+q.vspeed)>.25,pressure:(w.RBC27MatchSkills?.pressure(q,c)||0)>.15};
+    moving:enabled()&&s.moving&&Math.hypot(+q.hspeed,+q.vspeed)>.25,pressure:(w.RBC27MatchSkills?.pressure(q,c)||0)>.15};
   return v;
 });
 add('pass.released',(v,{ball:b})=>{
@@ -248,5 +319,5 @@ function report(rows){
   button.onclick=()=>chart(rows);
   final.append(button);
 }
-w.RBQuarterback={choose,choice,take,report};
+w.RBQuarterback={take,report};
 })(window);
