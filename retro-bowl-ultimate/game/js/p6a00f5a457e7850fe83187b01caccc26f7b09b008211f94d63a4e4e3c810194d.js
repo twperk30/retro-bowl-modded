@@ -164,7 +164,24 @@
   var FIELDS = ".rbc-ui-fields select,.rbc-ui-fields input:not([type=checkbox]):not([type=radio]):not([type=range])";
   var K = ".rbc-ui-btn,.rbc-ui-panel," + FIELDS;
 
+  // Use the same frame for controls outside the UI kit, including dialogs.
+  // Keep list rows, team tiles, and invisible touch targets independent.
+  var plain = "button:not(.rbc-ui-btn,.rbc-ui-row,[aria-hidden=true],[role=presentation])";
+  var journey = "#rbc-journey .rbc-ui-btn:not(.rbc-ui-tile,.rbc-ui-sel,.rbc-ui-pick,.rbc-ui-off,.rbc-ui-on,.rbc-ui-ghost)";
   var CSS = [
+    journey + "{--rbc-ui-fill:#182c63;--rbc-ui-line:#fff;color:#fff}",
+    journey + ":is(.j-selected,[aria-current=page],:focus-visible,[data-rbc-pad-focus]){--rbc-ui-line:#ffda74}",
+    journey + ".j-quiet{background:" + face("var(--rbc-ui-fill)",true) + ";box-shadow:" + SHADOW + ";clip-path:" + WITH_SHADOW + "}",
+    journey + ".j-quiet:active:not(:disabled){transform:translate(calc(var(--rbc-gp)*-2)," + g2 + ");background:" +
+      face("var(--rbc-ui-fill)",false) + ";box-shadow:none;clip-path:" + FACE + "}",
+    ".rbc-ui-btn," + plain + "{--rbc-ui-shadow:#05060a;--rbc-ui-shadow-dark:#000}",
+    ".rbc-ui-btn:where(:not(.rbc-ui-tile,.rbc-ui-on,.rbc-ui-sel,.rbc-ui-pick,.rbc-ui-off,.rbc-ui-ghost)){--rbc-ui-fill:#182c63}",
+    plain + "{appearance:none;border:0!important;border-radius:0!important;color:#fff!important;" +
+      "background:" + face("#182c63",true) + "!important;box-shadow:" + SHADOW + "!important;clip-path:" + WITH_SHADOW + "}",
+    plain + ":active:not(:disabled){translate:calc(var(--rbc-gp)*-2) " + g2 + ";background:" + face("#182c63",false) +
+      "!important;clip-path:" + FACE + ";box-shadow:none!important}",
+    plain + ":focus-visible{--rbc-ui-line:#ffd84a}",
+    plain + ":disabled{opacity:.5}",
     "@font-face{font-family:RBCOperator8;src:url('beta/PixelOperator8-Bold.woff2') format('woff2');font-display:swap}",
     ":root{--rbc-gp:max(1.25px,min(100vw / 480,100vh / 270))}",
     "@supports (height:100dvh){:root{--rbc-gp:max(1.25px,min(100vw / 480,100dvh / 270))}}",

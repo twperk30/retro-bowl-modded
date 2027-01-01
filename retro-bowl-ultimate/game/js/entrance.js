@@ -25,7 +25,11 @@ function contrast(hex){
   const rgb=parseInt(hex.slice(1),16);
   return (rgb>>16)*.3+((rgb>>8)&255)*.59+(rgb&255)*.11>150?ink:ice;
 }
-function frame(c,t,teams,title){
+function frame(c,t,teams,title,width=480,height=270){
+  // Keep the original camera center and reveal more stadium around it.
+  const pad=Math.floor((width-480)/2),sky=Math.floor((height-270)/2);
+  const start=-pad,end=width-pad,bottom=height-sky;
+  c.save();c.translate(pad,sky);
   const home=t>=3.25,k=teams[+home],u=home?t-3.25:t;
   const rect=(x,y,b,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.round(b),Math.round(h));};
   function label(s,x,y,size,col=ice,align='center',max=470){
@@ -33,33 +37,33 @@ function frame(c,t,teams,title){
     c.fillText(s,Math.round(x),Math.round(y),max);
   }
   const color=k.primary;
-  rect(0,0,480,270,ink);
-  for(let y=0;y<62;y+=3)rect(0,y,480,3,'hsl(219,48%,'+(11+y*.41)+'%)');
+  rect(start,-sky,width,height,ink);
+  for(let y=-sky;y<62;y+=3)rect(start,y,width,3,'hsl(219,48%,'+(11+Math.max(y,0)*.41)+'%)');
   for(const x of [39,105,334,400]){
     rect(x+17,23,4,38,ink);rect(x-3,13,42,18,ink);
     c.shadowColor='#b2eaff';c.shadowBlur=9;
     for(let n=0;n<16;n++)rect(x+n%8*5,16+Math.floor(n/8)*7,4,5,ice);
     c.shadowBlur=0;
   }
-  rect(0,44,480,105,'#111c31');
+  rect(start,44,width,105,'#111c31');
   for(let row=0;row<13;row++){
     const y=49+row*7;
-    rect(0,y+4,480,2,'#24354b');
-    for(let i=0;i<98;i++){
-      const h=(i*133+row*71+i*row*3)%97,x=i*5+(row%2)*2;
+    rect(start,y+4,width,2,'#24354b');
+    for(let i=Math.floor(start/5);i<end/5+1;i++){
+      const h=((i*133+row*71+i*row*3)%97+97)%97,x=i*5+(row%2)*2;
       const j=y-(Math.sin(9*t+h)>.58?2:0);
       rect(x,j,3,4,[color,'#64839c','#acbdcb',color,'#4a596d'][h%5]);
       rect(x+1,j-2,2,2,h%2?'#cf9877':'#795044');
       if((h+i*row+Math.floor(t*6))%353===0){rect(x-2,j,6,1,ice);rect(x,j-2,1,5,ice);}
     }
   }
-  rect(0,71,480,14,ink);rect(0,73,480,10,color);
-  for(let x=-75-(t*22)%88;x<500;x+=88)label(k.code+'  > > >',x,81,8,contrast(color));
-  rect(0,132,480,24,'#24334a');rect(0,152,480,4,ice);
-  for(let y=156;y<270;y++)rect(0,y,480,1,(y>>3)%2?'#21614c':'#246950');
-  for(let y=160;y<270;y++){
+  rect(start,71,width,14,ink);rect(start,73,width,10,color);
+  for(let x=-75-88*Math.ceil(pad/88)-(t*22)%88;x<end+20;x+=88)label(k.code+'  > > >',x,81,8,contrast(color));
+  rect(start,132,width,24,'#24334a');rect(start,152,width,4,ice);
+  for(let y=156;y<bottom;y++)rect(start,y,width,1,(y>>3)%2?'#21614c':'#246950');
+  for(let y=160;y<bottom;y++){
     for(const sign of [-1,1])rect(239+sign*(52+(y-160)*1.67),y,3,1,'#cadfd5');
-    if(y%13===0)for(let n=-5;n<=5;n++)rect(238+n*(23+(y-160)*.39),y,5,1,'#a5d0c0');
+    if(y%13===0)for(let n=-Math.ceil(width/46);n<=Math.ceil(width/46);n++)rect(238+n*(23+(y-160)*.39),y,5,1,'#a5d0c0');
   }
   rect(165,88,150,68,ink);rect(170,92,140,64,color);
   rect(180,107,120,49,'#070e1c');
@@ -129,16 +133,16 @@ function frame(c,t,teams,title){
   label(home?'HOME  /  TAKING THE FIELD':'AWAY  /  TAKING THE FIELD',left+86,222,8,gold,'left',164);
   label(k.name,left+86,243,17,ice,'left',160);
   if(t>5.85){
-    rect(0,202,480,68,ink);rect(0,202,480,2,gold);
+    rect(start,202,width,bottom-202,ink);rect(start,202,width,2,gold);
     label('KICKOFF',240,224,11,gold);
     label(teams[0].code+'   AT   '+teams[1].code,240,250,22);
   }
   const wipe=(t-3.06)/.36;
   if(wipe>=0&&wipe<1){
-    const left=wipe*1120-600;
-    rect(left,0,600,270,ink);rect(left+580,0,20,270,gold);
+    const left=start+wipe*(width*2+160)-width-120;
+    rect(left,-sky,width+120,height,ink);rect(left+width+100,-sky,20,height,gold);
   }
-  c.globalAlpha=clamp(Math.max(1-t*5,(t-6.65)/.35));rect(0,0,480,270,ink);c.globalAlpha=1;
+  c.globalAlpha=clamp(Math.max(1-t*5,(t-6.65)/.35));rect(start,-sky,width,height,ink);c.globalAlpha=1;c.restore();
 }
 let playing=false;
 function show(m,week,go){
@@ -164,13 +168,14 @@ function show(m,week,go){
     box.style.cssText='position:fixed;inset:0;z-index:2147483646;background:#091628;display:grid;place-items:center;touch-action:none';
     const screen=d.createElement('canvas');
     screen.width=480;screen.height=270;
-    screen.style.cssText='width:100%;height:100%;position:absolute;object-fit:contain;image-rendering:pixelated';
+    screen.style.cssText='width:100%;height:100%;position:absolute;inset:0;image-rendering:pixelated';
     const c=screen.getContext('2d',{alpha:false});
     if(!c)return false;
     c.imageSmoothingEnabled=false;
     const button=d.createElement('button');
-    button.textContent='SKIP  ›';
-    button.style.cssText='position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));background:#091628de;color:white;font:bold 14px monospace;padding:0 16px;min-height:44px;border:1px solid #ffffff90;touch-action:manipulation';
+    button.className='rbc-ui-btn';
+    button.textContent='SKIP >';
+    button.style.cssText='position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));font:14px RBCOperator8,monospace;padding:0 14px;min-height:44px;touch-action:manipulation';
     button.onclick=finish;
     for(const type of ['click','pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','keydown'])
       box.addEventListener(type,e=>{e.stopPropagation();if(e.key==='Escape')finish();});
@@ -189,7 +194,15 @@ function show(m,week,go){
       const t=(now-start)/1000;
       if(t>=7)return finish();
       try{
-        if(t-previous>=.032){frame(c,t,teams,title);previous=t;}
+        if(t-previous>=.032){
+          const vw=box.clientWidth||480,vh=box.clientHeight||270;
+          const fit=w.RBC27Display?.fit(vw,vh,1,true);
+          const width=fit?.guiWidth||480,height=fit?.guiHeight||270;
+          if(screen.width!==width||screen.height!==height){
+            screen.width=width;screen.height=height;c.imageSmoothingEnabled=false;
+          }
+          frame(c,t,teams,title,width,height);previous=t;
+        }
         raf=w.requestAnimationFrame(tick);
       }catch(_){finish();}
     }

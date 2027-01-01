@@ -26,7 +26,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#392751}
   display:flex;gap:10px;align-items:center;box-sizing:border-box;width:min(360px,calc(100% - 20px));padding:10px 12px;
   color:#fff;background:#3b2850;border:3px solid #fff;box-shadow:-3px 3px #5c5c5c;font:11px/1.6 RBUPixel,monospace;text-transform:uppercase}
 #tip[hidden]{display:none}
-#tip button{flex:none;width:32px;height:32px;color:#fff;background:#3b2850;border:3px solid #fff;font:inherit}
+#tip button{flex:none;width:32px;height:32px;font:inherit}
+body button{background:#182c63;color:white;border:3px solid white;border-radius:0;box-shadow:-3px 3px #05060a;
+ clip-path:polygon(3px 0,calc(100% - 3px) 0,calc(100% - 3px) 2px,100% 2px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) calc(100% + 3px),0 calc(100% + 3px),0 100%,-3px 100%,-3px 6px,0 6px,0 3px,3px 3px)}
+body button:active{translate:-3px 3px;box-shadow:none}
+body button:focus-visible{border-color:#ffd84a}
 </style>
 </head>
 <body>
@@ -39,7 +43,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#392751}
   gameUrl.searchParams.set("displayBuild", "3.1.0");
   var recovery = document.createElement("button");
   recovery.textContent = "RETRY LOADING";
-  recovery.style.cssText = "position:fixed;z-index:100;top:max(12px,env(safe-area-inset-top));right:max(20px,env(safe-area-inset-right));background:#392751;color:white;border:2px solid white;padding:8px;font:12px monospace";
+  recovery.style.cssText = "position:fixed;z-index:100;top:max(12px,env(safe-area-inset-top));right:max(20px,env(safe-area-inset-right));padding:8px;font:12px monospace";
   recovery.hidden = true;
   document.body.appendChild(recovery);
   var bootStarted=Date.now(),bootReady=false;
