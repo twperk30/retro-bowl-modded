@@ -21,6 +21,12 @@ for(const [time,vw,vh,width,height] of [[1,844,390,584,270],[500,1024,768,480,36
  assert.equal(kicks,0);
 }
 assert.equal(skip.className,'rbc-ui-btn');
+assert.match(skip.style.cssText,/--rbc-ui-fill:#182c63/);
+assert.match(skip.style.cssText,/--rbc-ui-line:#fff/);
+assert.match(skip.style.cssText,/--rbc-ui-shadow:#05060a/);
+assert.doesNotMatch(html,/js\/button-theme\.js/);
+const kit=html.match(/src="(js\/p6a00[^?"]+)/)[1];
+assert.doesNotMatch(fs.readFileSync(require.resolve('../game/'+kit),'utf8'),/#182c63/i);
 skip.onclick();watchdog();raf(7100);
 assert.equal(kicks,1);assert.equal(removed,1);
 assert(w.RBTunnel.show(m,7,()=>kicks++));raf(7100);watchdog();assert.equal(kicks,2);
@@ -34,17 +40,3 @@ vm.runInNewContext(js('booth'),{window:w});
 assert(w.RBBooth.has('nflespn'));assert(!w.RBBooth.has('nflnbc'));
 assert.equal(Buffer.from(w.RBBooth.read('nflespn')).toString(),'abc');
 console.log('College/NFL tunnel, uniforms, skip, timeout, isolation and device-local pack passed');
-
-const g=w.global={gmlc_background:123,gmlc_shadow:456,gmlc_buttons:789};
-const normal={gmlactive:1,gmlcolour:123,gmlcolour_text:0};
-const draw=b=>[b.gmlcolour,b.gmlcolour_text,g.gmlc_shadow];
-const obj={pName:'obj_button',DrawGUI:draw},swatch={pName:'obj_button_color',DrawGUI:draw};
-const bad={pName:'obj_button_9s',DrawGUI(){throw Error('draw failed')}};
-w.JSON_game={GMObjects:[obj,swatch,bad]};
-vm.runInNewContext(js('button-theme'),{window:w});
-assert.deepEqual(obj.DrawGUI(normal),[0x632c18,0xffffff,0]);
-assert.deepEqual(obj.DrawGUI({...normal,gmlcolour:99}),[99,0,0]);
-assert.deepEqual(obj.DrawGUI({...normal,gmlactive:0}),[123,0,456]);
-assert.throws(()=>bad.DrawGUI(normal),/draw failed/);
-assert.deepEqual(swatch.DrawGUI(normal),[123,0,456]);
-console.log('Responsive entrance and native button tint isolation passed');

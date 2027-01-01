@@ -51,6 +51,7 @@
 
   // Newest first. Each release owns a short page in the in-game log.
   const updates=[
+    ['3.1.2','BUTTONS','Menus and game controls use their original layouts and colors again. Only Skip during team entrances keeps the navy pixel design.'],
     ['3.1.1','FULL SCREEN','Team entrances now fill the field of view on wide phones and tablets. Look for navy buttons with white pixel borders and black shadows.'],
     ['3.1','TEAM ENTRANCES','Watch both teams run out before kickoff or tap Skip. Open Voices to import optional touchdown calls for late lead changes. Clips stay on this device.'],
     ['3.1','COMMENTARY','Skip the opening call, hear third-down distance and late lead changes, and listen for special NFL playoff calls. Broadcasts vary the pace of the same voice. Turn on Commentary and Sound FX.'],
@@ -74,7 +75,7 @@
   ];
   // The installed version ships with this script. Only a button press fetches
   // the published manifest. A development build precedes its stable release.
-  const running='3.1.1';
+  const running='3.1.2';
   function versionParts(value){
     const m=typeof value==='string'&&/^(\d+)\.(\d+)\.(\d+)(?:-dev(\d+))?$/.exec(value);
     if(!m)throw Error('Invalid build');

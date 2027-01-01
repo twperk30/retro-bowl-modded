@@ -175,7 +175,12 @@ function show(m,week,go){
     const button=d.createElement('button');
     button.className='rbc-ui-btn';
     button.textContent='SKIP >';
-    button.style.cssText='position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));font:14px RBCOperator8,monospace;padding:0 14px;min-height:44px;touch-action:manipulation';
+    // Keep this treatment local to the tunnel. The UI kit supplies the
+    // stepped frame and pressed state without changing other screens.
+    button.style.cssText='--rbc-ui-fill:#182c63;--rbc-ui-line:#fff;--rbc-ui-shadow:#05060a;--rbc-ui-shadow-dark:#000;'+
+      '--rbc-gp:clamp(1.25px,0.56vmin,2px);position:absolute;right:max(14px,env(safe-area-inset-right));'+
+      'bottom:max(12px,env(safe-area-inset-bottom));font:clamp(11px,3.4vmin,16px) RBCOperator8,monospace;'+
+      'padding:0 12px;min-height:44px;touch-action:manipulation';
     button.onclick=finish;
     for(const type of ['click','pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','keydown'])
       box.addEventListener(type,e=>{e.stopPropagation();if(e.key==='Escape')finish();});
