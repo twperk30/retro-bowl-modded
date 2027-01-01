@@ -107,7 +107,7 @@ function frame(c,t,data,width=480,height=270){
       label(team.qb.toUpperCase(),x+106,135,13,white,194);
       label('QB   /   '+team.ovr+' OVR',x+106,154,9,teal);
       label('SEASON PASSING',x+106,177,8);
-      label(team.yards+' YDS   '+team.td+' TD   '+team.int+' INT',x+106,197,10,t>=12.2?gold:white,196);
+      label(Math.round(team.yards)+' YDS   '+team.td+' TD   '+team.int+' INT',x+106,197,10,t>=12.2?gold:white,196);
     });
   }else if(t<20.2&&!others.length){
     label('DESK PICKS',240,58,17);

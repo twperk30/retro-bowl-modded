@@ -20,7 +20,16 @@ for(let week=1;week<=22;week++){
  assert(show);assert.equal(show.slate.length,state.weeks[week-1].length);
  assert.deepEqual(api.build(state),show);
  if(week===1)assert(!show.ticker.some(line=>line.startsWith('FINAL')));
- if(week===7)module.exports=show;
+ if(week===7){
+   module.exports=show;
+   const sample=structuredClone(show),lines=[];
+   sample.featured.home.yards=3584.1766004980664;
+   sample.featured.away.yards=2155.9;
+   api.frame({...ctx,fillText:s=>lines.push(s)},11,sample,584,270);
+   assert(lines.some(s=>s.startsWith('3584 YDS ')));
+   assert(lines.some(s=>s.startsWith('2156 YDS ')));
+   assert.equal(sample.featured.home.yards,3584.1766004980664);
+ }
  if(week<=18&&!C.game(state)){
    bye=true;assert(show.stories.some(([tag])=>tag==='BYE WEEK'));
  }
