@@ -425,7 +425,10 @@
   R.hook('window.rb_crowd_theme',OWNER,function(native){
     return function(context,home,away){
       var venue=proVenue(home,away);
-      return (venue && proTheme(venue,home,away)) || native.apply(this,arguments);
+      if(venue)return proTheme(venue,home,away)||native.apply(this,arguments);
+      const base=native.apply(this,arguments);
+      if(base?.mode==='split'||!root.RBStadium)return base;
+      return root.RBStadium.describe(R.master(),[away,home],context,arguments[3]?.[0])?.theme||base;
     };
   });
   function teamColors(team) {

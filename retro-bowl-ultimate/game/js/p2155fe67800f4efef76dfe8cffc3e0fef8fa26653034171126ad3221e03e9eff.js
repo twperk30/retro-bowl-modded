@@ -399,7 +399,7 @@
     }
   }
   // Results never advance the schedule. The existing report remains underneath.
-  function showFinal(names,score,side,league,week,ot=false){
+  function showFinal(names,score,side,league,week,ot=false,stadium=null){
     if(!score?.every(n=>Number.isInteger(n)&&n>=0)||score.length!==2||
        ![0,1].includes(side)||R.online()||!root.document?.body)return;
     const d=root.document;
@@ -427,7 +427,14 @@
     dialog.querySelector('button').onclick=()=>dialog.close();
     dialog.onclose=()=>dialog.remove();
     d.body.append(dialog);
-    try{dialog.showModal();}catch(e){dialog.remove();}
+    try{dialog.showModal();}catch(e){dialog.remove();return;}
+    if(stadium){
+      if(stadium.title)dialog.querySelector('header').textContent=stadium.title+'  /  FINAL'+(ot?' • OT':'');
+      if(root.RBStadium?.upset(stadium,score)){
+        dialog.querySelector('h2').textContent=side===1?'UPSET VICTORY':'HOME UPSET';
+        try{root.RBStadium.storm(dialog,stadium);}catch(_){}
+      }
+    }
   }
   function collegeFinal(m,teams,score,side,ot){
     if(!m||!teams||!score||R.online()||root.global?.rbCareerHS||m.rbHS||
@@ -438,7 +445,9 @@
   R.matchEnd.listen('college/final',{
     before(ctx){
       const c=ctx.inst?.gmlteam_score?ctx.inst:R.controller();
-      return collegeFinal(R.master(),c?.gmlteam,c?.gmlteam_score,Number(c?.gmlhuman_team),c?.gmlquarter>4);
+      const result=collegeFinal(R.master(),c?.gmlteam,c?.gmlteam_score,Number(c?.gmlhuman_team),c?.gmlquarter>4);
+      if(result)result.push(root.RBStadium?.describe(R.master(),c.gmlteam));
+      return result;
     },
     after(ctx,result){if(result)showFinal(...result);}
   });

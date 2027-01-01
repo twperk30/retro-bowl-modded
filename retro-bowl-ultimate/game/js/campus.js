@@ -62,7 +62,7 @@ function slate(m){
         w:+get(t,'wins')||0,l:+get(t,'losses')||0});
     });
     const games=choose(pending.filter(g=>teams.has(g.a)&&teams.has(g.h))
-      .map(g=>({away:teams.get(g.a),home:teams.get(g.h),rival:g.rival})),year,week);
+      .map(g=>({away:teams.get(g.a),home:teams.get(g.h),rival:w.RBStadium?.rivalry(teams.get(g.a).name,teams.get(g.h).name,g.rival)??g.rival})),year,week);
     if(games.length){
       archive.weeks[week]=games;
       w.ds_map_set(holder,key,JSON.stringify(archive));

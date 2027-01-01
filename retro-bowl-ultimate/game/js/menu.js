@@ -51,6 +51,8 @@
 
   // Newest first. Each release owns a short page in the in-game log.
   const updates=[
+    ['3.3','STADIUM ATMOSPHERE','College rivalry games and ranked matchups bring whiteouts, blackouts, stripes or checkerboards. The entrance follows kickoff lighting. Neutral crowds stay split.'],
+    ['3.3','HOME UPSETS','Watch the field fill up after a home team beats a top-ten visitor while unranked or ranked at least 15 places lower. Continue immediately or watch the celebration.'],
     ['3.2','COLLEGE GAMEDAY','Coach: League > News > GameDay. Player: Football > League > View League. Watch the weekly host reveal and picks or skip to the results.'],
     ['3.2','HEISMAN NIGHT','Open GameDay after the award is decided to watch the latest trophy presentation. Older saves without finalists show the winner directly.'],
     ['3.1.2','BUTTONS','Menus and game controls use their original layouts and colors again. Only Skip during team entrances keeps the navy pixel design.'],

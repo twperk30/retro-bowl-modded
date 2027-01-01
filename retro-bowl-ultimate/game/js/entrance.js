@@ -25,7 +25,7 @@ function contrast(hex){
   const rgb=parseInt(hex.slice(1),16);
   return (rgb>>16)*.3+((rgb>>8)&255)*.59+(rgb&255)*.11>150?ink:ice;
 }
-function frame(c,t,teams,title,width=480,height=270){
+function frame(c,t,teams,title,width=480,height=270,stadium=null){
   // Keep the original camera center and reveal more stadium around it.
   const pad=Math.floor((width-480)/2),sky=Math.floor((height-270)/2);
   const start=-pad,end=width-pad,bottom=height-sky;
@@ -38,10 +38,11 @@ function frame(c,t,teams,title,width=480,height=270){
   }
   const color=k.primary;
   rect(start,-sky,width,height,ink);
-  for(let y=-sky;y<62;y+=3)rect(start,y,width,3,'hsl(219,48%,'+(11+Math.max(y,0)*.41)+'%)');
+  const [hue,saturation,light]=stadium?.sky||[219,48,11];
+  for(let y=-sky;y<62;y+=3)rect(start,y,width,3,'hsl('+hue+','+saturation+'%,'+(light+Math.max(y,0)*.41)+'%)');
   for(const x of [39,105,334,400]){
     rect(x+17,23,4,38,ink);rect(x-3,13,42,18,ink);
-    c.shadowColor='#b2eaff';c.shadowBlur=9;
+    c.shadowColor='#b2eaff';c.shadowBlur=stadium?.night?14:9;
     for(let n=0;n<16;n++)rect(x+n%8*5,16+Math.floor(n/8)*7,4,5,ice);
     c.shadowBlur=0;
   }
@@ -52,7 +53,8 @@ function frame(c,t,teams,title,width=480,height=270){
     for(let i=Math.floor(start/5);i<end/5+1;i++){
       const h=((i*133+row*71+i*row*3)%97+97)%97,x=i*5+(row%2)*2;
       const j=y-(Math.sin(9*t+h)>.58?2:0);
-      rect(x,j,3,4,[color,'#64839c','#acbdcb',color,'#4a596d'][h%5]);
+      const base=[color,'#64839c','#acbdcb',color,'#4a596d'][h%5];
+      rect(x,j,3,4,stadium?w.RBStadium.shirt(stadium,teams,x,base):base);
       rect(x+1,j-2,2,2,h%2?'#cf9877':'#795044');
       if((h+i*row+Math.floor(t*6))%353===0){rect(x-2,j,6,1,ice);rect(x,j-2,1,5,ice);}
     }
@@ -125,7 +127,11 @@ function frame(c,t,teams,title,width=480,height=270){
     if(y<420)runner(x,y,.53+depth*2.9,n,time*15+n*2);
   }
   rect(154,7,172,23,ink);rect(154,29,172,2,gold);
-  label(title,240,22,11,gold,'center',158);
+  label(stadium?.title||title,240,22,11,gold,'center',158);
+  if(stadium?.banner){
+    rect(141,32,198,12,ink);
+    label(stadium.banner,240,41,8,ice,'center',188);
+  }
   const left=-Math.round(330*(1-clamp((u-.22)*4))**2);
   rect(left+12,208,245,45,ink);rect(left+12,208,5,45,gold);
   rect(left+17,208,60,45,color);
@@ -134,7 +140,7 @@ function frame(c,t,teams,title,width=480,height=270){
   label(k.name,left+86,243,17,ice,'left',160);
   if(t>5.85){
     rect(start,202,width,bottom-202,ink);rect(start,202,width,2,gold);
-    label('KICKOFF',240,224,11,gold);
+    label(stadium?.title?title+'   /   KICKOFF':'KICKOFF',240,224,11,gold);
     label(teams[0].code+'   AT   '+teams[1].code,240,250,22);
   }
   const wipe=(t-3.06)/.36;
@@ -161,6 +167,7 @@ function show(m,week,go){
   };
   try{
     const teams=[kit(m,0),kit(m,1)];
+    const stadium=week?null:w.RBStadium?.describe(m,m.gmlteam);
     const title=week>=19?['WILD CARD','DIVISIONAL ROUND','CONFERENCE FINAL','CHAMPIONSHIP'][week-19]:
       (week?'NFL':'COLLEGE')+'  /  WEEK '+(week||m.gmlweek||1);
     const d=w.document;
@@ -206,7 +213,7 @@ function show(m,week,go){
           if(screen.width!==width||screen.height!==height){
             screen.width=width;screen.height=height;c.imageSmoothingEnabled=false;
           }
-          frame(c,t,teams,title,width,height);previous=t;
+          frame(c,t,teams,title,width,height,stadium);previous=t;
         }
         raf=w.requestAnimationFrame(tick);
       }catch(_){finish();}
