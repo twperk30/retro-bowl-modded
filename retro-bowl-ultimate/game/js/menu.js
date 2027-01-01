@@ -51,6 +51,7 @@
 
   // Newest first. Each release owns a short page in the in-game log.
   const updates=[
+    ['3.4','SELECTION SUNDAY','College GameDay > Playoff Picture follows your 4, 8, 12 or 24-team bracket. Track title races, poll changes and the first four out. Watch Selection Sunday once the field is set.'],
     ['3.4','PLAYOFF PICTURE','From Week 2, skip or finish Sunday Report and tap Playoff Picture for both conferences. Your team is gold when in the top seven. DIV means division leader and WC means wild card.'],
     ['3.3.1','SUNDAY REPORT FIX','Both quarterbacks now show whole passing yards so touchdowns and interceptions stay readable. Saved stats are unchanged.'],
     ['3.3','SUNDAY REPORT','NFL players can watch from the weekly screen. In Franchise, open NFL > Report or GameDay > Sunday Report. Skip to see all picks, or replay the show.'],

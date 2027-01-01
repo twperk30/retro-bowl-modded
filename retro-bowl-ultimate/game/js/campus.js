@@ -228,13 +228,16 @@ function frame(c,t,data,award=false,width=480,height=270){
   r(-pad,267+top,width*clamp(t/duration),3,gold);
   c.restore();
 }
+function picture(m){
+  try{return w.RBSelection?.build(m);}catch(e){console.warn('Playoff picture',e);return null;}
+}
 let active=false;
 function open(m,pro=null){
   if(active||R.online()||(!pro&&!eligible(m)))return;
   const d=w.document,dialog=d.createElement('dialog');
   let data;
-  try{data=pro||{...slate(m),prize:awards(m)};}catch(e){console.warn('College broadcast',e);return;}
-  const {games,week,prize}=data;
+  try{data=pro||{...slate(m),prize:awards(m),cfp:picture(m)};}catch(e){console.warn('College broadcast',e);return;}
+  const {games,week,prize,cfp}=data;
   const prev=d.activeElement;
   dialog.style.cssText='position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:#09132a;color:white;font:clamp(10px,2.6vmin,16px) RBCOperator8,monospace;overflow:hidden;touch-action:manipulation';
   dialog.setAttribute('aria-label',pro?'Sunday Report':'College GameDay');
@@ -264,6 +267,17 @@ function open(m,pro=null){
     el('div',menu,'SATURDAY  /  WEEK '+week,'color:#53e7cb;margin:1vmin 0 2vmin');
     el('h1',menu,'COLLEGE GAMEDAY','font-size:5vmin;color:#ffcf61;margin:2vmin');
     const controls=el('div',menu,'','display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:4vmin auto');
+    if(cfp){
+      el('div',menu,'CFP  /  '+w.RBSelection.format(cfp),'color:'+mint);
+      if(result==='bracket'){
+        if(cfp.final)btn(controls,'REPLAY',()=>play(false,true));
+        btn(controls,'GAMEDAY',()=>desk()).focus();
+        btn(controls,'BACK',close);
+        return w.RBSelection.panel(menu,cfp,el);
+      }
+      if(cfp.final)btn(controls,'SELECTION SUNDAY',()=>play(false,true));
+      btn(controls,'PLAYOFF PICTURE',()=>desk('bracket'));
+    }
     if(games.length)btn(controls,result==='show'?'REPLAY':'WATCH PICKS',()=>play(false));
     if(prize)btn(controls,'HEISMAN',()=>play(true));
     btn(controls,'BACK',close);
@@ -285,13 +299,13 @@ function open(m,pro=null){
       el('p',menu,prize?'Latest Heisman ceremony available.':'The ceremony unlocks when the Heisman winner is announced.','line-height:1.8;color:#bbcee3');
     }
   }
-  function play(award){
+  function play(award,selection=false){
     stop();
-    const id=epoch,short=!pro&&(award?prize.finalists.length!==3:games.length<3);
-    const offset=short?(award?4.5:7.35):0,end=pro?29.5:award?11.3:26.9;
+    const id=epoch,short=!selection&&!pro&&(award?prize.finalists.length!==3:games.length<3);
+    const offset=short?(award?4.5:7.35):0,end=selection?24:pro?29.5:award?11.3:26.9;
     const screen=el('canvas',dialog,'','position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated');
     const c=screen.getContext('2d');
-    const finish=()=>{if(epoch===id)desk(award?'prize':'show');};
+    const finish=()=>{if(epoch===id)desk(selection?'bracket':award?'prize':'show');};
     if(!c)return finish();
     const corner='position:absolute;top:max(6px,env(safe-area-inset-top));font-size:clamp(9px,2.1vmin,13px);';
     btn(dialog,'SKIP',finish,corner+'right:max(9px,env(safe-area-inset-right));').focus();
@@ -308,7 +322,7 @@ function open(m,pro=null){
       start=w.performance.now()-Math.max(0,last-offset)*1000;
     }
     try{
-      player=new w.Audio(pro?'sunday.mp3?v=3.3':(award?'trophy':'campus')+(short?'-short':'')+'.mp3?v=3.2');
+      player=new w.Audio(selection?'selection.mp3?v=3.4':pro?'sunday.mp3?v=3.3':(award?'trophy':'campus')+(short?'-short':'')+'.mp3?v=3.2');
       player.muted=muted;player.onended=finish;player.onerror=fallback;
       player.play()?.catch(fallback);
     }catch(_){fallback();}
@@ -322,7 +336,8 @@ function open(m,pro=null){
           if(screen.width!==fit.guiWidth||screen.height!==fit.guiHeight){
             screen.width=fit.guiWidth;screen.height=fit.guiHeight;
           }
-          if(pro)w.RBSunday.frame(c,t,data,screen.width,screen.height);
+          if(selection)w.RBSelection.frame(c,t,cfp,screen.width,screen.height);
+          else if(pro)w.RBSunday.frame(c,t,data,screen.width,screen.height);
           else frame(c,t,data,award,screen.width,screen.height);
           last=t;moved=now;
         }else if(!silent&&now-moved>2500)fallback();
@@ -336,6 +351,6 @@ function open(m,pro=null){
 }
 w.RBCampus={eligible,open,frame,choose,slate,awards};
 R.week?.listen('campus/picks',{after:({master:m})=>{
-  try{if(eligible(m)&&m.gmlweek>0)slate(m);}catch(e){console.warn('College picks',e);}
+  try{if(eligible(m)&&m.gmlweek>0){slate(m);picture(m);}}catch(e){console.warn('College picks',e);}
 }});
 })(window);
