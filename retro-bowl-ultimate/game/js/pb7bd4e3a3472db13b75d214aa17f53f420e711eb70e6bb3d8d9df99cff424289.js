@@ -751,8 +751,15 @@
         if(['yards','touchdowns','int'].includes(key)&&
           (key==='int'?!['DL','OLB','MLB','DB','S'].includes(p.pos):!['QB','RB','WR','TE'].includes(p.pos)))continue;
         const label=key==='yards'||key==='touchdowns'?(p.pos==='QB'?'pass_':'rec_')+key:key;
-        const value=Number(stats?.[key]);
+        if(key==='completions'&&p.pos!=='QB'||key==='receptions'&&!['RB','WR','TE'].includes(p.pos))continue;
+        const value=Number(stats?.[key]??(['completions','receptions'].includes(key)?stats?.complete:0));
         if(!Number.isFinite(value)||value<=0)continue;
+        if(scope==='game'){
+          const team=s.rbTeamRecords??={},tag=club+':'+label;
+          const prior=book['game:'+label];
+          if(!team[tag]&&prior?.club===club)team[tag]=prior;
+          if(!team[tag]||value>team[tag].value)team[tag]={value,id:p.id,name:p.name,year:s.year,week:s.week};
+        }
         const id=scope+':'+label,old=book[id];
         if(!old||value>old.value)book[id]={value,id:p.id,name:p.name,pos:p.pos,club,year:s.year,week:s.week};
       }

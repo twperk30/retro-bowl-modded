@@ -669,17 +669,17 @@
     if(!rows.length)out+=t('No eligible players.',10,120,460,30,9,muted,'center');
     return {title:'TEAM ROSTER',extra:out,footer:btn('PREV',()=>{f.playerPage=(page+pages-1)%pages;H.refresh();},153,237,95,28,'j-tab')+t((page+1)+'/'+pages,250,237,90,28,8,gold,'center')+btn('NEXT',()=>{f.playerPage=(page+1)%pages;H.refresh();},350,237,120,28,'j-tab')};
   });
-  H.page('nflRecords',x=>{
-    const f=H.frame(),s=!x.preview&&root.RBC27ProLeague.state(),scopes=['game','season','career'];
-    const tab=Math.max(0,Math.min(2,f.recTab||0)),scope=scopes[tab],book={...(s?.rbRecordBook||{})};
-    const keys=['pass_yards','pass_touchdowns','completions','rush_yards','rush_touchdowns','rec_yards','rec_touchdowns','receptions','tackles','sacks','int'];
+  function leagueBook(s,scope){
+    const book={...(s?.rbRecordBook||{})};
+    const keys=recordKeys;
     // Older saves: recover available current-player totals, never invent missing years.
     (s?.teams||[]).forEach((team,club)=>team.forEach(p=>{
       const stats=scope==='game'?p.lastGame:scope==='season'?p.seasonStats:p.careerStats;
       for(const k of keys){
         if(k.startsWith('pass_')&&p.pos!=='QB'||k.startsWith('rec_')&&!['RB','WR','TE'].includes(p.pos)||k==='int'&&!['DL','OLB','MLB','DB','S'].includes(p.pos))continue;
         const key=k.replace(/^pass_/,'').replace(/^rec_/,'');
-        const v=Number(stats?.[k]??stats?.[key]),id=scope+':'+k;
+        if(k==='completions'&&p.pos!=='QB'||k==='receptions'&&!['RB','WR','TE'].includes(p.pos))continue;
+        const v=Number(stats?.[k]??stats?.[key]??(['completions','receptions'].includes(k)?stats?.complete:0)),id=scope+':'+k;
         if(Number.isFinite(v)&&v>0&&(!book[id]||v>book[id].value))book[id]={value:v,name:p.name,club,id:p.id};
       }
     }));
@@ -687,6 +687,13 @@
       const id=scope+':'+key;
       if(!book[id]||Math.round(book[id].value)<=row[1])book[id]={name:row[0],value:row[1],historical:true};
     }
+    return book;
+  }
+  const recordKeys=['pass_yards','pass_touchdowns','completions','rush_yards','rush_touchdowns','rec_yards','rec_touchdowns','receptions','tackles','sacks','int'];
+  root.rbLeagueBook=leagueBook;
+  H.page('nflRecords',x=>{
+    const f=H.frame(),s=!x.preview&&root.RBC27ProLeague.state(),scopes=['game','season','career'];
+    const tab=Math.max(0,Math.min(2,f.recTab||0)),scope=scopes[tab],book=leagueBook(s,scope),keys=recordKeys;
     const page=Math.max(0,Math.min(1,f.recPage||0));
     let out='';
     ['GAME','SEASON','CAREER'].forEach((label,i)=>{out+=btn(label,()=>{f.recTab=i;f.recPage=0;H.refresh();},10+i*154,35,148,29,i===tab?'j-selected':'j-tab');});

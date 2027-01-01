@@ -377,7 +377,7 @@
       g.rbCollegeExhibition || g.rbCareerHS || root.RBC27Career?.onlineBusy?.())
       return done(null,'Match unavailable');
     const window=primetime(s,game);
-    const run=session={master:m,week:s.week,done,coachMode:!!s.rbYou,venue:venue(s),primetime:window,side:game.home===s.user?1:0,wait:0,crowd:options.crowd,
+    const run=session={league:s,clubs:[game.away,game.home],master:m,week:s.week,done,coachMode:!!s.rbYou,venue:venue(s),primetime:window,side:game.home===s.user?1:0,wait:0,crowd:options.crowd,
       saved:{},maps:[],lists:[],units:new Map(),
       scorebug:s.scorebug==='original'?'rb':window?.broadcast||broadcasts[Math.floor(Math.random()*broadcasts.length)]};
     try{
@@ -465,5 +465,5 @@
     if(result)showFinal(...result);
   };
   R.showFinal=showFinal;
-  root.RBC27FranchiseMatch={play,broadcastWeek:()=>valid()?session.week:0,crowd:()=>valid()?session.crowd:undefined,active:()=>!!valid(),coachMode:()=>!!valid()&&session.coachMode,unit,opponentRoster,venue,field,exhibitionTeams,exhibitionVenue,onlineVenue,preloadOnline,teamInfo,logoUrl,logoUrlReady,primetime,primetimeGames,debugScorebug,scorebug,overtimeMode,matchVenue,hashRows};
+  root.RBC27FranchiseMatch={recordState:()=>valid()?{league:session.league,clubs:session.clubs}:null,play,broadcastWeek:()=>valid()?session.week:0,crowd:()=>valid()?session.crowd:undefined,active:()=>!!valid(),coachMode:()=>!!valid()&&session.coachMode,unit,opponentRoster,venue,field,exhibitionTeams,exhibitionVenue,onlineVenue,preloadOnline,teamInfo,logoUrl,logoUrlReady,primetime,primetimeGames,debugScorebug,scorebug,overtimeMode,matchVenue,hashRows};
 })(window);
