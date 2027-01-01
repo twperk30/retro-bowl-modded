@@ -659,6 +659,8 @@
         return scheduleBox(s.weeks[page]);
       }
       top('LEAGUE');
+      if(root.RBSunday&&s.phase==='season'&&!R.online())
+        btn('REPORT',102,8,79,()=>root.RBSunday.open(s),28);
       btn('ROSTERS',384,8,90,()=>{leagueBack='standings';go('league_pick');},28);
       // An embedded league's host may add a NEWS button (host.news(s)).
       if(host&&host.news)btn('NEWS',6,8,90,()=>host.news(s),28);
@@ -1185,6 +1187,7 @@
       });
       label('MATCHUP TIP',10,193,460,8,gold);
       label(tip,10,207,460,8);
+      if(root.RBSunday)btn('SUNDAY REPORT',110,232,174,()=>root.RBSunday.open(state),32);
       btn('PREGAME',362,232,108,back,32);
     },back,'',undefined,embedded);
   }
@@ -1227,6 +1230,8 @@
         btn('PLAY GAME',228,160,116,()=>exit(actions.play),30);
         btn('QUICK SIM',350,160,118,()=>exit(actions.sim),30);
         btn('SETTINGS',112,195,110,()=>exit(actions.settings),28);
+        if(root.RBSunday&&state.phase==='season'&&!R.online())
+          btn('SUNDAY REPORT',228,195,240,()=>root.RBSunday.open(state),28);
       }else{
         const entries={TEAM:[['DEPTH CHART','depth'],['SCHEDULE','schedule'],['PRACTICE','practice'],['TEAM ROSTER','roster']],PLAYER:[['ATTRIBUTES','player'],['ABILITIES','signature'],['STATISTICS','proStats'],['CONTRACT','contractInfo'],['CAREER LEGACY','legacy']],LEAGUE:[['STANDINGS','nflStandings'],['LEAGUE ROSTERS','nflRosterTeams'],['AWARDS','nflLeagueAwards'],['RECORDS','nflRecords']],PHONE:[['MESSAGES','messages'],['NEWS','news'],['ENDORSEMENTS','nil'],['WEEK PLAN','calendar']]}[tab];
         entries.forEach(([name,key],i)=>btn(name,12+(i%2)*232,48+Math.floor(i/2)*53,224,44,()=>exit(()=>actions.page(key)),32,tint));

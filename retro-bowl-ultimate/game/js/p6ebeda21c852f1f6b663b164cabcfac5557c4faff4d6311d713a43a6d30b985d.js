@@ -456,7 +456,13 @@
       out+=(ui.tile?ui.tile('PRACTICE','cone',206,92,130,62,()=>H.open('practice'))+ui.tile(pre?'PRESEASON':'DEPTH CHART','details',340,92,130,62,()=>H.open(pre?'camp':'depth')):
         btn('PRACTICE','practice',206,92,130,62)+btn(pre?'PRESEASON':'DEPTH CHART',pre?'camp':'depth',340,92,130,62));
       if(playNow)out+=btn(x.preview?'TEST GAME':'PLAY GAME',actions.play,206,160,264,40,'j-primary');
-      if(actions)out+=btn('SIM WEEK',actions.sim,206,playNow?204:160,264,playNow?27:71,playNow?'j-tab':'j-primary');
+      const report=!x.preview&&!R.online()&&root.RBSunday&&L()?.state()?.phase==='season';
+      if(actions)out+=btn('SIM WEEK',actions.sim,206,playNow?204:160,report?107:264,playNow?27:71,playNow?'j-tab':'j-primary');
+      if(report)out+=btn('SUNDAY REPORT',()=>{
+        const state={...L().state(),user:q.club};
+        if(q.order)state.rbDepthChart=q.order;
+        root.RBSunday.open(state);
+      },317,playNow?204:160,153,playNow?27:71,'j-tab');
     }
     const footer=btn('CONTRACT','contractInfo',153,238,78,28)+btn('STAT LINE','proStats',234,238,76,28,'j-flat')+
       btn('SCHEDULE','schedule',313,238,82,28,'j-tab')+btn('RETIRE','retire',398,238,71,28,'j-flat');
