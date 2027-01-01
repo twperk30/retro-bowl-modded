@@ -51,6 +51,8 @@
 
   // Newest first. Each release owns a short page in the in-game log.
   const updates=[
+    ['3.5','QB MOVES','Call > QB Moves before the snap. Hold your aim to sell a pump fake or roll toward the top or bottom. Throw on the move or let your QB settle. Tap a locked pass call to adjust.'],
+    ['3.5','PASS CHART','Check your throws after a played game. Circles are catches, crosses are misses and squares are picks. Watch for pressure as the pocket closes. Skilled receivers can secure contact catches and toe taps.'],
     ['3.4.2','FIELD GOAL PROMPTS','Call and Hot Route step aside during kick decisions on every down. Choose another offensive play to bring them back.'],
     ['3.4.1','NFL PASS RUSH','CPU defensive linemen share one swat chance per reachable pass. Extra rushers and repeated contact cannot stack attempts. College and downfield coverage are unchanged.'],
     ['3.4','SELECTION SUNDAY','College GameDay > Playoff Picture follows your 4, 8, 12 or 24-team bracket. Track title races, poll changes and the first four out. Watch Selection Sunday once the field is set.'],

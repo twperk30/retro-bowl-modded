@@ -46,7 +46,15 @@ for(const [width,height] of [[844,390],[667,375],[1024,768]]){
    const btn=[...buttons.values()].find(e=>e.gmltext.startsWith(label));
    assert.ok(btn,label);btn.gmlonClickAction();tick(c);
  }
+ vm.runInNewContext(code('js/qb.js'),{window:w});
+ c.rbOffensePlan={call:'medium',serial:1};
  tick(c);assert.equal(buttons.size,2);
+ tap('CALL');tap('QB MOVES');tap('PUMP');
+ assert.equal(w.RBQuarterback.choice(c),'PUMP');
+ tap('PUMP');tap('QB MOVES');tap('ROLL DOWN');
+ assert.equal(w.RBQuarterback.choice(c),'ROLL DOWN');
+ c.rbOffensePlan={call:'deep',serial:2};
+ tick(c);assert.equal(w.RBQuarterback.choice(c),'POCKET');
  buttons.clear();tick(c);assert.equal(buttons.size,2);
  for(const quarter of [2,4])for(const down of [1,2,3]){
    Object.assign(c,{gmlquarter:quarter,gmldown:down,gmlminutes:0,gmlseconds:18});
@@ -119,7 +127,7 @@ console.log('Goal-line, pylon, pre-snap, late-clock and PAT checks passed');
  vm.runInNewContext(code('js/menu.js'),{window:{RBC27UI:ui},navigator:{},document,setTimeout:(fn,n)=>{if(!n)fn()}});
  assert(obj.innerHTML.includes('UPDATES'));
  function click(page){obj.click({target:{closest:()=>({dataset:{app:page}})},stopPropagation(){}});}
- for(const [tab,n] of [['log',25],['play',4]])for(let i=0;i<n;i++){
+ for(const [tab,n] of [['log',27],['play',4]])for(let i=0;i<n;i++){
    click('guide-'+tab+'-'+i);
    assert(app.innerHTML.includes((i+1)+(tab==='log'?'/':' / ')+n));
    assert.equal(app.innerHTML.includes('BUILD 3.4.2'),tab==='log');

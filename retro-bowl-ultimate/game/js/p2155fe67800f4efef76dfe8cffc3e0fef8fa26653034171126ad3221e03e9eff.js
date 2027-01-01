@@ -251,6 +251,7 @@
         run.periods=periods(c,score);
         run.lines=playerLines(c.gmlteam_roster);
         run.score=score;
+        run.chart=root.RBQuarterback?.take(c);
       }catch(e){run.error=e.message;}
       // Leave the controller before freeing its DS lists. Never enter the
       // college postmatch controller, which writes a college save on Create.
@@ -279,7 +280,10 @@
       if(d.realismOn()!==run.previous.realism)d.toggleRealism();
       d.set(run.previous.setting);
     }
-    if(!R.online())run.done(run.score,error,run.lines,run.periods);
+    if(!R.online()){
+      run.done(run.score,error,run.lines,run.periods);
+      if(!error&&run.score)root.RBQuarterback?.report(run.chart);
+    }
   }
   function monitor(run){
     if(session!==run||run.finished)return;
@@ -446,10 +450,10 @@
     before(ctx){
       const c=ctx.inst?.gmlteam_score?ctx.inst:R.controller();
       const result=collegeFinal(R.master(),c?.gmlteam,c?.gmlteam_score,Number(c?.gmlhuman_team),c?.gmlquarter>4);
-      if(result)result.push(root.RBStadium?.describe(R.master(),c.gmlteam));
+      if(result)result.push(root.RBStadium?.describe(R.master(),c.gmlteam),root.RBQuarterback?.take(c));
       return result;
     },
-    after(ctx,result){if(result)showFinal(...result);}
+    after(ctx,result){if(result){showFinal(...result);root.RBQuarterback?.report(result[7]);}}
   });
   R.quickFinal=m=>{
     const f=root.gml_Script_s_get_human_fixture_by_week(m,m,m.gmlweek);
