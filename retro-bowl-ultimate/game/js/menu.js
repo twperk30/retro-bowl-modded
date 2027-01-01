@@ -51,7 +51,8 @@
 
   // Newest first. Each release owns a short page in the in-game log.
   const updates=[
-    ['3.3','SUNDAY REPORT','NFL players can watch from the weekly screen. In Franchise, open NFL > Report or GameDay > Sunday Report. Skip to see all picks, or replay the show. QB passing yards now display as whole numbers.'],
+    ['3.3.1','SUNDAY REPORT FIX','Both quarterbacks now show whole passing yards so touchdowns and interceptions stay readable. Saved stats are unchanged.'],
+    ['3.3','SUNDAY REPORT','NFL players can watch from the weekly screen. In Franchise, open NFL > Report or GameDay > Sunday Report. Skip to see all picks, or replay the show.'],
     ['3.3','STADIUM ATMOSPHERE','College rivalry games and ranked matchups bring whiteouts, blackouts, stripes or checkerboards. The entrance follows kickoff lighting. Neutral crowds stay split.'],
     ['3.3','HOME UPSETS','Watch the field fill up after a home team beats a top-ten visitor while unranked or ranked at least 15 places lower. Continue immediately or watch the celebration.'],
     ['3.2','COLLEGE GAMEDAY','Coach: League > News > GameDay. Player: Football > League > View League. Watch the weekly host reveal and picks or skip to the results.'],
@@ -80,7 +81,7 @@
   ];
   // The installed version ships with this script. Only a button press fetches
   // the published manifest. A development build precedes its stable release.
-  const running='3.3.0';
+  const running='3.3.1';
   function versionParts(value){
     const m=typeof value==='string'&&/^(\d+)\.(\d+)\.(\d+)(?:-dev(\d+))?$/.exec(value);
     if(!m)throw Error('Invalid build');
