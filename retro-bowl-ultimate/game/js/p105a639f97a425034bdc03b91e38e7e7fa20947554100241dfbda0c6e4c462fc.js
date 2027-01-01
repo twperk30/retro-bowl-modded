@@ -212,10 +212,14 @@
     if(!g&&host&&s.week>18){
       // An embedded league (Coach mode): out of the playoffs, one press
       // plays the rest of them (or the bye week) and says who won.
-      while(next.phase==='season'&&!C.game(next))C.advance(next);
+      while(next.phase==='season'&&next.week<22&&!C.game(next))C.advance(next);
       const sb=next.phase==='renew'?next.history.at(-1):null;
-      return commit(next,'hub',sb?superBowlText(sb):'');
+      return commit(next,'hub',sb?superBowlText(sb):'').then(ok=>{
+        if(ok&&next.week===22&&next.phase==='season')root.RBHonors?.pro(next,21);
+        return ok;
+      });
     }
+    if(!g&&s.week===21)return commit(next,'hub').then(ok=>{if(ok)root.RBHonors?.pro(next,21);return ok;});
     if(!g)return commit(next,'hub',next.rbMarketResult?.club===s.user&&next.rbMarketResult.week===s.week?
       marketResultText(next.rbMarketResult):'');
     // Commit the week and the screen together. Reopening and continuing
@@ -466,7 +470,11 @@
         label(marketResultText(s.rbMarketResult).toUpperCase(),117,17,247,7,gold);
     }
     function finishResults(){
-      return change(n=>{delete n.pendingResult;});
+      const previous=s.pendingResult?.week;
+      return change(n=>{delete n.pendingResult;}).then(ok=>{
+        if(ok&&previous===21)root.RBHonors?.pro(s,previous);
+        return ok;
+      });
     }
     function developmentPlayers(){
       const role=host?.developmentRole?.();

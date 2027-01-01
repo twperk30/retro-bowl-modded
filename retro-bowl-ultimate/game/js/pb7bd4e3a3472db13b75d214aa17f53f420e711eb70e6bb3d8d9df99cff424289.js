@@ -837,7 +837,11 @@
       }
       return;
     }
-    if(++s.week===19)s.seeds=seeds(table(s));
+    if(++s.week===19){
+      s.seeds=seeds(table(s));
+      // Snapshot the regular season even when weekly news is disabled.
+      root?.RBC27ProNews?.lockAwards?.(s);
+    }
     if(s.week>=19)s.weeks.push(bracket(s,s.week));
   }
   function replace(s,id,incoming,other){

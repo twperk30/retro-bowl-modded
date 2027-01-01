@@ -65,6 +65,15 @@
   // Catch the news up with the league: award winners once week 18 is done,
   // a digest for every week played, the offseason page once the carousel ran.
   // fresh = called right after a week was played (its player lines are this week's).
+  function lockAwards(s) {
+    if(!s||!root.RBC27Awards||R.online()||s.rbAwards?.[s.year]?.final)return;
+    try{
+      const winners=N.awards(s,ctx(s),null,true);
+      (s.rbAwards||(s.rbAwards={}))[s.year]=winners;
+      const years=Object.keys(s.rbAwards).map(Number).sort((a,b)=>a-b);
+      while(years.length>KEEP_YEARS)delete s.rbAwards[years.shift()];
+    }catch(e){console.warn('NFL awards unavailable',e);}
+  }
   function sync(s, fresh) {
     if (!s || !Array.isArray(s.weeks) || !root.RBC27Awards) return;
     var c = ctx(s), news = s.rbNews || (s.rbNews = {weeks: [], done: {}}), aw = s.rbAwards || (s.rbAwards = {});
@@ -168,6 +177,6 @@
   });
   R.modifiers('proLeague.news').add(ID, function (v) { return on() ? openNews : v; });
 
-  root.RBC27ProNews = {open: function () { var s = L() && L().state(); if (s) openNews(s); },
+  root.RBC27ProNews = {lockAwards:lockAwards, open: function () { var s = L() && L().state(); if (s) openNews(s); },
     awards: function (club,onClose) { var s = L() && L().state(); if (s) openAwards(s,club,onClose); }, sync: sync};
 })(typeof window !== 'undefined' ? window : null);

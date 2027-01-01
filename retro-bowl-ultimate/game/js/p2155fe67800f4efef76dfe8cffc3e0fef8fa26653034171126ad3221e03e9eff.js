@@ -432,6 +432,8 @@
     dialog.onclose=()=>dialog.remove();
     d.body.append(dialog);
     try{dialog.showModal();}catch(e){dialog.remove();return;}
+    try{root.RBPress?.attach(dialog,{names,score,side,league,week,ot,title:stadium?.title});}
+    catch(e){console.warn('Press room unavailable',e);}
     if(stadium){
       if(stadium.title)dialog.querySelector('header').textContent=stadium.title+'  /  FINAL'+(ot?' • OT':'');
       if(root.RBStadium?.upset(stadium,score)){

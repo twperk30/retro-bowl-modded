@@ -73,6 +73,9 @@ w.RBC27DefenseControls.onFrame?.((c,b)=>{
   }
   if(!pad)createPad();
   if(owner!==c){center();owner=c;pad.style.display='grid';}
+  const stress=+b.gmlstate===2 ? w.RBC27MatchSkills?.pressure(holder(b),c)||0 : 0;
+  pad.style.borderColor=stress>.62?'#ff535c':stress>.15?'#ffcb53':'#ffffffa6';
+  pad.style.boxShadow=stress>.15?'0 0 0 4px #10182a88, inset 0 0 14px #ff9b3377':'none';
   const right=w.RBC27Settings.get('qbRight');
   pad.style.left=right?'auto':'max(5vw,env(safe-area-inset-left))';
   pad.style.right=right?'max(5vw,env(safe-area-inset-right))':'auto';
@@ -220,7 +223,8 @@ add('pass.prepare',(v,{ball:b})=>{
   if(!q||+q.gmlposition!==1)return v;
   const s=start(c,q,b);
   s.release={ball:b,line:+c.gmlx_scrim,dir:dir(c),fake:s.fake,skill:skill(q),
-    moving:enabled()&&s.moving&&Math.hypot(+q.hspeed,+q.vspeed)>.25,pressure:(w.RBC27MatchSkills?.pressure(q,c)||0)>.15};
+    pace:Math.hypot(+q.hspeed,+q.vspeed),across:(+q.hspeed||0)*dir(c)<-.35,
+    moving:enabled()&&s.manual&&Math.hypot(+q.hspeed,+q.vspeed)>.25,pressure:(w.RBC27MatchSkills?.pressure(q,c)||0)>.15};
   return v;
 });
 add('pass.released',(v,{ball:b})=>{
@@ -230,7 +234,7 @@ add('pass.released',(v,{ball:b})=>{
   if(!active(c)||+b.gmlstate!==3)return v;
   s.pending=a;
   if(a.moving&&Number.isFinite(b.gmldirec)){
-    b.gmldirec+=(Math.random()-.5)*(4.6-.35*a.skill);
+    b.gmldirec+=(Math.random()-.5)*(4.6-.35*a.skill)*clamp(a.pace/1.6,.25,1)*(a.across?1.15:1);
   }
   return v;
 });

@@ -51,6 +51,8 @@
 
   // Newest first. Each release owns a short page in the in-game log.
   const updates=[
+    ['3.7','PRESS ROOM','Open PRESS ROOM on the final score to answer a question. Your answer shapes the headlines. Continue skips the interview. The Heisman and NFL Honors play after conference championships.'],
+    ['3.6','PLAYER CONTROL','Game Day settings: Receiver Control lets you steer after a catch or leave it to the CPU. Player Career keeps you on your own player. Gold and red stick edges warn of pressure.'],
     ['3.5.1','QB MECHANICS','Settings > Gameplay: turn QB mechanics on or off and pick your stick side. Drag on the opposite side to snap and aim. Push the stick farther to run. Ease your aim halfway back to pump, then re-aim and release.'],
     ['3.5','PASS CHART','Check your throws after a played game. Circles are catches, crosses are misses and squares are picks. Watch for pressure as the pocket closes. Skilled receivers can secure contact catches and toe taps.'],
     ['3.4.2','FIELD GOAL PROMPTS','Call and Hot Route step aside during kick decisions on every down. Choose another offensive play to bring them back.'],

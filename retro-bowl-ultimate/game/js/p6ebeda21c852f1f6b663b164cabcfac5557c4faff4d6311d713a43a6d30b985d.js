@@ -313,6 +313,7 @@
           if(g)R.showFinal?.([team(g.away),team(g.home)],[g.a,g.h],g.home===q.club?1:0,'NFL',q.week,result?.ot);
         }catch(e){C.warn('final score',e);}
       }
+      if(!x.preview&&q.week===21)root.RBHonors?.pro(L().state(),q.week);
     }catch(e){C.warn('pro week',e);H.home('hub');H.toast('Game could not be saved. Retry the week.');}
   }
   H.page('proPregame',x=>{

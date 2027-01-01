@@ -153,7 +153,30 @@
 
   // Whose finger steers this carrier, on a live scrimmage play: 'local' (you
   // offline, or the host online), 'remote' (the online guest), or null.
-  function allowed(p,c){return root.RBC27.modifiers('control.localPlayer').apply(true,{player:p,cont:c});}
+  // Tag only a completed pass, never a handoff, kick or turnover.
+  var catches = new WeakMap();
+  root.RBC27.modifiers('catch.completed').add(OWNER,function(value,ctx){
+    var c=ctx.cont,b=ctx.ball,p=ctx.player;
+    if(c&&b&&p?.gmloffense&&b.gmlholder==p.id&&!root.RBC27.online()&&!root.RBC27.bothHuman()&&
+       !root.RBC27.master()?.gmlgamepractice&&!root.RBC27CareerMatchday?.careerMatch()&&
+       +c.gmlpossession===+c.gmlhuman_team&&+c.gmlkicking===0&&!c.rbLivePunt)
+      catches.set(c,{b,p,serial:c.rbDefensePlanSerial});
+    return value;
+  });
+  root.RBC27.modifiers('match.step').add(OWNER,function(value,c){
+    var tag=catches.get(c);
+    if(tag&&(tag.b.gmlis_dead||![4,5,8].includes(+tag.b.gmlstate)||+c.gmlstate!==2))catches.delete(c);
+    return value;
+  });
+  function cpuCatch(p,c,b){
+    var tag=catches.get(c);
+    return !!(tag&&tag.b===b&&tag.p===p&&tag.serial===c.rbDefensePlanSerial&&b.gmlholder==p.id&&
+      !root.RBC27.online()&&!root.RBC27.bothHuman()&&!root.RBC27CareerMatchday?.careerMatch()&&
+      root.RBC27Settings?.get('afterCatch')===false);
+  }
+  function allowed(p,c){
+    return root.RBC27.modifiers('control.localPlayer').apply(true,{player:p,cont:c})&&!cpuCatch(p,c,ball());
+  }
   function receiver(p,c){return root.RBC27.modifiers('control.receiver').apply(false,{player:p,cont:c});}
   function steerer(p) {
     var cont = root.RBC27.controller(), b = ball();
@@ -299,7 +322,7 @@
   function cpuCarry(p,c,b) {
     var career=root.RBC27CareerMatchday;
     var enemy=Number(c.gmlpossession)!==Number(c.gmlhuman_team);
-    var teammate=!enemy&&career?.careerMatch()&&!career.mine(p,c);
+    var teammate=!enemy&&((career?.careerMatch()&&!career.mine(p,c))||cpuCatch(p,c,b));
     if(root.RBC27.online()||root.RBC27.bothHuman()||(!teammate&&(!enemy||!root.RBC27Realism?.active(c)))||
        !p.gmloffense||p.gmldead||!carrying(p,b)||
        root.RBC27.modifiers('control.manualMovement').apply(false,{player:p,cont:c})||

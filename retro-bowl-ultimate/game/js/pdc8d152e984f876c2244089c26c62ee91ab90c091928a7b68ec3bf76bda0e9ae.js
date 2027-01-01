@@ -75,6 +75,7 @@
     realism: "rb_set_realism",
     autoRecruit: "rb_set_auto_recruit",
     qbMechanics: "rb_set_qb_mechanics",
+    afterCatch: "rb_set_after_catch",
     qbRight: "rb_set_qb_right",
     touchStick: "rb_set_touch_stick",
     dynamicCrowd: "rb_set_dynamic_crowd",
@@ -82,7 +83,7 @@
   };
   // realism: legacy, read only (see the header). autoRecruit starts off so
   // recruiting stays yours until you hand it over.
-  var DEFAULTS = {announcers: true, weather: true, lighting: true, pulse: true, teamColors: true, realism: false, autoRecruit: false, touchStick: false, qbMechanics: true, qbRight: false, dynamicCrowd: true, commentary: true};
+  var DEFAULTS = {announcers: true, weather: true, lighting: true, pulse: true, teamColors: true, realism: false, autoRecruit: false, touchStick: false, qbMechanics: true, qbRight: false, afterCatch: true, dynamicCrowd: true, commentary: true};
   // Settings that follow the save file (see the header).
   var PER_SAVE = ["autoRecruit", "teamColors"];
 
@@ -406,6 +407,8 @@
   var ROWS = [
     {slot: "Lighting", name: "LIGHTING", value: function () { return get("lighting") ? "ON" : "OFF"; }, click: toggle("lighting"), x: LEFT_X, y: DAY_Y[1]},
     {slot: "Pulse", name: "STADIUM\nPULSE", value: function () { return get("pulse") ? "ON" : "OFF"; }, click: toggle("pulse"), x: LEFT_X, y: DAY_Y[2]},
+    {slot: "AfterCatch", name: "RECEIVER\nCONTROL", value: function () { return get("afterCatch") ? "ON" : "CPU"; },
+      click: toggle("afterCatch"), x: LEFT_X, y: DAY_Y[4], when: function () { return !playerCareer(); }},
     {slot: "Colors", name: "TEAM\nCOLORS", value: function () { return get("teamColors") ? "ON" : "OFF"; }, click: toggle("teamColors"), x: LEFT_X, y: DAY_Y[3]},
     // GAMEPLAY page, under PASSING: hand your recruiting board to the CPU.
     {slot: "AutoRecruit", name: "AUTO\nRECRUIT", value: function () { return get("autoRecruit") ? "ON" : "OFF"; }, click: toggle("autoRecruit"),
