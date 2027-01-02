@@ -30,6 +30,10 @@ for(const [side,score,label] of [[0,[21,17],'VICTORY'],[1,[21,17],'DEFEAT'],[0,[
  assert.match(rows[side].firstChild.textContent,/YOU/);
  fields.button.onclick();assert.equal(active,null);
 }
+for(const [score,flags,ot] of [[[7,73],{},false],[[27,30],{gmlcollege_overtime:true},true],[[17,20],{gmlhad_ot_possession:[1,1]},true]]){
+ const ctx={inst:{gmlquarter:5,gmlteam_score:score,gmlteam:[{name:'Away'},{name:'Home'}],gmlhuman_team:1,...flags}};
+ h.after(ctx,h.before(ctx));assert.equal(fields.header.textContent.includes('• OT'),ot);fields.button.onclick();
+}
 RBC27.showFinal(['Dallas','Philadelphia'],[20,26],1,'NFL',7,true);
 assert.match(fields.header.textContent,/NFL.*OT/);
 assert.equal(fields.h2.textContent,'VICTORY');

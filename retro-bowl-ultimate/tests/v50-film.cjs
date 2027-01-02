@@ -40,3 +40,31 @@ items[2].onclick();assert(drawn>100);
 listeners[0].before({inst:c});
 w.RBC27Saves.active=()=>2;play();assert.equal(w.RBFilm.summary(c).past,null);
 console.log('Play capture, clip limit, postgame retention, rendering, adaptive rematch and slot isolation passed');
+// A long non-scoring gain and a turnover survive a blowout.
+function record(yards,td=false,intercept=false){
+ b.gmlstate=0;step();b.gmlstate=2;step();
+ field.result(c,{b,kind:'pass',yards,caught:!intercept,td,intercept});
+}
+record(82);record(0,false,true);
+for(const n of [28,45,76,77])record(n,true);
+const post=w.RBFilm.summary(c);
+assert.deepEqual(post.clips.map(k=>k.yards),[82,0,77,76]);
+assert.match(post.clips[1].title,/INT/);
+const queue=[],ui=[];
+w.requestAnimationFrame=fn=>queue.push(fn);
+w.RBFilm.attach({append:(...a)=>ui.push(...a),isConnected:true},post,['A','B']);
+ui[2].onclick();queue.shift()(800);
+ui[1].onclick();queue.shift()(900);assert.equal(queue.length,0);
+ui[1].onclick();queue.shift()(3500);assert.equal(queue.length,0);
+ui[1].onclick();queue.shift()(100);assert.equal(queue.length,1);
+const {run,r}=require('./v44-field.cjs');
+for(const dir of [-1,1]){
+ c.gmldrivedir=dir;b.gmlstate=0;step();b.gmlstate=5;step();
+ Object.assign(r,{x:1200,y:230,hspeed:dir*3});
+ def.forEach((p,i)=>Object.assign(p,{x:r.x-dir*(80+70*i),y:230}));
+ const aim=p=>run('run.pursuitTarget',{x:r.x,y:r.y},{cont:c,player:p,carrier:r}).y;
+ assert.equal(aim(def[0]),230);
+ assert(aim(def[1])>230&&aim(def[2])<230);
+ def[1].x=r.x-20*dir;assert.equal(aim(def[1]),230);
+ R.online=()=>true;assert.equal(aim(def[2]),230);R.online=()=>false;
+}

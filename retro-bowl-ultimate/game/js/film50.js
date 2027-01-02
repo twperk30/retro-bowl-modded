@@ -49,8 +49,11 @@ F.use({
   s.frames.push(w.RBJumbotron.capture(L,s.b));
   const rank=(r.td||r.intercept?100:r.sack?40:0)+Math.abs(r.yards);
   const title=(r.quarter>4?'OT':'Q'+r.quarter)+' / '+(r.intercept?'INT':r.sack?'SACK':r.kind.toUpperCase())+' / '+r.yards+' YD'+(r.td?' TD':'');
-  f.clips.push({frames:s.frames,rank,title,o:s.o});
-  f.clips.sort((a,b)=>b.rank-a.rank);f.clips.length=Math.min(4,f.clips.length);
+  const clip={frames:s.frames,rank,title,o:s.o,yards:r.yards};
+  if(r.yards>0&&r.yards>(f.longest?.yards||0))f.longest=clip;
+  if(r.intercept)f.pick=clip;
+  const ranked=[...f.clips,clip].sort((a,b)=>b.rank-a.rank);
+  f.clips=[...new Set([f.longest,f.pick,...ranked].filter(Boolean))].slice(0,4);
  },
  shell(c,look){
   const t=tendency(c);
@@ -97,21 +100,39 @@ function attach(panel,f,names){
  if(!f.clips.length)return;
  const heading=doc.createElement('h3'),canvas=doc.createElement('canvas');
  heading.textContent='FILM ROOM';canvas.width=584;canvas.height=270;canvas.style.width='100%';canvas.hidden=true;
- panel.append(heading,canvas);let generation=0;
+ panel.append(heading,canvas);let generation=0,selected;
+ canvas.style.cursor='pointer';canvas.tabIndex=0;
+ canvas.setAttribute?.('role','button');
+ canvas.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();canvas.onclick?.();}};
  for(const clip of f.clips){
   const button=doc.createElement('button');
   button.textContent='▶ '+names[clip.o]+' / '+clip.title;
   button.style.cssText='display:block;width:100%;margin:5px 0;padding:9px;background:#203e59;color:#90fadc;font:inherit;font-size:.8em';
   button.onclick=()=>{
-   const token=++generation,start=w.performance.now(),ctx=canvas.getContext('2d');
-   canvas.hidden=false;
-   function draw(now){
-    if(token!==generation||!panel.isConnected||panel.hidden)return;
-    const t=Math.min(4.15,(now-start)/1000);
-    w.RBJumbotron.frame(ctx,clip.frames,{film:true,team:names[clip.o],title:clip.title},t);
-    if(t<4.15)w.requestAnimationFrame(draw);
+   if(selected)selected.style.background='#203e59';
+   selected=button;button.style.background='#176053';
+   const ctx=canvas.getContext('2d');
+   canvas.hidden=false;canvas.scrollIntoView?.({block:'nearest'});
+   let elapsed=0,start=0,playing=false;
+   function render(){
+    const action=playing?'PAUSE':elapsed>=4150?'REPLAY':'RESUME';
+    canvas.setAttribute?.('aria-label',action+' '+clip.title);
+    w.RBJumbotron.frame(ctx,clip.frames,{film:true,action,team:names[clip.o],title:clip.title},elapsed/1000);
    }
-   w.requestAnimationFrame(draw);
+   canvas.onclick=()=>{
+    const token=++generation;
+    if(playing){playing=false;render();return;}
+    if(elapsed>=4150)elapsed=0;
+    playing=true;start=w.performance.now()-elapsed;
+    function draw(now){
+     if(token!==generation||!panel.isConnected||panel.hidden)return;
+     elapsed=Math.min(4150,Math.max(0,now-start));
+     playing=elapsed<4150;render();
+     if(playing)w.requestAnimationFrame(draw);
+    }
+    w.requestAnimationFrame(draw);
+   };
+   canvas.onclick();
   };
   panel.append(button);
  }

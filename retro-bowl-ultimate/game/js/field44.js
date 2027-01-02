@@ -163,6 +163,25 @@ function step(v,c){
   return v;
 }
 const add=(k,f)=>R.modifiers(k).add('field44',f);
+// The nearest pursuer closes directly. Stagger the support behind him
+// so that a cutback doesn't beat the entire defense at once.
+add('run.pursuitTarget',(v,{player:p,cont:c,carrier:q})=>{
+  const s=snap(c);
+  if(!s||!live(c)||!R.on('smartPursuit')||!q?.gmloffense||!s.def.includes(p)||
+     !(q.hspeed*s.dir>.3)||!((q.x-p.x)*s.dir>32))return v;
+  const gap=dist(p,q);
+  if(gap<=44)return v;
+  if(s.chase?.carrier!==q||s.time-s.chase.tick>=10){
+    const trailers=s.def.filter(d=>!d.gmldead&&(q.x-d.x)*s.dir>0).sort((a,b)=>dist(a,q)-dist(b,q));
+    s.chase={carrier:q,tick:s.time,trailers};
+  }
+  const rank=s.chase.trailers.indexOf(p);
+  if(rank<=0)return v;
+  const side=(rank%2?1:-1)*(q.y<300?1:-1);
+  const width=Math.min(54,18*Math.ceil(rank/2))*clamp((gap-44)/90,0,1);
+  const y=clamp(v.y+side*width,132,468);
+  return {...v,y};
+});
 add('match.step',step);
 add('blocking.resistance',protection);
 add('ratings.releaseBurst',burst);

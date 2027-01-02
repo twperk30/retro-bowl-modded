@@ -228,7 +228,7 @@
     return lines;
   }
   function periods(c,score){
-    const overtime=Number(c.gmlquarter)>4||!!c.rbNflOvertime;
+    const overtime=!!c.rbNflOvertime;
     const quarters=[session.master.gmlqtr_scores0,session.master.gmlqtr_scores1].map((q,i)=>{
       const [a,b,d,e]=q;
       return [a,b,d,overtime?e:score[i]-a-b-d];
@@ -452,7 +452,7 @@
   R.matchEnd.listen('college/final',{
     before(ctx){
       const c=ctx.inst?.gmlteam_score?ctx.inst:R.controller();
-      const result=collegeFinal(R.master(),c?.gmlteam,c?.gmlteam_score,Number(c?.gmlhuman_team),c?.gmlquarter>4);
+      const result=collegeFinal(R.master(),c?.gmlteam,c?.gmlteam_score,Number(c?.gmlhuman_team),!!(c?.gmlcollege_overtime||c?.gmlhad_ot_possession?.some(n=>+n>0)||c?.rbNflOvertime));
       if(result)result.push(root.RBStadium?.describe(R.master(),c.gmlteam),root.RBQuarterback?.take(c));
       return result;
     },

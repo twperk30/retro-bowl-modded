@@ -145,7 +145,7 @@ function capture(lib,b){
   for(const asset of [lib.ASSET_OFFENSE,lib.ASSET_DEFENSE]){
     for(const p of lib.list(asset)){
       if(p&&!p.gmldead&&Number.isFinite(+p.x)&&Number.isFinite(+p.y))
-        players.push([+p.x,+p.y,!!p.gmloffense,p.gmlpmap]);
+        players.push([+p.x,+p.y,!!p.gmloffense,p.gmlpmap,p.id??p.gmlinum,p===b.gmlholder||(p.id!=null&&p.id===b.gmlholder)]);
     }
   }
   return {x:+b.x,y:+b.y,z:+b.gmlheight||0,players};
@@ -167,8 +167,11 @@ function frame(g,play,h,t){
   for(let i=0;i<64;i++)for(const y of [30,249])rect(35+i*8,y,4,3,(i+Math.floor(t*9))%4?gold:white);
   text('STADIUM  /  INSTANT REPLAY',292,19,11,white,370);
   rect(36,36,512,26,'#7f233a');
-  text(h.film?'GAME FILM':'NEW '+h.type+' RECORD',292,55,15,gold,490);
-  const f=play[Math.min(play.length-1,Math.floor(t/4.15*play.length))];
+  text(h.film?(t>=4.15?'END OF PLAY  /  TAP TO REPLAY':h.action==='RESUME'?'PAUSED  /  TAP TO RESUME':'GAME FILM  /  TAP TO PAUSE'):'NEW '+h.type+' RECORD',292,55,15,gold,490);
+  const pos=Math.min(1,Math.max(0,t/4.15))*(play.length-1);
+  const i=Math.floor(pos),a0=play[i],a1=play[i+1]||a0;
+  const mix=(a,b)=>a+(b-a)*(pos-i);
+  const f={x:mix(a0.x,a1.x),y:mix(a0.y,a1.y),z:mix(a0.z,a1.z)};
   g.save();g.beginPath();g.rect(36,62,512,119);g.clip();
   rect(36,62,512,119,'#145840');
   const cx=f.x+Math.max(-220,Math.min(220,(play[0].x-f.x)*.35)),cy=f.y;
@@ -179,17 +182,20 @@ function frame(g,play,h,t){
     rect(x,62,1,120,'#8bbca3');
     for(let k=1;k<5;k++)for(const y of [95,151])rect(x+k*9,y,1,4,'#81ad92');
   }
-  for(const [x,y,off,map] of f.players){
+  for(const [x0,y0,off,map,id,holder] of a0.players){
+    const next=a1.players.find(p=>p[2]===off&&(id!=null?p[4]===id:map!=null&&p[3]===map));
+    const x=next?mix(x0,next[0]):x0,y=next?mix(y0,next[1]):y0;
+    const stride=next&&Math.hypot(next[0]-x0,next[1]-y0)>1?Math.round(2*Math.sin(pos*1.8)):0;
     const a=X(x),b=Y(y),color=off?'#43e3d2':'#fd635c';
-    rect(a-6,b,13,3,'#10332e');rect(a-4,b-5,3,5,night);rect(a+2,b-5,3,5,night);
+    rect(a-6,b,13,3,'#10332e');rect(a-4-stride,b-5,3,5,night);rect(a+2+stride,b-5,3,5,night);
     rect(a-6,b-10,12,6,color);rect(a-4,b-16,9,7,off?white:night);rect(a-1,b-16,2,6,color);
     rect(a-1,b-9,2,4,white);
-    if(!h.film&&h.map===map)for(let k=0;k<4;k++)rect(a-4+k,b-24+k,9-2*k,1,gold);
+    if(h.film?holder:h.map===map)for(let k=0;k<4;k++)rect(a-4+k,b-24+k,9-2*k,1,gold);
   }
   const x=X(f.x),y=Y(f.y)-10-Math.min(30,f.z*.45);
-  rect(x-4,y-2,9,5,night);rect(x-3,y-1,7,3,'#cb7637');rect(x-1,y-1,3,1,white);
+  rect(x-6,y-4,13,9,gold);rect(x-5,y-3,11,7,night);rect(x-3,y-1,7,3,'#cb7637');rect(x-1,y-1,3,1,white);
   g.restore();
-  rect(38,65,71,15,night);text('REPLAY',74,76,9,white);
+  rect(38,65,71,15,night);text(h.action||'REPLAY',74,76,9,white);
   text([h.team,h.name].filter(Boolean).join('  /  '),292,202,17,white,490);
   const prior=h.type==='SCHOOL + FBS'?'SCHOOL '+h.teamOld+' / FBS '+h.old:h.teamOld!=null&&h.teamOld!==h.old?'TEAM '+h.teamOld+' / NFL '+h.old:'OLD '+h.old;
   text(h.film?h.title:h.scope+'  '+h.title+'   '+prior+'   NEW '+h.value,292,228,15,gold,490);
