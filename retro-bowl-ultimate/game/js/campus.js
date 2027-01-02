@@ -375,10 +375,10 @@ function pregame(inst){
     b.onclick=()=>{const now=R.master();if(shortcut===b&&allowed(now))open(now);};
     w.document.body.append(b);
   }
-  // Center below the ball selector, between the two uniform panels.
+  // Match the native 480 x 270 footer between Back and Default Crowd.
   const scale=Math.min(bounds.width/480,bounds.height/270);
-  Object.assign(shortcut.style,{left:bounds.left+bounds.width/2+'px',top:bounds.top+bounds.height*.602+'px',
-    width:84*scale+'px',height:25*scale+'px',fontSize:10*scale+'px'});
+  Object.assign(shortcut.style,{left:bounds.left+bounds.width/2-131*scale+'px',top:bounds.top+bounds.height/2+113*scale+'px',
+    width:88*scale+'px',height:32*scale+'px',fontSize:9*scale+'px'});
   if(expires)w.clearTimeout(expires);
   expires=w.setTimeout(hidePregame,180);
 }

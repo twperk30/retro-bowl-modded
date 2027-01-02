@@ -26,6 +26,17 @@ m.rbHS=true;preview.DrawGUI({});assert(!actions.GAMEDAY);m.rbHS=false;
 m.gmlco_mode=false;m.gmlqb_mode=true;
 preview.DrawGUI({});const shortcut=actions.GAMEDAY;assert(shortcut);
 preview.DrawGUI({});assert.equal(actions.GAMEDAY,shortcut);
+// The supplied 2622 x 1206 phone screenshot has a centered 2144 x 1206 menu.
+for(const [left,top,width,height] of [[239,0,2144,1206],[0,0,480,270],[0,96,1024,576]]){
+ w.document.getElementById=()=>({getBoundingClientRect:()=>({left,top,width,height})});
+ preview.DrawGUI({});
+ const s=shortcut.style,k=height/270,x=parseFloat(s.left),y=parseFloat(s.top);
+ const half=parseFloat(s.width)/2;
+ assert(x-half>left+42*k&&x+half<left+176*k);
+ assert(Math.abs(y-top-248*k)<.01);
+ assert.equal(parseFloat(s.height),32*k);
+ if(width===2144)assert(x-half>425&&x+half<1026&&Math.abs(y-1107)<2);
+}
 shortcut.onclick();assert(modal&&actions['WATCH PICKS']);actions.BACK.onclick();assert(!modal);
 expire();shortcut.onclick();assert(!modal);
 m.gmlco_mode=true;m.gmlqb_mode=false;
