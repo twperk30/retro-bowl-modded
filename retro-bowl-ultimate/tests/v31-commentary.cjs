@@ -1,7 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync(require.resolve('../game/js/commentary.js'),'utf8');
 function game({week=0,network='abc',online=false,down=3,yards=8,q=1,sc=[0,0],sound=true,x=800}={}){
-  let tick,listener,skip;
+  let tick,listener,skip,now=5000;
   const m={gmlteam_score:sc,gmlquarter:q,gmlminutes:1,gmlseconds:30,gmlstate:2,
     gmlhuman_team:0,gmlpossession:0,gmldown:down,gmlyards:yards,gmlx_scrim:x,gmldrivedir:1,gmlscrimmage:-25};
   const b={gmlstate:0,x};
@@ -10,12 +10,12 @@ function game({week=0,network='abc',online=false,down=3,yards=8,q=1,sc=[0,0],sou
     RBCScorebug:{active:true,inspect:()=>({autoScorebug:network})},
     RBC27FranchiseMatch:{active:()=>week>0,broadcastWeek:()=>week},
     document:{body:{appendChild(el){skip=el}},createElement:()=>({style:{},addEventListener(){},remove(){skip=null}})}};
-  vm.runInNewContext(source,{window:w,navigator:{userAgent:'iPhone'},performance:{now:()=>5000},
+  vm.runInNewContext(source,{window:w,navigator:{userAgent:'iPhone'},performance:{now:()=>now},
     setInterval:f=>tick=f,fetch:()=>new Promise(()=>{}),g_WebAudioContext:{state:'running',currentTime:1}});
   const s=w.rbuCommentary;
   function poll(){tick();assert.equal(s.err,null);}
   poll();
-  return {w,s,b,m,poll,skip:()=>skip,finish:()=>listener.before({inst:m})};
+  return {w,s,b,m,poll,advance:ms=>now+=ms,skip:()=>skip,finish:()=>listener.before({inst:m})};
 }
 for(const [down,yards,x,call] of [[3,10,800,'long3'],[3,2,800,'short3'],[3,5,800,'third'],
  [3,2,2260,'third+bigone'],[4,.4,800,'inches'],[2,4,2220,'knocking']]){
@@ -72,4 +72,14 @@ console.log('Network calls, ordinary touchdowns, ties and online fallback passed
  const count=g.s.log.length;
  g.s.say('handsoff',1);assert.equal(g.s.log.length,count);
  g.s.say('tie',3);assert.equal(g.s.log.at(-1),'tie');
+}
+for(const mode of ['Broadcast','Recorded only','Key plays']){
+ const g=game({down:2});let spoken='',stops=0;
+ g.w.RBBooth={mode};g.s.cur=g.s.next=null;
+ g.w.RBBroadcast40={next:()=>'Third down again.'};
+ g.w.SpeechSynthesisUtterance=class{constructor(text){this.text=text;}};
+ g.w.speechSynthesis={getVoices:()=>[{lang:'en-US'}],speak:u=>spoken=u.text,cancel:()=>stops++};
+ g.advance(550);g.poll();g.poll();
+ assert.equal(spoken,mode==='Broadcast'?'Third down again.':'');
+ g.b.gmlstate=2;g.poll();assert.equal(stops,mode==='Broadcast'?1:0);
 }

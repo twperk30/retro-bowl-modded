@@ -49,9 +49,10 @@ for(const [width,height] of [[844,390],[667,375],[1024,768]]){
  vm.runInNewContext(code('js/qb.js'),{window:w});
  c.rbOffensePlan={call:'medium',serial:1};
  tick(c);assert.equal(buttons.size,2);
- tap('CALL');
+ assert([...buttons.values()].every(e=>!/[\r\n]/.test(e.gmltext)));
+ tap('CALL');assert(w.RBC27PlayCall.expanded());
  assert(![...buttons.values()].some(e=>/QB MOVES|PUMP|ROLL/.test(e.gmltext)));
- tap('BACK');
+ tap('BACK');assert(!w.RBC27PlayCall.expanded());
  buttons.clear();tick(c);assert.equal(buttons.size,2);
  for(const quarter of [2,4])for(const down of [1,2,3]){
    Object.assign(c,{gmlquarter:quarter,gmldown:down,gmlminutes:0,gmlseconds:18});

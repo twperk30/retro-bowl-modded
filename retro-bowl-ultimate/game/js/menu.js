@@ -51,7 +51,7 @@
 
   // Newest first. Each release owns a short page in the in-game log.
   const updates=[
-    ['4.0','GAME DAY','Smarter booth rotation and drive analysis, pressure from closing rushers, sharper cuts, catches in stride and angle-based tackles. Open Game Stats on the final score for live snaps.'],
+    ['4.0','GAME DAY','Choose a booth style in Voices. Watch for smarter coverage after big completions, pressure from closing rushers and sharper cuts. Open Game Stats after the game for key plays.'],
     ['3.9','DRAFT NIGHT','Watch your college signing after your final decision. NFL Draft Night reveals your actual pick or free agency. Skip either scene or replay the draft from the result screen.'],
     ['3.8','CAREER','Open Career on This Week for reactions, rivalries, milestones and NFL deals. Extend in your final contract year. Retire with 75 legacy points to enter the Hall.'],
     ['3.7.1','RECORDS AND AUDIO','NFL single-game replays check historical marks for all 32 teams. NFL Honors and the Heisman now have drumrolls and applause. Tap SOUND ON if needed.'],

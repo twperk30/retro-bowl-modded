@@ -166,7 +166,7 @@
     b.gmlonClickAction=function(){var c=controller();if(canCall(c))click(c);};
     return b;
   }
-  var GOLD=0x00D7FF,GRAY=0x808080;
+  var SELECTED=0x65550B,GRAY=0x564A40;
   function colour(){return root.global&&root.global.gmlc_background||0x3b2850;}
   function build(c,key){
     var guiW=Number(root.display_get_gui_width());
@@ -230,7 +230,7 @@
         e.b.gmlcolour=state.locked?GRAY:colour();
       }else if(e.kind==='hot'){
         e.b.gmltext=state.hotUsed?state.hotLabel:'HOT ROUTE';
-        e.b.gmlcolour=state.hotUsed?GOLD:canHot(c)?colour():GRAY;
+        e.b.gmlcolour=state.hotUsed?SELECTED:canHot(c)?colour():GRAY;
       }else e.b.gmlcolour=colour();
     });
   }
