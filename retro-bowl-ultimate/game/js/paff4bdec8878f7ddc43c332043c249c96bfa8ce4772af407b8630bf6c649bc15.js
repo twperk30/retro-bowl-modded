@@ -108,8 +108,8 @@
     return ties[hash%ties.length][0];
   }
   function ability(pos,ovr,player={}){return Number(ovr)>=95?options(pos).some(a=>a[0]===player.rbEliteAbility)?player.rbEliteAbility:recommended(pos,player):'';}
-  function liveAbility(p){try{if(!p||root.RBC27.online()||!p.gmlpmap)return '';const v=root.ds_map_find_value(p.gmlpmap,'rbEliteAbility');return typeof v==='string'?v:'';}catch(_){return '';}}
-  function liveTier(p){try{return liveAbility(p)?Math.max(1,Math.min(4,Number(root.ds_map_find_value(p.gmlpmap,'rbEliteTier'))||1)):0;}catch(_){return 0;}}
+  function liveAbility(p){try{if(!p||root.RBC27.online()||!p.gmlpmap)return '';if(p.rbCollegeSignature)return p.rbCollegeSignature.name;const v=root.ds_map_find_value(p.gmlpmap,'rbEliteAbility');return typeof v==='string'?v:'';}catch(_){return '';}}
+  function liveTier(p){try{if(p?.rbCollegeSignature&&liveAbility(p))return p.rbCollegeSignature.tier;return liveAbility(p)?Math.max(1,Math.min(4,Number(root.ds_map_find_value(p.gmlpmap,'rbEliteTier'))||1)):0;}catch(_){return 0;}}
   root.RBC27Elite={ability,live:liveAbility,tier:liveTier,options,recommended,tiers,costs};
   root.RBC27.modifiers('blocking.resistance').add('eliteSignature',function(v,c){
     return Number.isFinite(v)&&liveAbility(c?.player)==='Iron Wall'&&!c?.run?v*1.08:v;
@@ -119,7 +119,7 @@
   });
   root.RBC27.modifiers('catch.reach').add('eliteSignature',function(v,c){
     const a=liveAbility(c?.player);
-    if(!Number.isFinite(v))return v;
+    if(!Number.isFinite(v)||c?.player?.rbCollegeSignature)return v;
     return v+(a==='Secure Hands'||a==='Lockdown'?1.5:0);
   });
 

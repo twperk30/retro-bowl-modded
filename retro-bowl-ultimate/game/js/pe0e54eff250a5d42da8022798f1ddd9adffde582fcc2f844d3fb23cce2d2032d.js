@@ -508,7 +508,7 @@
     if(!/^\d+$/.test(String(value)))return null;
     var n=Number(value);return n>=min&&n<=max?n:null;
   }
-  function loadCommunityCsv(text){
+  function loadCommunityCsv(text,extra){
     var rows=csvRows(text),header=rows.shift();
     if(!header||header.join(',')!=='Team,First Name,Last Name,Class Year,Position,Skill1,Skill2,Speed,Stamina,PotSkill1,PotSkill2,PotSpeed,PotStamina,Tone,Team UID')
       throw Error('Unexpected community roster header');
@@ -524,13 +524,17 @@
     Object.keys(map).forEach(function(uid){
       if(map[uid].length!==ACTIVE)throw Error('Incomplete slot skeleton for '+uid);
     });
+    root.RBCollege51?.index(map,extra?csvRows(extra).slice(1):[]);
     communityTeams=map;exhibitionRosterCache.clear();exhibitionRevision++;return Object.keys(map).length;
   }
   root.RBC27CommunityRosters={loadCsv:loadCommunityCsv};
   if(typeof root.fetch==='function'){
-    root.RBC27CommunityRosterPreload=root.fetch(communityPath,{cache:'default'})
-      .then(function(r){if(!r.ok)throw Error('HTTP '+r.status);return r.text();})
-      .then(loadCommunityCsv).catch(function(e){
+    function readRoster(path){
+      return root.fetch(path,{cache:'default'}).then(function(r){if(!r.ok)throw Error('HTTP '+r.status);return r.text();});
+    }
+    root.RBC27CommunityRosterPreload=Promise.all([readRoster(communityPath),
+      readRoster('html5game/v2/year1_rosters.csv').catch(()=>'')])
+      .then(([base,extra])=>loadCommunityCsv(base,extra)).catch(function(e){
         console.warn('[RBC27 roster] Community preload unavailable',e);
       });
   }

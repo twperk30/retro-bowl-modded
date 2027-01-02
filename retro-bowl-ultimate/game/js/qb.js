@@ -330,7 +330,14 @@ function report(rows){
   const button=w.document.createElement('button');
   button.textContent='PASS CHART';button.style.background='#76e6da';
   button.onclick=()=>chart(rows);
-  final.append(button);
+  const next=final.querySelector?.('button[autofocus]');
+  if(next){
+    button.style.cssText=next.style.cssText;
+    button.style.background='#76e6da';
+    next.removeAttribute('style');
+    next.replaceWith(button);
+  }
+  final.append(next||button);
 }
 w.RBQuarterback={take,report};
 })(window);

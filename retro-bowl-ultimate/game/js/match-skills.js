@@ -17,6 +17,7 @@
   function rating(p,k){
     if(p?.rbProRatings&&Number.isFinite(p.rbProRatings[k]))
       return root.RBGameplayRatings.attribute(p,k,1);
+    if(k==='skill'&&p?.rbCollegeSignature?.name==='Secured Catch'&&p.rbCollegeSignature.tier===4)return 10;
     var map=p&&p.gmlpmap;
     try {
       if(map==null||map===-4||map===0||!root.ds_exists(map,1))return 0;
@@ -46,7 +47,21 @@
     var p=ctx&&ctx.player,c=ctx&&ctx.cont;
     if(!p)return value;
     p.rbMatchAbility=null;
+    const signature=p.rbCollegeSignature=live(c)?root.RBCollege51?.lookup(p):null;
+    if(signature?.name==='Long Range')scale(p,'gmlmy_kick_power',1+.015*signature.tier);
     if(!scrimmage(c))return value;
+    if(signature){
+      const {name,tier}=signature;
+      p.rbMatchAbility=name;
+      if(['Freight Train','Iron Wall','Enforcer','Secure Tackler'].includes(name)){
+        for(const k of ['gmlstrength','rbOLBaseStrength'])scale(p,k,1+.025*tier);
+        for(const k of ['gmlmy_tackle_limit','rbOLBaseTackleLimit'])scale(p,k,1+.018*tier);
+      }
+      if(name==='Ankle Breaker'||name==='Deep Threat'){
+        for(const k of ['gmlmy_accel','rbOffenseSpeedCap','rbGameplaySpeedBuff'])scale(p,k,1+.015*tier);
+      }
+      return value;
+    }
     var name=p.rbMatchAbility=ability(p);
     if(name==='POWER BACK'||name==='PASS PRO'||name==='POWER RUSHER'||name==='SURE TACKLER'){
       scale(p,'gmlstrength',1.06);scale(p,'gmlmy_tackle_limit',1.04);
@@ -72,6 +87,9 @@
         reach+=clamp(alignment,0,1)*rating(p,'skill')*.14;
       }
     }
+    const sig=p?.rbCollegeSignature;
+    if(sig?.name==='Secured Catch'||sig?.name==='Secure Hands')return reach+.75*sig.tier;
+    if(sig?.name==='Ball Hawk')return reach+.55*sig.tier;
     return name==='SURE HANDS'||name==='SECURE TARGET'||name==='BALL HAWK'?reach+1.4:reach;
   });
   R.modifiers('catch.canSaveBobble').add(ID,function(saved,ctx){
@@ -119,7 +137,7 @@
       const risk=clamp((45-dist+approach)/30,0,1)*(engaged&&dist>19?.38:1);
       if(risk>first){second=first;first=risk;}else second=Math.max(second,risk);
     }
-    return clamp(first+.18*second,0,1)*(ability(qb)==='POCKET COMPOSURE'?.65:1);
+    return clamp(first+.18*second,0,1)*(qb.rbCollegeSignature?1-.13*qb.rbCollegeSignature.tier:ability(qb)==='POCKET COMPOSURE'?.65:1);
   }
   function wetWind(c){
     var w=root.RBC27Weather;

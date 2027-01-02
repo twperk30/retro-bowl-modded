@@ -51,6 +51,7 @@
 
   // Newest first. Each release owns a short page in the in-game log.
   const updates=[
+    ['5.1.0','COLLEGE ROSTERS','Browse opening college lineups and skill-based abilities from the main menu. More schools use named players. Continue moves below Pass Chart.'],
     ['5.0.4','EXTRA POINTS','Coaches kick the extra point with a lead of 24 or more in regulation. Overtime rules stay the same.'],
     ['5.0.3','GAMEDAY BUTTON','GameDay now sits between Back and Default Crowd so the center graphic stays visible.'],
     ['5.0.2','PREGAME','Open GameDay from college pregame to watch the weekly picks. A 14-second intro gives both teams a longer entrance. Skip anytime.'],
@@ -113,7 +114,7 @@
   ];
   // The installed version ships with this script. Only a button press fetches
   // the published manifest. A development build precedes its stable release.
-  const running='5.0.4';
+  const running='5.1.0';
   function versionParts(value){
     const m=typeof value==='string'&&/^(\d+)\.(\d+)\.(\d+)(?:-dev(\d+))?$/.exec(value);
     if(!m)throw Error('Invalid build');
@@ -196,6 +197,7 @@
       '<img id="rbm-logo" src="icons/menu-logo.png" alt="" style="' + UI.at(42, 62, 84, 84) + '">' +
       '<p class="rbm-note" style="' + UI.at(14, 145, 140) + '">ORIGINAL MOD<br>BY TFM</p>' +
       btn('UPDATES<br>&amp; MECHANICS',[22,175,124,35],{'data-app':'guide-log-0'}) +
+      btn('COLLEGE<br>ROSTERS',[267,172,96,40],{'data-app':'rosters'}) +
       (inApp ? "" : UI.button("<b>GET THE APP</b>", { cls: "rbm-small", attrs: { "data-app": "open", style: place([371, 172, 95, 40]) } })) +
       rows.map(([name, , caption, box], i) => UI.button("<b>" + name + "</b>" + (caption ? "<small>" + caption + "</small>" : ""),
         { cls: box[3] > 60 ? "rbm-big" : "rbm-small", attrs: { "data-row": String(i), style: place(box) } })).join("");
@@ -209,6 +211,7 @@
         e.stopPropagation();
         let to = a.dataset.app;
         if(to==='plan-next'){window.RBPlan.cycle();to='plan';}
+        if(to==='rosters'){window.RBCollege51?.open();return;}
         if(to==='voices'){window.RBBooth?.open();return;}
         /* Let a download link be followed before the screen changes under it. */
         setTimeout(() => {
