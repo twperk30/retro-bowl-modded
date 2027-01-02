@@ -989,7 +989,7 @@
       return {club: club, salary: room.signed.salary, years:room.signed.years, open: !room.cut.length && room.signed.salary === p.salary,
         gap:gap,terms:careerTerms(p,club,room,gap)};
     }).filter(Boolean).sort(function (a, b) { return b.open - a.open || b.gap - a.gap || a.club - b.club; })
-      .slice(0, 3).sort(function (a, b) { return b.gap - a.gap || a.club - b.club; });
+      .slice(0, 3).sort(function (a, b) { return b.need - a.need || b.gap - a.gap || a.club - b.club; });
   }
   // A signed player may ask to be traded once a season, up to the deadline.
   var TRADE_DEADLINE = 9;
@@ -1009,7 +1009,9 @@
     return state.teams.map(function (roster, club) {
       if (club === from || !swapFor(p, from, club)) return null;
       var peers = C.lineup(state, club).filter(function (q) { return q.pos === p.pos; });
-      return {club: club, gap: peers.length ? p.ovr - Math.min.apply(null, peers.map(function (q) { return q.ovr; })) : 99};
+      var gap = peers.length ? p.ovr - Math.min.apply(null, peers.map(function (q) { return q.ovr; })) : 99;
+      var depth = roster.filter(function(q){ return q.pos === p.pos && !q.retired && q.years > 1; }).length;
+      return {club: club, gap: gap, need: gap + (depth < peers.length ? 3 : 0) + (peers.some(q=>q.age>=32) ? 2 : 0)};
     }).filter(Boolean).sort(function (a, b) { return b.gap - a.gap || a.club - b.club; }).slice(0, 3);
   }
   // Your contract, stats and awards travel with the player; only the club changes.

@@ -493,8 +493,13 @@
       var targets = list.slice(0, Math.max(2, left * 2));
       var hours = hoursFor(sc);
       if (!targets.length || hours <= 0) return;
-      var each = hours / targets.length;
-      targets.forEach(function (t) { addInterest(t.p, uid, pool.user.uid, o.bidGain * Math.pow(each, o.bidPow) * (.6 + .8 * fit(sc, t.p)), o); });
+      // Reallocate existing hours toward tight user battles. Never create hours.
+      var weights = targets.map(function(t){
+        var gap = Math.abs(t.p.user - interestOf(t.p, uid, pool.user.uid));
+        return t.p.user >= 35 && gap <= 8 && !isOut(t.p,pool.user.uid) ? 1.35 : 1;
+      });
+      var each = hours / weights.reduce(function(a,b){return a+b;},0);
+      targets.forEach(function (t,i) { addInterest(t.p, uid, pool.user.uid, o.bidGain * Math.pow(each*weights[i], o.bidPow) * (.6 + .8 * fit(sc, t.p)), o); });
       if (!season) return;
       // In season CPU schools also play games and host visits, like you do:
       // their board moves by their expected result (from their record), and

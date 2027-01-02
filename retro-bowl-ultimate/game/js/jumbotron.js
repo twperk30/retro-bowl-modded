@@ -78,7 +78,7 @@ function targets(c,m,pro){
       const name=p?.name||[read(map,'fname'),read(map,'lname')].filter(Boolean).join(' ');
       if(!name)continue;
       for(const [key,label,tag,title,role] of fields){
-        if(role&&role!==group||!pro&&!tag)continue;
+        if(role&&role!==group)continue;
         const row={map,name,team,key,title,limits:[],last:+read(map,'stat_'+key)||0};
         scopes.forEach((scope,j)=>{
           const stat=j===0?0:pro?Number(p[scope+'Stats']?.[key]??p[scope+'Stats']?.[label]??0):Number(read(map,scope+'_'+key)||0);
@@ -97,12 +97,22 @@ function targets(c,m,pro){
             if(label!=='tackles')add(code,'NFL',old); // No verified historical tackle baseline.
             if(!j)add(club+code,'TEAM',teamHigh(pro.league,club,label));
           }else{
+            const name=read(c.gmlteam?.[side],'name')||team;
+            const marks50=w.RBCollege50?.lookup(name,label,j);
+            if(!marks50)return;
             const code='ui_'+tag+scope[0].toUpperCase()+scope.slice(1);
-            if(!marks.has(code)){
-              const rec=w.gml_Script_s_get_record(m,m,code);
-              marks.set(code,{value:Math.round(read(rec,'stat')||0),holder:read(rec,'qbname')||read(rec,'playername'),owner:null});
+            const rec=tag?w.gml_Script_s_get_record(m,m,code):-4;
+            const high=Number(read(rec,'stat'))||0;
+            for(const [type,base] of [['FBS',marks50.national],['SCHOOL',marks50.school]]){
+              if(!base)continue;
+              const id=type+scope+label;
+              add(id,type,{value:Math.max(base,high)});
+              if(high>=base&&marks.has(id)){
+                const mark=marks.get(id);
+                mark.holder=read(rec,'qbname')||read(rec,'playername');
+                if(j&&mark.holder&&stat>=high&&mark.holder===w.gml_Script_s_get_player_name_for_record?.(m,m,map))mark.owner=map;
+              }
             }
-            add(code,'TEAM',marks.get(code));
           }
         });
         if(row.limits.length)rows.push(row);
@@ -122,7 +132,7 @@ function scan(rows){
       if(!(value>old))continue;
       if(normalize(row.key,stat+last)<=old&&mark.owner!==row.map){
         const match=hits.find(h=>h.map===row.map&&h.scope===scope&&h.title===row.title);
-        if(match){match.type='TEAM + NFL';match.teamOld=old;}
+        if(match){match.type=type==='SCHOOL'?'SCHOOL + FBS':'TEAM + NFL';match.teamOld=old;}
         else hits.push({type,scope,old,value,map:row.map,name:row.name,team:row.team,title:row.title});
       }
       mark.owner=row.map;mark.value=value;
@@ -157,7 +167,7 @@ function frame(g,play,h,t){
   for(let i=0;i<64;i++)for(const y of [30,249])rect(35+i*8,y,4,3,(i+Math.floor(t*9))%4?gold:white);
   text('STADIUM  /  INSTANT REPLAY',292,19,11,white,370);
   rect(36,36,512,26,'#7f233a');
-  text('NEW '+h.type+' RECORD',292,55,15,gold,490);
+  text(h.film?'GAME FILM':'NEW '+h.type+' RECORD',292,55,15,gold,490);
   const f=play[Math.min(play.length-1,Math.floor(t/4.15*play.length))];
   g.save();g.beginPath();g.rect(36,62,512,119);g.clip();
   rect(36,62,512,119,'#145840');
@@ -174,16 +184,16 @@ function frame(g,play,h,t){
     rect(a-6,b,13,3,'#10332e');rect(a-4,b-5,3,5,night);rect(a+2,b-5,3,5,night);
     rect(a-6,b-10,12,6,color);rect(a-4,b-16,9,7,off?white:night);rect(a-1,b-16,2,6,color);
     rect(a-1,b-9,2,4,white);
-    if(h.map===map)for(let k=0;k<4;k++)rect(a-4+k,b-24+k,9-2*k,1,gold);
+    if(!h.film&&h.map===map)for(let k=0;k<4;k++)rect(a-4+k,b-24+k,9-2*k,1,gold);
   }
   const x=X(f.x),y=Y(f.y)-10-Math.min(30,f.z*.45);
   rect(x-4,y-2,9,5,night);rect(x-3,y-1,7,3,'#cb7637');rect(x-1,y-1,3,1,white);
   g.restore();
   rect(38,65,71,15,night);text('REPLAY',74,76,9,white);
   text([h.team,h.name].filter(Boolean).join('  /  '),292,202,17,white,490);
-  const prior=h.teamOld!=null&&h.teamOld!==h.old?'TEAM '+h.teamOld+' / NFL '+h.old:'OLD '+h.old;
-  text(h.scope+'  '+h.title+'   '+prior+'   NEW '+h.value,292,228,15,gold,490);
-  rect(39,240,506,3,'#243453');rect(39,240,Math.round(506*Math.min(1,t/5)),3,'#54e4d1');
+  const prior=h.type==='SCHOOL + FBS'?'SCHOOL '+h.teamOld+' / FBS '+h.old:h.teamOld!=null&&h.teamOld!==h.old?'TEAM '+h.teamOld+' / NFL '+h.old:'OLD '+h.old;
+  text(h.film?h.title:h.scope+'  '+h.title+'   '+prior+'   NEW '+h.value,292,228,15,gold,490);
+  rect(39,240,506,3,'#243453');rect(39,240,Math.round(506*Math.min(1,t/(h.film?4.15:5))),3,'#54e4d1');
 }
 function show(c,play,hits){
   if(!play.length||!hits.length||+c.gmlstate!==2||!w.gml_Script_s_pause_is_available(c,c))return false;

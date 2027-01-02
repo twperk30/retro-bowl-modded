@@ -89,7 +89,7 @@ function next(c){
   const o=+c.gmlpossession,sc=c.gmlteam_score;
   if(![0,1].includes(o)||!sc)return null;
   const behind=sc[1-o]-sc[o],left=Math.ceil(60*(+c.gmlminutes)+Number(c.gmlseconds));
-  let entry=s.story;
+  let entry=s.story||w.RBFilm?.story(c,s.topics);
   const a=s.teams[o],need=Math.ceil(+c.gmlyards);
   if(!entry&&+c.gmldown===4&&need>=1&&!s.topics.includes('decision'))
     entry={tag:'decision',line:'Fourth down. They need '+need+(need===1?' yard.':' yards.')};
@@ -107,7 +107,7 @@ function finish(c){
   final=null;
   const s=games.get(c);
   if(!eligible(c)||(!s?.seq&&!s?.teams.some(a=>a.flags))||!c.gmlteam_score)return;
-  final={at:Date.now(),score:[+c.gmlteam_score[0],+c.gmlteam_score[1]],reports:w.RBPlan?.report(w.RBField.game(c)),teams:s.teams,highlights:s.highlights};
+  final={at:Date.now(),score:[+c.gmlteam_score[0],+c.gmlteam_score[1]],reports:w.RBPlan?.report(w.RBField.summary(c)),film:w.RBFilm?.summary(c),teams:s.teams,highlights:s.highlights};
   games.delete(c);
 }
 function attach(dialog,g){
@@ -132,6 +132,7 @@ function attach(dialog,g){
     tr.cells[1].style.color='#ffda77';
   }
   panel.append(table);
+  if(f.film)w.RBFilm.attach(panel,f.film,g.names);
   for(const [side,line] of f.reports||[]){
     const item=doc.createElement('p');
     item.style.cssText='font-size:.8em;text-align:left;color:#9de8e0;line-height:1.4';

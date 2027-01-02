@@ -51,6 +51,9 @@
 
   // Newest first. Each release owns a short page in the in-game log.
   const updates=[
+    ['5.0','FOOTBALL IQ','Opponents remember recent routes and runs in rematches on this device. Experienced quarterbacks can read disguised fronts. College replays check FBS and selected school benchmarks through 2025.'],
+    ['4.9','FILM ROOM','Open Game Stats to replay up to four key plays. The booth follows pressure, repeated routes and the last meeting.'],
+    ['4.8','LIVING LEAGUE','Close recruiting races draw extra hours. Contract depth affects trade interest. NFL coordinators carry last season’s results into job reviews.'],
     ['4.7', 'GAME PLAN', 'Set a scheme in Updates and Mechanics. Adaptive schemes adjust at halftime. Player careers keep individual control.'],
     ['4.6', 'CONTACT', 'Repeated work and big collisions wear players down. Recovery depends on stamina and time off the field.'],
     ['4.5', 'PLAYER IDENTITY', 'Skills shape how players run, catch, throw and tackle. Look for the scouting report in Game Stats.'],
@@ -106,7 +109,7 @@
   ];
   // The installed version ships with this script. Only a button press fetches
   // the published manifest. A development build precedes its stable release.
-  const running='4.7.0';
+  const running='5.0.0';
   function versionParts(value){
     const m=typeof value==='string'&&/^(\d+)\.(\d+)\.(\d+)(?:-dev(\d+))?$/.exec(value);
     if(!m)throw Error('Invalid build');

@@ -234,7 +234,7 @@
         if (!c || c.you) return;
         var why = '';
         if (fresh[club] && rnd() >= o.keep) why = 'let go';
-        else if (rankOf(r, c) >= o.fireRank && rnd() < o.fireChance) why = 'fired';
+        else if (rankOf(r, c) >= o.fireRank && rnd() < clamp(o.fireChance + (c.hist?.at(-2)?.[1] >= o.fireRank ? .18 : c.hist?.at(-2)?.[1] <= 8 ? -.15 : 0),0,1)) why = 'fired';
         else if (rnd() < odds(c.age, o.retire)) why = 'retired';
         else if (rnd() < o.leave) why = 'left';
         if (!why) return;

@@ -4,7 +4,7 @@
 'use strict';
 const R=w.RBC27,L=w.RBC27DefenseControls?.lib;
 if(!R||!L)return;
-const games=new WeakMap(),extensions=[];
+const games=new WeakMap(),finished=new WeakMap(),extensions=[];
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const players=n=>Object.values(w.GetWithArray(w.YYASSET_REF(n))||{}).filter(p=>p&&!p.gmldead);
@@ -181,8 +181,8 @@ add('defense.shade',(v,{cont:c})=>{
 });
 R.matchEnd.listen('field44',{before(x){
   const c=x.inst?.gmlteam_score?x.inst:R.controller(),g=games.get(c);
-  if(g){notify('end',c,g);games.delete(c);}
+  if(g){notify('end',c,g);finished.set(c,g);games.delete(c);}
 }});
-w.RBField={game,snap,stats,clamp,dist,nearest,metric,key,valid,live,solo,learning,history,trend,
+w.RBField={summary:c=>games.get(c)||finished.get(c),game,snap,stats,clamp,dist,nearest,metric,key,valid,live,solo,learning,history,trend,
   shell,shadow,result,players,recv,use:e=>extensions.push(e)};
 })(window);
