@@ -96,7 +96,7 @@
   ];
   // The installed version ships with this script. Only a button press fetches
   // the published manifest. A development build precedes its stable release.
-  const running='4.0.0-dev1';
+  const running='4.0.0';
   function versionParts(value){
     const m=typeof value==='string'&&/^(\d+)\.(\d+)\.(\d+)(?:-dev(\d+))?$/.exec(value);
     if(!m)throw Error('Invalid build');
@@ -240,20 +240,8 @@
       "#rbm p.rbm-t{font-size:" + UI.gp(6) + ";line-height:1.6;color:inherit}#rbm p.rbm-gold{color:" + gold + ";font-size:" + UI.gp(7) + "}" +
       "#rbm .rbm-big{gap:" + UI.gp(9) + ";font-size:" + UI.gp(13) + "}#rbm .rbm-small{white-space:nowrap;font-size:" + UI.gp(7.5) + "}";
     css.textContent+=`
-      #rbc-home:not(.rbh-show-slots){background:#071525}
-      #rbc-home:not(.rbh-show-slots) #rbm{--rbc-ui-fill:#132c47;--rbc-ui-line:#597790;
-        background:repeating-linear-gradient(118deg,transparent 0 9%,#15314a44 9% 11%),#071525}
-      #rbm h1{letter-spacing:.04em;text-shadow:0 .14em #234567}
-      #rbm .rbm-big{--rbc-ui-line:#6de3dc;--rbc-ui-fill:#0e414a}
-      #rbm [data-row="2"]{--rbc-ui-line:#ffcd64;--rbc-ui-fill:#47301c}
-      #rbm .rbm-big b{color:var(--rbc-ui-line)}
       #rbm .rbm-big small{max-width:91%;line-height:1.6;font-size:.54em;color:#f1f6ff}
-      #rbm .rbm-big:before{content:"";width:28%;aspect-ratio:2;background:center / contain no-repeat var(--diagram)}
-      #rbm [data-row="1"]{--diagram:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 22'%3E%3Cpath fill='none' stroke='%236de3dc' stroke-width='2' d='M6 16V6h9m-3-3 3 3-3 3M21 16V2m-3 3 3-3 3 3M35 16v-5l7-7m-4 0h4v4'/%3E%3Cpath fill='white' d='M3 15h6v6H3zm15 0h6v6h-6zm14 0h6v6h-6z'/%3E%3C/svg%3E")}
-      #rbm [data-row="2"]{--diagram:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 22'%3E%3Cpath fill='%23ffcd64' d='M22 0l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1zM1 8h8v2H1zm34 0h8v2h-8zM4 13h7v2H4zm29 0h7v2h-7z'/%3E%3C/svg%3E")}
-      #rbm .rbc-ui-btn:focus-visible,#rbm .rbc-ui-btn:active{--rbc-ui-line:white;--rbc-ui-fill:#20506b}
-      #rbm-app .rbc-ui-frame{background-color:#0f2438}
-      #rbm-app [data-current]{--rbc-ui-fill:#0c434b;--rbc-ui-line:#6de3dc;color:#8ffff4}
+      #rbm-app [data-current]{--rbc-ui-line:#ffda77;color:#ffda77}
       #rbm-app [data-copy]{color:#eef6ff;text-wrap:pretty;overscroll-behavior:contain}
     `;
     document.head.appendChild(css);
