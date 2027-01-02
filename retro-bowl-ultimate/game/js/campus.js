@@ -349,7 +349,49 @@ function open(m,pro=null){
   d.body.append(dialog);active=true;
   try{dialog.showModal();if(pro)play(false);else desk();}catch(e){close();console.warn('College broadcast',e);}
 }
-w.RBCampus={eligible,open,frame,choose,slate,awards};
+// Bind to the native uniform-selection screen only. Its draw callback
+// also runs for the franchise preview, which carries its own scene data.
+let shortcut,expires=0;
+function hidePregame(){
+  if(expires)w.clearTimeout(expires);
+  expires=0;shortcut?.remove();shortcut=null;
+}
+function allowed(m){
+  return eligible(m)&&!w.RBTunnel?.active?.()&&!m.gmlgamepractice&&!m.gmlsim_action&&!R.bothHuman?.()&&
+    !w.global?.rbCollegeExhibition&&!w.RBC27CareerStart?.practice?.();
+}
+function pregame(inst){
+  const m=R.master();
+  if(!inst||inst.rbScene||inst.rbMascots||!allowed(m))return hidePregame();
+  const bounds=w.document.getElementById('canvas')?.getBoundingClientRect();
+  if(!bounds?.width||!bounds.height)return hidePregame();
+  if(!shortcut){
+    const b=shortcut=w.document.createElement('button');
+    b.type='button';b.className='rbc-ui-btn';b.textContent='GAMEDAY';
+    b.setAttribute('aria-label','College GameDay');
+    b.style.cssText='position:fixed;z-index:20;transform:translate(-50%,-50%);touch-action:manipulation;padding:0;--rbc-ui-fill:#172e51;--rbc-ui-line:#ffcf61;color:#ffcf61;font-family:RBCOperator8,monospace';
+    for(const type of ['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','keydown','click'])
+      b.addEventListener(type,e=>e.stopPropagation());
+    b.onclick=()=>{const now=R.master();if(shortcut===b&&allowed(now))open(now);};
+    w.document.body.append(b);
+  }
+  // Center below the ball selector, between the two uniform panels.
+  const scale=Math.min(bounds.width/480,bounds.height/270);
+  Object.assign(shortcut.style,{left:bounds.left+bounds.width/2+'px',top:bounds.top+bounds.height*.602+'px',
+    width:84*scale+'px',height:25*scale+'px',fontSize:10*scale+'px'});
+  if(expires)w.clearTimeout(expires);
+  expires=w.setTimeout(hidePregame,180);
+}
+const preview=w.JSON_game?.GMObjects?.find(o=>o?.pName==='obj_prematch');
+if(typeof preview?.DrawGUI==='function'){
+  const draw=preview.DrawGUI;
+  preview.DrawGUI=function(inst){
+    const result=draw.apply(this,arguments);
+    try{pregame(inst);}catch(_){hidePregame();}
+    return result;
+  };
+}
+w.RBCampus={eligible,open,frame,choose,slate,awards,hidePregame};
 R.week?.listen('campus/picks',{after:({master:m})=>{
   try{if(eligible(m)&&m.gmlweek>0){slate(m);picture(m);}}catch(e){console.warn('College picks',e);}
 }});

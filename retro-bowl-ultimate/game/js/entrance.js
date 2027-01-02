@@ -30,7 +30,7 @@ function frame(c,t,teams,title,width=480,height=270,stadium=null){
   const pad=Math.floor((width-480)/2),sky=Math.floor((height-270)/2);
   const start=-pad,end=width-pad,bottom=height-sky;
   c.save();c.translate(pad,sky);
-  const home=t>=3.25,k=teams[+home],u=home?t-3.25:t;
+  const home=t>=7.5,k=teams[+home],u=home?t-7.5:t-3;
   const rect=(x,y,b,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.round(b),Math.round(h));};
   function label(s,x,y,size,col=ice,align='center',max=470){
     c.font='900 '+size+'px monospace';c.textAlign=align;c.fillStyle=col;
@@ -132,23 +132,39 @@ function frame(c,t,teams,title,width=480,height=270,stadium=null){
     rect(141,32,198,12,ink);
     label(stadium.banner,240,41,8,ice,'center',188);
   }
+  if(t<3){
+    // Bring both uniforms and school names in before the tunnel opens.
+    const slide=Math.round(262*(1-clamp(t/.65))**3);
+    for(let i=0;i<2;i++){
+      const team=teams[i],x=i?251+slide:15-slide;
+      rect(x,89,214,94,ink);rect(x,89,214,5,team.primary);
+      rect(x+8,102,56,54,team.shirt);
+      rect(x+8,103,56,4,team.stripe);
+      label(team.code,x+36,136,17,contrast(team.shirt),'center',49);
+      label(i?'HOME':'AWAY',x+76,118,10,gold,'left');
+      label(team.name,x+76,142,16,ice,'left',130);
+      rect(x+8,166,198*clamp((t-.45)/1.8),3,gold);
+    }
+    rect(224,122,32,24,ink);label('VS',240,139,14,gold);
+    label(stadium?.title?title:'MATCHUP',240,212,13,ice,'center',320);
+  }else if(t<12){
   const left=-Math.round(330*(1-clamp((u-.22)*4))**2);
   rect(left+12,208,245,45,ink);rect(left+12,208,5,45,gold);
   rect(left+17,208,60,45,color);
   label(k.code,left+47,236,18,contrast(color),'center',52);
   label(home?'HOME  /  TAKING THE FIELD':'AWAY  /  TAKING THE FIELD',left+86,222,8,gold,'left',164);
   label(k.name,left+86,243,17,ice,'left',160);
-  if(t>5.85){
+  }else{
     rect(start,202,width,bottom-202,ink);rect(start,202,width,2,gold);
     label(stadium?.title?title+'   /   KICKOFF':'KICKOFF',240,224,11,gold);
     label(teams[0].code+'   AT   '+teams[1].code,240,250,22);
   }
-  const wipe=(t-3.06)/.36;
+  const wipe=(t-(t<5?2.82:7.32))/.36;
   if(wipe>=0&&wipe<1){
     const left=start+wipe*(width*2+160)-width-120;
     rect(left,-sky,width+120,height,ink);rect(left+width+100,-sky,20,height,gold);
   }
-  c.globalAlpha=clamp(Math.max(1-t*5,(t-6.65)/.35));rect(start,-sky,width,height,ink);c.globalAlpha=1;c.restore();
+  c.globalAlpha=clamp(Math.max(1-t*5,(t-13.65)/.35));rect(start,-sky,width,height,ink);c.globalAlpha=1;c.restore();
 }
 let playing=false;
 function show(m,week,go){
@@ -204,7 +220,7 @@ function show(m,week,go){
     function tick(now){
       if(ended)return;
       const t=(now-start)/1000;
-      if(t>=7)return finish();
+      if(t>=14)return finish();
       try{
         if(t-previous>=.032){
           const vw=box.clientWidth||480,vh=box.clientHeight||270;
@@ -218,18 +234,19 @@ function show(m,week,go){
         raf=w.requestAnimationFrame(tick);
       }catch(_){finish();}
     }
-    timer=setTimeout(finish,7350);
+    timer=setTimeout(finish,14500);
     raf=w.requestAnimationFrame(tick);
     return true;
   }catch(e){
     playing=false;box?.remove();sound?.pause();clearTimeout(timer);return false;
   }
 }
-w.RBTunnel={show,frame,kit};
+w.RBTunnel={show,frame,kit,active:()=>playing};
 if(R.hook)R.hook('s_play','broadcast/entrance',native=>function(inst,other,advance){
   const m=R.master();
-  if(advance&&Number(m?.gmlstage)===3&&m.gmlco_mode&&!w.RBC27FranchiseMatch?.active?.()&&
+  if(advance&&Number(m?.gmlstage)===3&&(m.gmlco_mode||m.gmlqb_mode)&&!m.rbHS&&!w.RBC27FranchiseMatch?.active?.()&&
     !w.global?.rbCareerHS&&!w.global?.gmlexhibition){
+    w.RBCampus?.hidePregame?.();
     if(show(m,0,()=>native.call(this,inst,other,advance)))return;
   }
   return native.apply(this,arguments);

@@ -13,8 +13,24 @@ const w={RBC27:{online:()=>false,week:{listen:(id,obj)=>after=obj.after}},RBC27A
  gml_Script_s_get_subdivision:()=>1,RBC27Display:{fit:()=>({guiWidth:584,guiHeight:270})},
  document:{body:el(),createElement:el},Audio:class{constructor(src){this.src=src;track=this;this.currentTime=0}play(){}pause(){this.stopped=true}},
  performance:{now:()=>0},requestAnimationFrame:f=>{raf=f},cancelAnimationFrame(){}};
+let draws=0,expire;
+const preview={pName:'obj_prematch',DrawGUI(){return ++draws;}};
+w.JSON_game={GMObjects:[preview]};
+w.RBC27.master=()=>m;
+w.document.getElementById=()=>({getBoundingClientRect:()=>({left:0,top:0,width:693,height:390})});
+w.setTimeout=fn=>{expire=fn;return 1};w.clearTimeout=()=>{};
 vm.runInNewContext(fs.readFileSync(require.resolve('../game/js/campus.js'),'utf8'),{window:w,console});
 const api=w.RBCampus;
+assert.equal(preview.DrawGUI({rbScene:{}}),1);assert(!actions.GAMEDAY);
+m.rbHS=true;preview.DrawGUI({});assert(!actions.GAMEDAY);m.rbHS=false;
+m.gmlco_mode=false;m.gmlqb_mode=true;
+preview.DrawGUI({});const shortcut=actions.GAMEDAY;assert(shortcut);
+preview.DrawGUI({});assert.equal(actions.GAMEDAY,shortcut);
+shortcut.onclick();assert(modal&&actions['WATCH PICKS']);actions.BACK.onclick();assert(!modal);
+expire();shortcut.onclick();assert(!modal);
+m.gmlco_mode=true;m.gmlqb_mode=false;
+preview.DrawGUI({});assert.notEqual(actions.GAMEDAY,shortcut);api.hidePregame();
+
 for(const field of ['rbHS'])assert(!api.eligible({...m,[field]:true}));
 w.RBC27.online=()=>true;assert(!api.eligible(m));w.RBC27.online=()=>false;
 assert(api.eligible({...m,gmlco_mode:false,gmlqb_mode:true}));
