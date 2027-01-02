@@ -515,6 +515,7 @@
     // A late safety assignment does not replace the primary underneath match.
     // Expose any uncovered targets so zones can recruit a free help defender.
     cont.rbDefenseUncovered = remaining.slice();
+    root.RBField?.shadow(cont,bySlot);
     var assignedTargets = new Set();
     for (var assignedSlot in bySlot)
       if (bySlot[assignedSlot]) assignedTargets.add(bySlot[assignedSlot]);
@@ -708,6 +709,7 @@
     // five receiver matches. Rotate some calls into a pressure-capable shell.
     if (coverage === 2 && Math.random() < 0.38) coverage = Math.random() < 0.65 ? 1 : 3;
     var looks = chooseLooks(cont, situation, coverage);
+    if(root.RBField)looks=root.RBField.shell(cont,coverage,looks);
     cont.rbDefenseSituation = situation;
     cont.rbDefenseCoverage = coverage;
     cont.rbDefensePreset = names[coverage];

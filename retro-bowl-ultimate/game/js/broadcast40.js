@@ -47,6 +47,7 @@ function resolve(c,b,state,holder){
   const distance=intercept||p.pass&&!caught||p.fumble?0:(spot-p.line)*p.dir/20;
   const yards=Number.isFinite(distance)&&Math.abs(distance)<=100?Math.round(distance):0;
   const a=s.teams[p.o],kind=sack?'sack':p.pass||intercept||state===7?'pass':'run';
+  w.RBField?.result(c,{b,kind,yards,caught,td,intercept,sack});
   ++s.seq;a.plays++;
   if(kind==='pass'){a.pass++;a.comp+=+caught;a.streak=caught?a.streak+1:0;}
   if(intercept)a.picks++;

@@ -51,6 +51,9 @@
 
   // Newest first. Each release owns a short page in the in-game log.
   const updates=[
+    ['4.4', 'COVERAGE', 'Linebackers disguise their intentions. Repeated inside catches bring inside leverage. Deep threats draw more help.'],
+    ['4.3', 'ROUTES', 'Releases and cuts depend on separation, strength and technique. Shielding the ball helps in traffic.'],
+    ['4.2', 'THE TRENCHES', 'Free linemen help on nearby blocks. The longer the QB holds the ball, the less protection he gets.'],
     ['4.1','CONTACT','Flags on offense, defense and special teams. Receivers read traffic sooner and a second defender cannot pile on right after a catch. Game Stats tracks accepted penalties and yards.'],
     ['4.0.1','FIELD RATINGS','My Player shows college ratings from 1 to 10 and NFL attributes from 1 to 99. NFL movement, contact, stamina and passing use the pro scale. Touchdowns now have one centered celebration.'],
     ['4.0','GAME DAY','Choose a booth style in Voices. Watch for smarter coverage after big completions, pressure from closing rushers and sharper cuts. Open Game Stats after the game for key plays.'],
@@ -100,7 +103,7 @@
   ];
   // The installed version ships with this script. Only a button press fetches
   // the published manifest. A development build precedes its stable release.
-  const running='4.1.0';
+  const running='4.4.0';
   function versionParts(value){
     const m=typeof value==='string'&&/^(\d+)\.(\d+)\.(\d+)(?:-dev(\d+))?$/.exec(value);
     if(!m)throw Error('Invalid build');
