@@ -51,6 +51,7 @@
 
   // Newest first. Each release owns a short page in the in-game log.
   const updates=[
+    ['5.1.1','ROSTER BUTTON','College Rosters now sits above Updates and Mechanics, clear of Online.'],
     ['5.1.0','COLLEGE ROSTERS','Browse opening college lineups and skill-based abilities from the main menu. More schools use named players. Continue moves below Pass Chart.'],
     ['5.0.4','EXTRA POINTS','Coaches kick the extra point with a lead of 24 or more in regulation. Overtime rules stay the same.'],
     ['5.0.3','GAMEDAY BUTTON','GameDay now sits between Back and Default Crowd so the center graphic stays visible.'],
@@ -114,7 +115,7 @@
   ];
   // The installed version ships with this script. Only a button press fetches
   // the published manifest. A development build precedes its stable release.
-  const running='5.1.0';
+  const running='5.1.1';
   function versionParts(value){
     const m=typeof value==='string'&&/^(\d+)\.(\d+)\.(\d+)(?:-dev(\d+))?$/.exec(value);
     if(!m)throw Error('Invalid build');
@@ -194,10 +195,10 @@
     menu.id = "rbm";
     menu.innerHTML = '<h1 style="' + UI.at(0, 10, 480) + '">RETRO BOWL ULTIMATE</h1><p style="' + UI.at(0, 31, 480) + '">BY JAXSON BUNCH</p>' +
       '<div class="rbc-ui-frame" style="' + UI.at(14, 52, 140, 202) + '"><div class="rbc-ui-ft"><span>TAZ NETWORK</span></div></div>' +
-      '<img id="rbm-logo" src="icons/menu-logo.png" alt="" style="' + UI.at(42, 62, 84, 84) + '">' +
-      '<p class="rbm-note" style="' + UI.at(14, 145, 140) + '">ORIGINAL MOD<br>BY TFM</p>' +
+      '<img id="rbm-logo" src="icons/menu-logo.png" alt="" style="' + UI.at(56, 62, 56, 56) + '">' +
+      '<p class="rbm-note" style="' + UI.at(14, 118, 140) + '">ORIGINAL MOD BY TFM</p>' +
       btn('UPDATES<br>&amp; MECHANICS',[22,175,124,35],{'data-app':'guide-log-0'}) +
-      btn('COLLEGE<br>ROSTERS',[267,172,96,40],{'data-app':'rosters'}) +
+      btn('COLLEGE ROSTERS',[22,136,124,31],{'data-app':'rosters'}) +
       (inApp ? "" : UI.button("<b>GET THE APP</b>", { cls: "rbm-small", attrs: { "data-app": "open", style: place([371, 172, 95, 40]) } })) +
       rows.map(([name, , caption, box], i) => UI.button("<b>" + name + "</b>" + (caption ? "<small>" + caption + "</small>" : ""),
         { cls: box[3] > 60 ? "rbm-big" : "rbm-small", attrs: { "data-row": String(i), style: place(box) } })).join("");
