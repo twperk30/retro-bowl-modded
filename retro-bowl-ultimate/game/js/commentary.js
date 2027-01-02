@@ -183,6 +183,7 @@ function load(k,loud){
   return S.buf[k];
 }
 function stop(){
+  root.RBCareer38?.quiet();
   removeSkip();
   var c=S.cur; S.cur=null; S.next=null; if(!c) return;
   var a=ctx();
@@ -193,6 +194,7 @@ function say(keys,pri,lineup=S.atLineup){
   keys=[].concat(keys).filter(Boolean).filter(function(k){ return has(k)||/^td\d$/.test(k); });
   if(!keys.length) return;
   if(!enabled()) return;
+  if(pri>=2)root.RBCareer38?.quiet();
   var a=ctx(); if(!a||a.state!=='running') return;
   if(S.cur){
     if(pri>S.cur.pri) stop();
@@ -463,6 +465,7 @@ function welcome(m){
   S.welcomed=true;
   if(num(ball().gmlstate)!==0||S.started||S.snap)return;
   broadcast(m);
+  if(root.RBCareer38?.announce(m))return;
   var open=['welcome'];
   if(S.week===22)open.push('champline');
   else if(S.week>=19||S.network==='cfp')open.push('wingohome');

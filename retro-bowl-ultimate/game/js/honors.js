@@ -63,16 +63,16 @@ function frame(g,show,t,width=560,height=270,still=false){
   r(101,37,278,94,'#111c36');r(104,40,272,88,dark);
   for(let i=0;i<6;i++){r(85-i*12,170+i*6,310+i*24,6,'#1b2844');r(85-i*12,170+i*6,310+i*24,1,gold);}
   r(98,165,284,5,accent);
-  text(heisman?'College Football':'NFL Honors',240,18,11,gold,275);
+  text(card.induction?'Hall of Fame':heisman?'College Football':'NFL Honors',240,18,11,gold,275);
   text(title,240,58,14,white,258);
   r(134,65,212,1,gold);
   if(win<0){
     if(finalists.length>1){
       text('Finalists',240,78,8,gold);
       finalists.forEach((p,i)=>text(name(p)+'   /   '+team(p),240,90+12*i,9,age>.65+i*.72?white:'#8494ae',242));
-    }else text('And the award goes to...',240,98,11,gold,246);
+    }else text(card.induction?'Welcome to the Hall':'And the award goes to...',240,98,11,gold,246);
   }else{
-    text('Winner',240,79,8,gold);
+    text(card.induction?'Inductee':'Winner',240,79,8,gold);
     text(name(winner),240,101,17,white,244);
     text([winner.pos,team(winner)].filter(Boolean).join('   /   '),240,115,9,gold,240);
   }
@@ -104,7 +104,10 @@ function frame(g,show,t,width=560,height=270,still=false){
   const taken=win>=2.1,tx=taken?247:233,ty=taken?152-raised*1.45:150;
   r(219,151,28,27,'#273652');r(217,150,32,2,gold);
   r(tx-7,ty-3,14,4,'#ad692c');r(tx-6,ty-4,12,2,gold);r(tx-2,ty-10,4,7,gold);
-  if(heisman){
+  if(card.induction){
+    r(tx-10,ty-3,20,4,gold);r(tx-8,ty-10,16,7,'#ad6533');r(tx-5,ty-20,10,13,'#dd9350');
+    r(tx-5,ty-21,10,4,'#804422');r(tx-3,ty-16,2,2,dark);r(tx+2,ty-16,2,2,dark);
+  }else if(heisman){
     r(tx-4,ty-15,7,7,gold);r(tx-4,ty-20,5,5,gold);r(tx-11,ty-14,9,2,gold);
     r(tx+2,ty-13,5,4,'#d49d50');r(tx+1,ty-9,6,2,gold);
   }else{
@@ -121,7 +124,7 @@ function frame(g,show,t,width=560,height=270,still=false){
     if((px<102||px>378||py>131)&&py>30)r(px,py,3,2,j%2?gold:white);
   }
   r(-side,209,mid*2,60,'#0e1930');r(-side,209,mid*2,2,gold);
-  text(win<0?'The envelope, please':name(winner),240,232,15,gold,406);
+  text(win<0?(card.induction?'Class of '+card.year:'The envelope, please'):name(winner),240,232,15,gold,406);
   const detail=clean(winner.line).replace(/(-?\d+\.\d{3,})/g,n=>String(Math.round(+n)))||(winner.w!=null?winner.w+'–'+winner.l+'  /  '+team(winner):team(winner));
   text(win<0?'Award '+(show.indexOf(card)+1)+' of '+show.length:detail,240,251,10,white,423);
   r(-side,267,mid*2*clamp(t/show.at(-1).end),3,gold);
@@ -150,7 +153,7 @@ function play(cards){
   const doc=w.document;
   if(!cards.length||playing||!doc?.body||R?.online())return false;
   const show=timeline(cards),d=doc.createElement('dialog'),cv=doc.createElement('canvas');
-  d.id='rb-honors';d.setAttribute('aria-label',cards[0].title==='Heisman Trophy'?'Heisman ceremony':'NFL Honors');
+  d.id='rb-honors';d.setAttribute('aria-label',cards[0].induction?'Hall of Fame induction':cards[0].title==='Heisman Trophy'?'Heisman ceremony':'NFL Honors');
   d.style.cssText='position:fixed;inset:0;background:#080e20;width:100%;height:100%;max-width:none;max-height:none;padding:0;margin:0;border:0;overflow:hidden;color:white';
   cv.style.cssText='width:100%;height:100%;object-fit:contain;image-rendering:pixelated';
   const g=cv.getContext('2d');if(!g)return false;

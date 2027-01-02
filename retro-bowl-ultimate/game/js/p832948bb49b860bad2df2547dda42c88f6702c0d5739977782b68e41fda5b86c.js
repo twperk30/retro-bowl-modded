@@ -1013,6 +1013,37 @@
     }).filter(Boolean).sort(function (a, b) { return b.gap - a.gap || a.club - b.club; }).slice(0, 3);
   }
   // Your contract, stats and awards travel with the player; only the club changes.
+  // A renegotiation replaces this final year immediately. Requote against
+  // the live roster on acceptance, including minimum depth and cap costs.
+  function careerExtensions(m) {
+    const info=careerStatus(m);
+    if(!info?.player||info.club<0||info.finished||info.retired||info.years!==1||info.week>18)return [];
+    const journey=root.RBC27Career?.state(m)?.journey;
+    if(journey?.retired)return [];
+    const roster=state.teams[info.club],p=roster.find(v=>v.id===info.player.id);
+    if(!p)return [];
+    return [2,3,4].filter(years=>p.age<32||years===2).map(years=>{
+      let salary=Math.max(p.salary,C.veteranSalary(state,p,years));
+      // A popular starter can negotiate a short-deal premium if it fits.
+      if(years===2&&info.player.start&&journey?.career38?.rep>=80&&
+         C.fits(roster.map(v=>v===p?{...v,years,salary:salary+1}:v),C.ceiling(state,info.club)))salary++;
+      const terms={years,salary,year:info.year,club:info.club,id:p.id};
+      return C.fits(roster.map(v=>v===p?{...v,years,salary}:v),C.ceiling(state,info.club))?terms:null;
+    }).filter(Boolean);
+  }
+  function careerExtend(m,term) {
+    const offer=careerExtensions(m).find(o=>Object.keys(o).every(k=>o[k]===term?.[k]));
+    if(!offer)return false;
+    const prior=state;
+    try{
+      state=JSON.parse(JSON.stringify(state));
+      const p=state.teams[offer.club].find(v=>v.id===offer.id);
+      p.years=offer.years;p.salary=offer.salary;
+      C.validate(state);
+      if(!writeDynasty())throw Error('Extension save failed');
+      return true;
+    }catch(e){state=prior;throw e;}
+  }
   function careerTrade(m, club) {
     var info = careerStatus(m);
     if (!info || !info.trades.some(function (offer) { return offer.club === club; })) return false;
@@ -2380,6 +2411,6 @@
     headlines: function () { return collegeHeadlines(RBC27.master()); },
     carouselMoves: carouselMoves,
     setLegends:setLegends, retireLegend:retireLegend,
-    careerDraft: careerDraft, careerSpend: careerSpend, careerStatus: careerStatus, careerWeek: careerWeek, careerSign: careerSign, careerTrade: careerTrade, careerRenew:careerRenew, careerPractice:careerPractice, careerUpgrade:careerUpgrade,
+    careerDraft: careerDraft, careerSpend: careerSpend, careerStatus: careerStatus, careerWeek: careerWeek, careerSign: careerSign, careerTrade: careerTrade, careerExtensions, careerExtend, careerRenew:careerRenew, careerPractice:careerPractice, careerUpgrade:careerUpgrade,
     offseason: function (candidates) { var m = RBC27.master(); return dynasty(m) && state ? offseason(m, num(m.gmlyear, 1), candidates || []) : null; }};
 })(typeof window !== 'undefined' ? window : null);

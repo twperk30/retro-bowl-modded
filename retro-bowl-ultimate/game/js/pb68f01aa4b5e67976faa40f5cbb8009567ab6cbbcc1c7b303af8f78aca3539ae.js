@@ -141,6 +141,7 @@
     const r=root.RBC27CareerPractice.rotation(x),p=r.plan,inbox=H.inbox(x),next=desk(x);
     if(!x.j.opening||x.j.opening.key!==x.key)x.j.opening=snapshot(x);
     const opp=matchup(x),action=weekAction(x,p,opp,next);
+    root.RBCareer38?.prepare(x,opp);
     const inSeason=action.regular;
     const event=next==='offseason'?stageNames[x.j.phase]:next==='retired'?'CAREER COMPLETE':
       next==='draftPrep'?'DRAFT PREPARATION':opp.uid!=null?(opp.at?'AT ':x.pro?'':'VS ')+opp.name:opp.name;
@@ -161,9 +162,10 @@
         t(String(event).toUpperCase(),10,24,mark==null?280:226,25,15)+
         t(opponentRecord?'OPPONENT  '+opponentRecord:'',10,48,225,12,7,muted)+
         logo(mark,248,9,44,!!x.pro)+t('›',281,45,14,13,10,gold,'right'));
-    out+=weekLink(camp?'CAMP':'DEPTH',camp?'camp':'depth',166,104,304,36,
-        t(focus.toUpperCase(),10,3,273,15,10,gold)+t(roleDetail,10,18,271,13,8,muted)+
-        t('›',281,8,14,19,10,gold,'right'))+
+    out+=weekLink(camp?'CAMP':'DEPTH',camp?'camp':'depth',166,104,202,36,
+        t(focus.toUpperCase(),8,3,186,15,9,gold)+t(roleDetail,8,18,186,13,8,muted))+
+      weekLink('CAREER','career38',370,104,100,36,
+        t('CAREER',6,3,88,16,10,gold,'center')+t('FEED + MORE',6,18,88,13,7,muted,'center'))+
       box(176,142,284,1,'var(--j-rule,#796093)');
     const jobs=inbox.sponsorBlocks;
     const planWidth=jobs?102:144, messageWidth=jobs?108:160;

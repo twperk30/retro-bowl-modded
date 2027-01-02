@@ -296,6 +296,7 @@
       }else if(!L().careerWeek(x.m,q.week,result))return H.toast('Check your contract and schedule');
       applyFourthTrust(x,result?.fourthTrust);
       const y=H.context();
+      try{if(!x.preview)root.RBCareer38?.proResult(y,q,L().state());}catch(e){C.warn('career feed',e);}
       if(paid){
         x.s.money=(x.s.money||0)+paid;
         x.j.proEarnings=(x.j.proEarnings||0)+paid;
@@ -314,6 +315,11 @@
         }catch(e){C.warn('final score',e);}
       }
       if(!x.preview&&q.week===21)root.RBHonors?.pro(L().state(),q.week);
+      if(!x.preview&&!q.retired&&y.pro?.retired){
+        const dialog=root.document?.getElementById('rb-final');
+        const induct=()=>root.RBCareer38?.induct(y);
+        if(dialog?.open)dialog.addEventListener('close',induct,{once:true});else induct();
+      }
     }catch(e){C.warn('pro week',e);H.home('hub');H.toast('Game could not be saved. Retry the week.');}
   }
   H.page('proPregame',x=>{
@@ -621,7 +627,7 @@
   H.page('honors',x=>{
     const {text:t,box:b,bar}=H.ui,a=legacy(x);
     let out=t('LEGACY  '+a.score+' / 100',14,36,150,20,9,gold)+bar(172,42,149,8,a.score)+
-      t(a.score>=75?'INDUCTED':'INDUCTION AT 75',330,36,138,20,9,mint,'right');
+      t(a.score>=75?(x.j.retired||x.pro?.retired?'INDUCTED':'QUALIFIED'):'INDUCTION AT 75',330,36,138,20,9,mint,'right');
     const goals=['Play in college','Play 40 college games','Hear your name called','Go in the first 32','Start in the NFL','Finish 4 pro seasons','Finish 10 pro seasons','Reach 90 overall'];
     a.honors.forEach(([label,ok],i)=>{
       const l=10+232*(i%2),y=63+42*Math.floor(i/2);
@@ -629,7 +635,7 @@
         t(ok?'EARNED':'OPEN',l+157,y+3,62,16,8,ok?mint:muted,'right')+
         t(goals[i],l+8,y+20,211,15,8,muted);
     });
-    return {title:'HALL OF FAME',extra:out,footer:t('10 per honor, up to 20 for service.',153,238,315,27,8,muted,'right')};
+    return {title:'HALL OF FAME',extra:out,footer:(x.j.retired||x.pro?.retired)&&a.score>=75?btn('WATCH INDUCTION',()=>root.RBCareer38?.induct(x),153,238,315,27):t('10 per honor, up to 20 for service.',153,238,315,27,8,muted,'right')};
   });
   H.page('retire',x=>{
     const {text:t}=H.ui;
@@ -638,6 +644,7 @@
       x.j.retired=true;H.news(x,'FAREWELL','Legacy score '+legacy(x).score);
       if(!x.preview)L().retireLegend?.(x.m,legacy(x).score);
       H.save();if(!x.preview)root.gml_Script_s_savegame(x.m,x.m);H.home('retired');
+      root.RBCareer38?.induct(x);
     }
     return {title:'HANG IT UP?',extra:summary(x)+t('Retiring ends your playing career in this slot.',10,165,460,18,8,red,'center')+
       btn('KEEP PLAYING',H.back,47,190,185,37,'j-primary')+btn('RETIRE',retire,241,190,185,37)};
