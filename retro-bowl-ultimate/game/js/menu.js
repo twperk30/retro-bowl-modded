@@ -51,6 +51,7 @@
 
   // Newest first. Each release owns a short page in the in-game log.
   const updates=[
+    ['3.7.1','RECORDS AND AUDIO','NFL single-game replays check historical marks for all 32 teams. NFL Honors and the Heisman now have drumrolls and applause. Tap SOUND ON if needed.'],
     ['3.7','PRESS ROOM','Open PRESS ROOM on the final score to answer a question. Your answer shapes the headlines. Continue skips the interview. The Heisman and NFL Honors play after conference championships. NFL team replays use historical game records. Awards have sound and a mute button.'],
     ['3.6','PLAYER CONTROL','Game Day settings: Receiver Control lets you steer after a catch or leave it to the CPU. Player Career keeps you on your own player. Gold and red stick edges warn of pressure.'],
     ['3.5.1','QB MECHANICS','Settings > Gameplay: turn QB mechanics on or off and pick your stick side. Drag on the opposite side to snap and aim. Push the stick farther to run. Ease your aim halfway back to pump, then re-aim and release.'],
@@ -89,7 +90,7 @@
   ];
   // The installed version ships with this script. Only a button press fetches
   // the published manifest. A development build precedes its stable release.
-  const running='3.7.0';
+  const running='3.7.1';
   function versionParts(value){
     const m=typeof value==='string'&&/^(\d+)\.(\d+)\.(\d+)(?:-dev(\d+))?$/.exec(value);
     if(!m)throw Error('Invalid build');
