@@ -1327,6 +1327,20 @@
     level=Math.max(0,Math.min(12,Number(level)||0));
     return Math.min(.994,.925+.0068*(skill-1)+.0015*level);
   }
+  // Stage 10 defaults to two for margins divisible by eight outside
+  // the native -20..20 chart. Suppress just that test for large leads.
+  // Keep native kick timing, attempts, commentary and stage 11 accuracy.
+  function choosePat(c,previous,self,args) {
+    var side=Number(c.gmlpossession),mod=root.yyfmod;
+    var lead=Number(c.gmlteam_score?.[side])-Number(c.gmlteam_score?.[1-side]);
+    if(c.gmlcollege_overtime||!(c.gmlquarter>=1&&c.gmlquarter<=4)||
+       !(lead>=24&&lead%8===0)||typeof mod!=='function')return previous.apply(self,args);
+    root.yyfmod=function(n,d){
+      if(n===lead&&d===8&&Number(c.gmlcomm_stage)===10)return 1;
+      return mod.apply(this,arguments);
+    };
+    try{return previous.apply(self,args);}finally{root.yyfmod=mod;}
+  }
   function simulatedPat(c,other,previous,self,args) {
     var raw=root.irandom;
     if(typeof raw!=='function')return previous.apply(self,args);
@@ -1359,6 +1373,7 @@
       if (RBC27.modifiers('commentary.before').apply(false, {cont:c, other:other})) return;
       var stage = c ? Number(c.gmlcomm_stage) : NaN;
       if(!RBC27.online()&&!RBC27.bothHuman()&&!RBC27.master()?.gmlgamepractice){
+        if(stage===10)return choosePat(c,previous,this,arguments);
         if(stage===11)return simulatedPat(c,other,previous,this,arguments);
         if(stage===4)return simDefense(c,previous,this,arguments);
       }

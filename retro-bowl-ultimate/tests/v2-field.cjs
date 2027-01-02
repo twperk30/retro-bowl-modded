@@ -82,6 +82,20 @@ function extract(name){
  const start=cpu.indexOf('  function '+name+'(');assert(start>=0);
  return cpu.slice(start,cpu.indexOf('\n  }',start)+4);
 }
+{
+ const mod=(a,b)=>a%b,root={yyfmod:mod};
+ const choose=vm.runInNewContext('('+extract('choosePat')+')',{root});
+ for(const [a,b,q,ot,two] of [[55,7,4,false,false],[63,7,4,false,false],[71,7,4,false,false],
+   [24,0,1,false,false],[7,55,4,false,true],[15,7,4,false,true],[55,7,5,true,true],[55,7,5,false,true]]){
+   for(const side of [0,1]){
+     const c={gmlteam_score:side?[b,a]:[a,b],gmlpossession:side,gmlquarter:q,gmlcollege_overtime:ot,gmlcomm_stage:10};
+     assert.equal(choose(c,()=>{assert.equal(root.yyfmod(16,8),0);return root.yyfmod(Math.abs(a-b),8)===0;},null,[]),two);
+     assert.equal(root.yyfmod,mod);
+     assert.throws(()=>choose(c,()=>{throw Error('test');},null,[]),/test/);
+     assert.equal(root.yyfmod,mod);
+   }
+ }
+}
 const pat=vm.runInNewContext('('+extract('patMakeChance')+')');
 assert(pat(9,7)>.98&&pat(9,7)<1&&pat(1,0)<pat(8,5));
 const knee=vm.runInNewContext('('+extract('kneelTime')+')',{on:()=>true,cpuHasBall:()=>true,
@@ -125,10 +139,10 @@ console.log('Goal-line, pylon, pre-snap, late-clock and PAT checks passed');
  vm.runInNewContext(code('js/menu.js'),{window:{RBC27UI:ui},navigator:{},document,setTimeout:(fn,n)=>{if(!n)fn()}});
  assert(obj.innerHTML.includes('UPDATES'));
  function click(page){obj.click({target:{closest:()=>({dataset:{app:page}})},stopPropagation(){}});}
- for(const [tab,n] of [['log',47],['play',9]])for(let i=0;i<n;i++){
+ for(const [tab,n] of [['log',48],['play',9]])for(let i=0;i<n;i++){
    click('guide-'+tab+'-'+i);
    assert(app.innerHTML.includes((i+1)+(tab==='log'?'/':' / ')+n));
-   assert.equal(app.innerHTML.includes('BUILD 5.0.3'),tab==='log');
+   assert.equal(app.innerHTML.includes('BUILD 5.0.4'),tab==='log');
    assert(!/undefined|gage|dixon/i.test(app.innerHTML));
  }
  click('close');assert.equal(app.innerHTML,'');

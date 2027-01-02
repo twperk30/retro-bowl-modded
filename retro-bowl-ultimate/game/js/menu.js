@@ -51,6 +51,7 @@
 
   // Newest first. Each release owns a short page in the in-game log.
   const updates=[
+    ['5.0.4','EXTRA POINTS','Coaches kick the extra point with a lead of 24 or more in regulation. Overtime rules stay the same.'],
     ['5.0.3','GAMEDAY BUTTON','GameDay now sits between Back and Default Crowd so the center graphic stays visible.'],
     ['5.0.2','PREGAME','Open GameDay from college pregame to watch the weekly picks. A 14-second intro gives both teams a longer entrance. Skip anytime.'],
     ['5.0.1','GAME FILM','Regulation wins no longer show OT. Film Room keeps the longest gain and a pick when available. Tap the replay to pause or restart. Trailing defenders cover cutbacks.'],
@@ -112,7 +113,7 @@
   ];
   // The installed version ships with this script. Only a button press fetches
   // the published manifest. A development build precedes its stable release.
-  const running='5.0.3';
+  const running='5.0.4';
   function versionParts(value){
     const m=typeof value==='string'&&/^(\d+)\.(\d+)\.(\d+)(?:-dev(\d+))?$/.exec(value);
     if(!m)throw Error('Invalid build');
