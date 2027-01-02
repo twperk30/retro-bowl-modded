@@ -100,7 +100,7 @@
   ];
   // The installed version ships with this script. Only a button press fetches
   // the published manifest. A development build precedes its stable release.
-  const running='4.1.0-dev1';
+  const running='4.1.0';
   function versionParts(value){
     const m=typeof value==='string'&&/^(\d+)\.(\d+)\.(\d+)(?:-dev(\d+))?$/.exec(value);
     if(!m)throw Error('Invalid build');
