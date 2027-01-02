@@ -454,15 +454,34 @@
       ui.text(p.archetype,16,187,152,13,8,ui.gold,'center')+
       H.button('EDIT PLAYER',17,201,150,29,go('builder'),'j-quiet');
     out+=ui.box(184,35,286,42,'var(--j-ink,#211930)');
-    [['OVERALL',x.pro?.rating??p.grade],['POTENTIAL',p.potential],['AVAILABLE',points(x)+' DP']].forEach(function(pair,i){
-      var l=184+95*i;
-      out+=ui.text(pair[0],l+3,38,89,15,7,ui.muted,'center')+
-        ui.text(pair[1],l+3,52,89,21,12,i===2?ui.gold:'#fff','center');
-    });
+    var keys=['skill','strength','speed','stamina'];
+    var nfl=x.pro?.player?.attributes;
+    var preview=!x.pro&&x.p==null?nativeStats(x.s,r):null;
+    var field=x.pro?nfl:keys.map(k=>Math.round(preview?preview[k]:Number(C.get(x.p,k))));
+    var max=x.pro?99:10;
+    var ready=Array.isArray(field)&&field.length===4&&field.every(n=>Number.isFinite(n)&&n>=1&&n<=max);
+    if(ready){
+      var tech=({QB:'ACC',RB:'CAR',WR:'CTH',TE:'CTH',OL:'BLK',K:'ACC',P:'ACC'})[x.pos]||'TKL';
+      var cells=[[tech,field[0]],['PWR',field[1]],['SPD',field[2]],['STA',field[3]],['DP',points(x)]];
+      if(!x.pro)cells.splice(4,0,['POT',Math.round(p.potential/10)]);
+      if(x.pro)cells.unshift(['OVR',x.pro.rating??'--']);
+      var width=284/cells.length;
+      cells.forEach(function(pair,i){
+        var l=185+i*width;
+        out+=ui.text(pair[0],l,38,width,14,7,ui.muted,'center')+
+          ui.text(pair[1],l,52,width,20,10,i===cells.length-1?ui.gold:'#fff','center');
+      });
+    }else{
+      [['OVERALL',x.pro?.rating??p.grade],['POTENTIAL',p.potential],['AVAILABLE',points(x)+' DP']].forEach(function(pair,i){
+        var l=184+95*i;
+        out+=ui.text(pair[0],l+3,38,89,15,7,ui.muted,'center')+
+          ui.text(pair[1],l+3,52,89,21,12,i===2?ui.gold:'#fff','center');
+      });
+    }
     [physical,mental,skills(x.pos)].forEach(function(keys,i){
       var l=184+96*i,val=Math.round(mean(r,keys)),label=['ATHLETIC','MENTAL',x.pos+' SKILLS'][i];
       out+=H.button(ui.cell(ui.text(label,4,5,80,13,8,'#fff','center')+
-        ui.bar(11,25,45,4,val,99)+ui.text(val,58,19,24,16,8,ui.gold,'center')),
+        ui.bar(11,25,45,4,val,99)+ui.text(ready?'TRAIN':val,57,19,32,16,ready?6:8,ui.gold,'center')),
         l,81,92,37,go(groups[i]),'j-quiet',true,{'aria-label':label});
     });
     var sections=[['TALENTS',(gem?.trait.label||'Gem path')+'  /  '+count+' signatures','talents'],
@@ -480,7 +499,7 @@
       if(x.pro)out+=H.button(section[0],184+(i%2)*145,119+Math.floor(i/2)*37,141,35,go(section[2]),'j-tab');
       else out+=H.rowLink(section[0],section[1],go(section[2]),184,119+i*37,286,36);
     });
-    return {title:'MY PLAYER',extra:out,destinations:!x.setup};
+    return {title:ready?'MY PLAYER  /  '+(x.pro?'NFL 1-99':x.setup||root.global?.rbCareerHS?'HS 1-10':'COLLEGE 1-10'):'MY PLAYER',extra:out,destinations:!x.setup};
   });
 
   H.week('player',function(x){unlock(x.s,trust(x));if(x.p!=null)sync(x.s,x.m,x.p);});

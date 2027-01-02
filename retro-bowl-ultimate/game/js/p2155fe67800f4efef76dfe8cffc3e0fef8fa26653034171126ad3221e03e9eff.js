@@ -179,7 +179,8 @@
       const [rbSkill,rbStrength,rbSpeed,rbStamina,rbMaxSkill,rbMaxStrength,rbMaxSpeed,rbMaxStamina]=C.fieldAbilities(p,value);
       const {skin,face_x,face_y}=C.portrait(p);
       return {name:p.name,pos:p.pos,rb_community_first:first,rb_community_last:last,
-        rb_franchise_id:p.id,rbEliteAbility:root.RBC27Elite?.ability(p.pos,p.ovr,p)||'',rbFranchiseMorale:p.rbMorale,face_x,face_y,
+        rb_franchise_id:p.id,rbNFL:C.attributes(p).slice(),rbCoach:value-C.rating(p),
+        rbEliteAbility:root.RBC27Elite?.ability(p.pos,p.ovr,p)||'',rbFranchiseMorale:p.rbMorale,face_x,face_y,
         age:p.age,skin,stars:value/2,rbSkill,rbStrength,rbSpeed,rbStamina,
         rbMaxSkill,rbMaxStrength,rbMaxSpeed,rbMaxStamina};
     });

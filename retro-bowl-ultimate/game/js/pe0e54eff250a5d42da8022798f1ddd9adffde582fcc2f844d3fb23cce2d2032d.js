@@ -857,6 +857,17 @@
       ds_map_set(native,'rb_year1_real_roster',p.rb_community_roster?1:0);
       if(lineup)ds_map_set(native,'teamid',uid);
       else ds_map_set(native,'rb_community_exhibition_uid',uid);
+      // Exhibition reuses native maps across leagues. Reset the NFL marker
+      // on every assignment, including switches back to a school roster.
+      var nfl=!even&&p.rb_franchise_id!=null&&Array.isArray(p.rbNFL)&&p.rbNFL.length===4&&
+        p.rbNFL.every(function(n){return Number.isInteger(n)&&n>=1&&n<=99;});
+      ds_map_set(native,'rb_nfl_field',nfl?1:0);
+      if(nfl){
+        ['skill','strength','speed','stamina'].forEach(function(k,j){
+          ds_map_set(native,'rb_nfl_'+k,p.rbNFL[j]);
+        });
+        ds_map_set(native,'rb_nfl_coach',Number(p.rbCoach)||0);
+      }
       if(p.rb_franchise_id!=null){
         ds_map_set(native,'rb_franchise_id',p.rb_franchise_id);
         ds_map_set(native,'face_set',0);

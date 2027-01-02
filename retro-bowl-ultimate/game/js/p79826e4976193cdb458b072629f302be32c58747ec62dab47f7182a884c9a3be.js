@@ -141,7 +141,27 @@
     var r = root.RBC27Realism;
     return r && typeof r.level === 'function' ? r.level(cont || controller()) : null;
   }
+  // Native roster bars still feed the stock menus. Read the four unrounded
+  // pro ratings once per player setup, never infer a league from a rating.
+  function proRatings(p){
+    var map=p.gmlpmap;
+    if(!map||map===-4||root.RBC27?.online?.()||!root.ds_map_find_value)return null;
+    var read=k=>Number(root.ds_map_find_value(map,'rb_nfl_'+k));
+    if(read('field')!==1)return null;
+    var r={skill:read('skill'),strength:read('strength'),speed:read('speed'),stamina:read('stamina')};
+    if(!Object.values(r).every(n=>Number.isInteger(n)&&n>=1&&n<=99))return null;
+    r.coach=clamp(read('coach')||0,-2,2);
+    return r;
+  }
+  // Convert to the units used by the physics engine only at the point of use.
+  // Coaching stays a separate modifier. Preserve differences even near 99.
+  function proScale(r,key,lo,hi){
+    var t=(r[key]-1)/98;
+    return lo+(hi-lo)*(t+r.coach*.08*t*(1-t));
+  }
   function attribute(p, key, fallback) {
+    if(p?.rbProRatings&&['skill','strength','speed','stamina'].includes(key))
+      return proScale(p.rbProRatings,key,1,10);
     var cont = controller(), extreme = cpuDifficulty(p, cont) === 4;
     var realism = realismLevel(cont) !== null && playerIsCPU(p, cont);
     var heismanCurve = extreme && !realism ? root.RBC27HeismanRating : null;
@@ -320,8 +340,9 @@
     return low;
   }
   function throwPower(qb) {
-    var rating=throwStrengthRating(attribute(qb,'strength',fallbackRating(qb)));
     var fullRating=throwStrengthRating(10);
+    var rating=qb.rbProRatings?proScale(qb.rbProRatings,'strength',1,fullRating):
+      throwStrengthRating(attribute(qb,'strength',fallbackRating(qb)));
     // 1 strength = 18yd; 10 strength = 36yd. Ratings 7-10
     // still have the stronger upper-end diminishing returns.
     var progress=clamp((rating-1)/(fullRating-1),0,1);
@@ -331,6 +352,7 @@
   }
   function apply(p) {
     if (!p) return;
+    var pro=p.rbProRatings=proRatings(p);
     var pos = Number(p.gmlposition);
     if (pos < 1 || pos > 10) return;
     var secretMultiplier = secretSpeedMultiplier(p);
@@ -339,8 +361,12 @@
     var skill = attribute(p, 'skill', fallback), stamina = attribute(p, 'stamina', fallback);
     // Retain the raw 1-10 values for visible team stars, native fatigue,
     // and roster integrity. Only physical gameplay outputs use the curve.
-    var runSpeed=speedRating(speed), power=gameplayRating(strength);
-    var handling=gameplayRating(skill), endurance=gameplayRating(stamina);
+    // NFL uses continuous 1–99 inputs across the full playable range.
+    // The legacy soft cap and speed floor apply only to the school path.
+    var runSpeed=pro?proScale(pro,'speed',3,8.7):speedRating(speed);
+    var power=pro?proScale(pro,'strength',1,8.7):gameplayRating(strength);
+    var handling=pro?proScale(pro,'skill',1,8.7):gameplayRating(skill);
+    var endurance=pro?proScale(pro,'stamina',1,8.7):gameplayRating(stamina);
     var cont = controller();
     var buff = statBuff(p, cont);
     var pace = movementAdjustment(p, cont);
@@ -562,7 +588,7 @@
     return this.selected && this.selected.rbGameplaySpeed ?
       this.selected.rbOffenseSpeedCap : originalControlledCap.call(this, cont);
   };
-  defense.qbArmTalent = function (qb) { return gameplayRating(attribute(qb, 'strength', 1)); };
+  defense.qbArmTalent = function (qb) { return qb?.rbProRatings?proScale(qb.rbProRatings,'strength',1,8.7):gameplayRating(attribute(qb, 'strength', 1)); };
   // Selecting an AI teammate must not change their underlying acceleration.
   defense.restoreControlledAcceleration = function (p) { if (p) p.rbManualAccelRestored = true; };
   defense.qbMaxPassPixels = maxPassPixels;

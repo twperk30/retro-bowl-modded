@@ -125,10 +125,10 @@ console.log('Goal-line, pylon, pre-snap, late-clock and PAT checks passed');
  vm.runInNewContext(code('js/menu.js'),{window:{RBC27UI:ui},navigator:{},document,setTimeout:(fn,n)=>{if(!n)fn()}});
  assert(obj.innerHTML.includes('UPDATES'));
  function click(page){obj.click({target:{closest:()=>({dataset:{app:page}})},stopPropagation(){}});}
- for(const [tab,n] of [['log',33],['play',7]])for(let i=0;i<n;i++){
+ for(const [tab,n] of [['log',34],['play',7]])for(let i=0;i<n;i++){
    click('guide-'+tab+'-'+i);
    assert(app.innerHTML.includes((i+1)+(tab==='log'?'/':' / ')+n));
-   assert.equal(app.innerHTML.includes('BUILD 4.0.0'),tab==='log');
+   assert.equal(app.innerHTML.includes('BUILD 4.0.1'),tab==='log');
    assert(!/undefined|gage|dixon/i.test(app.innerHTML));
  }
  click('close');assert.equal(app.innerHTML,'');

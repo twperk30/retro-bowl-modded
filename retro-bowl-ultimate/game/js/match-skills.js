@@ -15,6 +15,8 @@
   function list(asset){try{return Object.values(root.GetWithArray(root.YYASSET_REF(asset))||{});}catch(_){return [];}}
   function first(handle){try{return Object.values(root.GetWithArray(handle)||{})[0]||null;}catch(_){return null;}}
   function rating(p,k){
+    if(p?.rbProRatings&&Number.isFinite(p.rbProRatings[k]))
+      return root.RBGameplayRatings.attribute(p,k,1);
     var map=p&&p.gmlpmap;
     try {
       if(map==null||map===-4||map===0||!root.ds_exists(map,1))return 0;

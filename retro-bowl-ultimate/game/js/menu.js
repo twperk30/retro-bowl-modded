@@ -51,6 +51,7 @@
 
   // Newest first. Each release owns a short page in the in-game log.
   const updates=[
+    ['4.0.1','FIELD RATINGS','My Player shows college ratings from 1 to 10 and NFL attributes from 1 to 99. NFL movement, contact, stamina and passing use the pro scale. Touchdowns now have one centered celebration.'],
     ['4.0','GAME DAY','Choose a booth style in Voices. Watch for smarter coverage after big completions, pressure from closing rushers and sharper cuts. Open Game Stats after the game for key plays.'],
     ['3.9','DRAFT NIGHT','Watch your college signing after your final decision. NFL Draft Night reveals your actual pick or free agency. Skip either scene or replay the draft from the result screen.'],
     ['3.8','CAREER','Open Career on This Week for reactions, rivalries, milestones and NFL deals. Extend in your final contract year. Retire with 75 legacy points to enter the Hall.'],
@@ -96,7 +97,7 @@
   ];
   // The installed version ships with this script. Only a button press fetches
   // the published manifest. A development build precedes its stable release.
-  const running='4.0.0';
+  const running='4.0.1';
   function versionParts(value){
     const m=typeof value==='string'&&/^(\d+)\.(\d+)\.(\d+)(?:-dev(\d+))?$/.exec(value);
     if(!m)throw Error('Invalid build');
