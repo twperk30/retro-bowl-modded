@@ -127,7 +127,7 @@ console.log('Goal-line, pylon, pre-snap, late-clock and PAT checks passed');
  for(const [tab,n] of [['log',31],['play',4]])for(let i=0;i<n;i++){
    click('guide-'+tab+'-'+i);
    assert(app.innerHTML.includes((i+1)+(tab==='log'?'/':' / ')+n));
-   assert.equal(app.innerHTML.includes('BUILD 3.7.1'),tab==='log');
+   assert.equal(app.innerHTML.includes('BUILD 3.8.0'),tab==='log');
    assert(!/undefined|gage|dixon/i.test(app.innerHTML));
  }
  click('close');assert.equal(app.innerHTML,'');
