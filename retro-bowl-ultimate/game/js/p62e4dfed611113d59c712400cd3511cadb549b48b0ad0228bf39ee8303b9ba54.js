@@ -431,6 +431,7 @@
       need<=4?[45,42,13]:
       need>=12?[30,46,24]:[40,45,15];
     if(CALL_MIX[call])mix=CALL_MIX[call].slice();
+    else if(root.RBPlan)mix=root.RBPlan.mix(cont,mix);
     // A called LONG near the goal line has no room for deep routes (the
     // situational mix uses none there): take an end-zone shot instead, a
     // mid-depth concept with a corner, fade, post, seam or go route.

@@ -1,0 +1,21 @@
+const {w,c,b,F,R,r,qb,d,step,run,assert}=require('./v44-field.cjs');
+require('../game/js/identity47.js');
+const P=w.RBPlan;
+assert.equal(P.choice,4);c.gmlquarter=3;assert.equal(P.plan(c),2);
+assert(P.mix(c,[1,1,1])[2]>1);
+P.cycle();assert.equal(P.plan(c),0);P.cycle();assert.equal(P.plan(c),1);
+w.RBC27CareerMatchday={careerMatch:()=>true};assert.equal(P.plan(c),2);
+c.gmlpossession=1;assert.equal(P.plan(c),0);c.gmlpossession=0;
+b.gmlstate=0;step();b.gmlstate=2;step();
+const s=F.snap(c);r.hspeed=2;d.hspeed=-2;r.vspeed=d.vspeed=0;d.x=r.x+6;d.y=r.y;
+assert.equal(P.impact(d,r),1);b.gmlholder=r.id;b.gmlstate=5;
+const z=P.profile(s,r);z.load=65;
+assert(run('tackle.strength',10,{cont:c,ball:b,attacker:d,target:r})>10);
+run('catch.completed',0,{cont:c,player:r});const rnd=Math.random;Math.random=()=>0;
+F.result(c,{b,caught:true,kind:'pass',yards:11});Math.random=rnd;
+assert.equal(z.stinger,2);assert(P.wear(z)>.045);
+assert(P.report(F.game(c)).some(x=>x[1].includes('STINGER')));
+for(let i=0;i<2;i++){b.gmlstate=0;step();b.gmlstate=2;step();F.result(c,{b,kind:'run',yards:2});}
+assert.equal(z.stinger,0);
+R.online=()=>true;assert.deepEqual(P.mix(c,[2,3,1]),[2,3,1]);R.online=()=>false;
+console.log('Identity, collision load, recovery and halftime passed');

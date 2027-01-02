@@ -107,7 +107,7 @@ function finish(c){
   final=null;
   const s=games.get(c);
   if(!eligible(c)||(!s?.seq&&!s?.teams.some(a=>a.flags))||!c.gmlteam_score)return;
-  final={at:Date.now(),score:[+c.gmlteam_score[0],+c.gmlteam_score[1]],teams:s.teams,highlights:s.highlights};
+  final={at:Date.now(),score:[+c.gmlteam_score[0],+c.gmlteam_score[1]],reports:w.RBPlan?.report(w.RBField.game(c)),teams:s.teams,highlights:s.highlights};
   games.delete(c);
 }
 function attach(dialog,g){
@@ -132,6 +132,11 @@ function attach(dialog,g){
     tr.cells[1].style.color='#ffda77';
   }
   panel.append(table);
+  for(const [side,line] of f.reports||[]){
+    const item=doc.createElement('p');
+    item.style.cssText='font-size:.8em;text-align:left;color:#9de8e0;line-height:1.4';
+    item.textContent=g.names[side]+'  /  '+line;panel.append(item);
+  }
   if(f.highlights.length){
     const title=doc.createElement('h3');
     title.textContent='KEY PLAYS';title.style.cssText='color:#79ece4;font-size:.85em;letter-spacing:.12em';

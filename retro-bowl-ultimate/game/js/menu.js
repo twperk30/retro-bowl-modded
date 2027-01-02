@@ -51,6 +51,9 @@
 
   // Newest first. Each release owns a short page in the in-game log.
   const updates=[
+    ['4.7', 'GAME PLAN', 'Set a scheme in Updates and Mechanics. Adaptive schemes adjust at halftime. Player careers keep individual control.'],
+    ['4.6', 'CONTACT', 'Repeated work and big collisions wear players down. Recovery depends on stamina and time off the field.'],
+    ['4.5', 'PLAYER IDENTITY', 'Skills shape how players run, catch, throw and tackle. Look for the scouting report in Game Stats.'],
     ['4.4', 'COVERAGE', 'Linebackers disguise their intentions. Repeated inside catches bring inside leverage. Deep threats draw more help.'],
     ['4.3', 'ROUTES', 'Releases and cuts depend on separation, strength and technique. Shielding the ball helps in traffic.'],
     ['4.2', 'THE TRENCHES', 'Free linemen help on nearby blocks. The longer the QB holds the ball, the less protection he gets.'],
@@ -103,7 +106,7 @@
   ];
   // The installed version ships with this script. Only a button press fetches
   // the published manifest. A development build precedes its stable release.
-  const running='4.4.0';
+  const running='4.7.0';
   function versionParts(value){
     const m=typeof value==='string'&&/^(\d+)\.(\d+)\.(\d+)(?:-dev(\d+))?$/.exec(value);
     if(!m)throw Error('Invalid build');
@@ -173,7 +176,7 @@
       text(69,(kind==='log'?(i+1)+'/'+data.length+'   PATCH ':'')+tag+'  /  '+title,'rbm-gold',26,428)+
       '<div data-copy style="position:absolute;'+UI.at(40,94,400,107)+';font-size:'+UI.gp(10)+';line-height:1.6;text-align:center;overflow:auto">'+body+'</div>'+
       (i?link('PREV',14,222,90,'guide-'+kind+'-'+(i-1)):'')+
-      (kind==='log'?link('BUILD '+running,139,222,202,'build'):text(231,(i+1)+' / '+data.length,'rbm-gold',170,140))+
+      (kind==='log'?link('BUILD '+running,139,222,202,'build'):link('GAME PLAN',135,222,210,'plan')+text(58,(i+1)+' / '+data.length,'rbm-gold',360,84))+
       (i+1<data.length?link('NEXT',376,222,90,'guide-'+kind+'-'+(i+1)):'');
   }
   function mount() {
@@ -197,11 +200,20 @@
       const a = e.target.closest("[data-app]");
       if (a) {
         e.stopPropagation();
-        const to = a.dataset.app;
+        let to = a.dataset.app;
+        if(to==='plan-next'){window.RBPlan.cycle();to='plan';}
         if(to==='voices'){window.RBBooth?.open();return;}
         /* Let a download link be followed before the screen changes under it. */
         setTimeout(() => {
           menu.classList.toggle("rbm-app-open", to !== "close");
+          if(to==='plan'&&window.RBPlan){
+            const p=window.RBPlan,n=p.choice;
+            app.innerHTML=text(22,'GAME PLAN','rbm-gold',20,440)+
+              btn(p.schemes[n]+'  >',[110,50,260,37],{'data-app':'plan-next'})+
+              '<div style="position:absolute;'+UI.at(40,101,400,108)+';font-size:'+UI.gp(10)+';line-height:1.55;text-align:center">'+p.descriptions[n]+'<br><br>Tap the scheme to change it. Player careers use the coach’s adaptive plan.</div>'+
+              btn('BACK',[20,222,114,30],{'data-app':'guide-play-0'});
+            return;
+          }
           if(to==="build"){app.innerHTML=buildPage();bindBuild(app);return;}
           app.innerHTML = to === "close" ? "" : to.startsWith("guide-") ? guide(to) : appScreen(to === "open" ? "list" : to);
         });
