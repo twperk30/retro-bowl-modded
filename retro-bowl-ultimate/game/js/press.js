@@ -119,6 +119,18 @@ function attach(dialog,g){
   button.style.cssText='background:#1b4165;color:#91f6de;font-size:.88em';
   button.textContent=(h?.revenge?'REVENGE WIN  /  ':'')+'PRESS ROOM';
   button.onclick=()=>open(g,h);dialog.append(button);
+  w.RBBroadcast40?.attach(dialog,g);
+  // Keep every postgame action in reach before expanding the box score.
+  if(dialog.querySelectorAll){
+    const actions=doc.createElement('footer');
+    actions.style.cssText='display:flex;gap:8px;align-items:stretch';
+    const buttons=dialog.querySelectorAll(':scope > button');
+    dialog.insertBefore(actions,buttons[0]);
+    for(const b of buttons){
+      b.style.flex='1';b.style.minWidth='0';b.style.fontSize='clamp(11px,3.1vh,16px)';
+      b.style.width='auto';b.style.padding='6px 3px';actions.append(b);
+    }
+  }
 }
 // A brief, non-interactive sideline cutaway on a live touchdown or takeaway.
 function cheer(text,color,pose){

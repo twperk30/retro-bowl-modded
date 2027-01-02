@@ -20,7 +20,9 @@ const block=()=>hooks['blocking.resistance'](10,{cont:c,ball:b,player:line,run:f
 const drive=()=>hooks['control.qbStick'](null,{player:q,cont:c,ball:b});
 const down=y=>pad.onpointerdown({preventDefault(){},pointerId:7,clientX:50,clientY:y});
 const up=()=>pad.onpointerup({pointerId:7});
-frame(c,b);assert.equal(pad.style.right,'auto');right=true;frame(c,b);assert.equal(pad.style.left,'auto');
+frame(c,b);assert.equal(pad.style.right,'auto');w.RBC27PlayCall={expanded:()=>true};frame(c,b);assert.equal(pad.style.display,'none');
+w.RBC27PlayCall.expanded=()=>false;frame(c,b);assert.equal(pad.style.display,'grid');
+right=true;frame(c,b);assert.equal(pad.style.left,'auto');
 down(35);drive();assert(q.gmljforce>0&&q.gmljforce<.5);
 pad.onpointermove({pointerId:7,clientX:50,clientY:0});drive();assert.equal(q.gmljforce,1);
 pad.onpointercancel({pointerId:7});q.gmljforce=1;drive();assert.equal(q.gmljforce,0);

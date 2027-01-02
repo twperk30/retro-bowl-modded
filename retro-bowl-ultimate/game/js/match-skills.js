@@ -61,6 +61,15 @@
     // Restore a modest skilled receiver window without giving defenders a
     // larger interception radius, or making unreachable passes catchable.
     if(p?.gmloffense&&[2,3,4].includes(pos))reach+=1.6+(pos===4?.29:.19)*rating(p,'skill');
+    // Reward a receiver tracking a descending ball in stride. No boost to picks.
+    if(p?.gmloffense&&[2,3,4].includes(pos)&&ctx.ball?.gmlzvel<0&&p.gmlintheclear){
+      const b=ctx.ball,dx=b.x-p.x,dy=b.y-p.y,dist=Math.hypot(dx,dy);
+      const v=Math.hypot(p.hspeed,p.vspeed);
+      if(v>.25&&dist>0&&p.y>=135&&p.y<=465){
+        const alignment=(dx*p.hspeed+dy*p.vspeed)/(v*dist);
+        reach+=clamp(alignment,0,1)*rating(p,'skill')*.14;
+      }
+    }
     return name==='SURE HANDS'||name==='SECURE TARGET'||name==='BALL HAWK'?reach+1.4:reach;
   });
   R.modifiers('catch.canSaveBobble').add(ID,function(saved,ctx){
@@ -75,29 +84,40 @@
       return d&&!d.gmloffense&&!d.gmldead&&Math.hypot(Number(d.x)-Number(p.x),Number(d.y)-Number(p.y))<34;
     });
   });
+  // Only relative motion along the line of contact transfers into the hit.
+  function closing(a,t){
+    const dx=t.x-a.x,dy=t.y-a.y,d=Math.hypot(dx,dy);
+    if(!(d>.01))return 0;
+    return (((+a.hspeed||0)-(+t.hspeed||0))*dx+((+a.vspeed||0)-(+t.vspeed||0))*dy)/d;
+  }
+  function leverage(a,t){
+    const toward=closing(a,t),speed=Math.hypot(+a.hspeed||0,+a.vspeed||0)+Math.hypot(+t.hspeed||0,+t.vspeed||0);
+    if(speed<.3||Math.hypot(a.x-t.x,a.y-t.y)<.01)return 1;
+    // A glancing hit or a diving chase carries less force than a square hit.
+    const angle=clamp(toward/speed,0,1);
+    return clamp(.94+.06*angle+.02*clamp(toward,0,4),.94,1.08);
+  }
   R.modifiers('tackle.strength').add(ID,function(value,ctx){
     var c=ctx?.cont,a=ctx?.attacker,t=ctx?.target,b=ctx?.ball;
     if(!scrimmage(c)||!a||a.gmloffense||!t?.gmloffense||!b||b.gmlholder!=t.id||
-       Number(c.gmlpossession)===Number(c.gmlhuman_team)||!Number.isFinite(value))return value;
-    // Help AI teammates finish actual wrap-ups, based on the defender's raw
-    // skill. Do not boost interception reach or defender sprint speed.
-    return value*(1.04+.012*rating(a,'skill'));
+       !Number.isFinite(value)||a.gmldead||t.gmldead)return value;
+    const help=Number(c.gmlpossession)===Number(c.gmlhuman_team)?1:1.04+.012*rating(a,'skill');
+    return value*help*leverage(a,t);
   });
-  // Pressure comes from the actual distance to a live pass rusher, rather
-  // than from difficulty or whether the QB is controlled by the user.
   function pressure(qb,c){
     if(!qb||!scrimmage(c)||!qb.gmloffense||Number(qb.gmlposition)!==1)return 0;
-    var near=Infinity,count=0;
-    list(0x6d).forEach(function(d){
-      if(!d||d.gmloffense||d.gmldead||Number(d.gmlanim)===4)return;
-      var dist=Math.hypot(Number(qb.x)-Number(d.x),Number(qb.y)-Number(d.y));
-      if(dist<near)near=dist;
-      if(dist<=45)count++;
-    });
-    // 20 field pixels per yard. A clean pocket has no extra penalty.
-    var p=clamp((45-near)/30,0,1);
-    if(count>1)p=clamp(p+(count-1)*0.12,0,1);
-    return p*(ability(qb)==='POCKET COMPOSURE'?0.65:1);
+    let first=0,second=0;
+    for(const d of list(0x6d)){
+      if(!d||d.gmloffense||d.gmldead||Number(d.gmlanim)===4)continue;
+      const dist=Math.hypot(qb.x-d.x,qb.y-d.y);
+      if(!(dist<54))continue;
+      // Project three steps at most. A blocked defender still matters at contact.
+      const approach=clamp(closing(d,qb)*3,-6,9);
+      const engaged=d.gmltackling!=null&&+d.gmltackling>0&&d.gmltackling!=qb.id;
+      const risk=clamp((45-dist+approach)/30,0,1)*(engaged&&dist>19?.38:1);
+      if(risk>first){second=first;first=risk;}else second=Math.max(second,risk);
+    }
+    return clamp(first+.18*second,0,1)*(ability(qb)==='POCKET COMPOSURE'?.65:1);
   }
   function wetWind(c){
     var w=root.RBC27Weather;
@@ -116,7 +136,7 @@
     if(!scrimmage(c))return value;
     var holder=first(b.gmlholder);
     if(holder&&holder.gmloffense&&Number(holder.gmlposition)===1){
-      releases.set(b,{pressure:pressure(holder,c),wind:wetWind(c),cont:c});
+      releases.set(b,{pressure:pressure(holder,c),wind:wetWind(c),cont:c,skill:rating(holder,'skill')||5});
     }
     return value;
   });
@@ -131,7 +151,8 @@
     if(stress>0){
       scale(b,'gmlvelocity',1-0.07*stress);
       scale(b,'gmlzvel',1-0.04*stress);
-      if(Number.isFinite(dir)&&Math.random()<0.25*stress)dir+=(Math.random()<0.5?-1:1)*(1+2*stress);
+      // Smooth error as the pocket collapses. Avoid sudden full-strength misses.
+      if(Number.isFinite(dir))dir+=(Math.random()-Math.random())*stress*(2.9-.13*release.skill);
     }
     if(Number.isFinite(dir)){
       // Crosswind is consistent throughout the game, not a random jitter.
@@ -145,5 +166,5 @@
     var c=R.controller();
     return dir+2.0*wetWind(c)*Math.cos(dir*Math.PI/180);
   });
-  root.RBC27MatchSkills={ability:ability,pressure:pressure,wind:wetWind};
+  root.RBC27MatchSkills={ability:ability,pressure:pressure,wind:wetWind,leverage};
 })(typeof window!=='undefined'?window:null);

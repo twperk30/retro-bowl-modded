@@ -54,3 +54,22 @@ for(const [network,q,score,online,expected] of [
   assert.equal(g.s.log.at(-1)==='localTD',expected);
 }
 console.log('Network calls, ordinary touchdowns, ties and online fallback passed');
+{
+ const g=game({down:2});
+ const calls=[];
+ for(let i=0;i<20;i++){
+   g.b.gmlstate=0;g.poll();g.s.cur=g.s.next=null;
+   g.b.gmlstate=7;g.poll();calls.push(g.s.log.at(-1));
+   const count=g.s.log.length;
+   g.m.gmlstate=3;g.b.gmlstate=6;g.poll();assert.equal(g.s.log.length,count);g.m.gmlstate=2;
+ }
+ for(let n=0;n<20;n+=4)assert.equal(new Set(calls.slice(n,n+4)).size,4);
+ assert(calls.every((x,i)=>x!==calls[i-1]));
+}
+{
+ const g=game({down:2});
+ g.s.cur=g.s.next=null;g.w.RBBooth={mode:'Key plays'};
+ const count=g.s.log.length;
+ g.s.say('handsoff',1);assert.equal(g.s.log.length,count);
+ g.s.say('tie',3);assert.equal(g.s.log.at(-1),'tie');
+}

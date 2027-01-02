@@ -51,6 +51,7 @@
 
   // Newest first. Each release owns a short page in the in-game log.
   const updates=[
+    ['4.0','GAME DAY','Smarter booth rotation and drive analysis, pressure from closing rushers, sharper cuts, catches in stride and angle-based tackles. Open Game Stats on the final score for live snaps.'],
     ['3.9','DRAFT NIGHT','Watch your college signing after your final decision. NFL Draft Night reveals your actual pick or free agency. Skip either scene or replay the draft from the result screen.'],
     ['3.8','CAREER','Open Career on This Week for reactions, rivalries, milestones and NFL deals. Extend in your final contract year. Retire with 75 legacy points to enter the Hall.'],
     ['3.7.1','RECORDS AND AUDIO','NFL single-game replays check historical marks for all 32 teams. NFL Honors and the Heisman now have drumrolls and applause. Tap SOUND ON if needed.'],
@@ -85,6 +86,9 @@
     ['36','LEGENDS','In College Coach, open the league screen, choose NFL, then LEGENDS. Historical players join future classes only.']
   ];
   const mechanics=[
+    ['AUDIO','COMMENTARY','In Voices, pick Broadcast for live analysis, Recorded only for play-by-play, or Key plays for a quieter game. Analysis uses an English device voice when available.'],
+    ['QB','POCKET PRESSURE','Move the stick a little to walk or push farther to run. The ring turns gold, then red as pressure builds. A free rusher closing fast is more dangerous than a blocked defender.'],
+    ['FINAL','GAME STATS','After a college or NFL game, check Game Stats for third downs, sacks, long gains and the last 12 key plays. The box score counts live snaps only. Simulated drives are excluded.'],
     ['OFFENSE','CALL & HOT ROUTE','Before the snap on downs 1–3, choose a play or change one receiver’s route. The fourth-down decision stays clear.'],
     ['CLOCK','VICTORY FORMATION','Inside two minutes of halftime or the final whistle, CALL offers KNEEL outside your own seven. A spike costs a down and stops the clock.'],
     ['NFL','PLAYER DEVELOPMENT','Skill, power, speed and stamina carry different weights by position. Running backs decline earlier than quarterbacks and kickers.'],
@@ -92,7 +96,7 @@
   ];
   // The installed version ships with this script. Only a button press fetches
   // the published manifest. A development build precedes its stable release.
-  const running='3.9.0';
+  const running='4.0.0-dev1';
   function versionParts(value){
     const m=typeof value==='string'&&/^(\d+)\.(\d+)\.(\d+)(?:-dev(\d+))?$/.exec(value);
     if(!m)throw Error('Invalid build');
@@ -155,12 +159,12 @@
   function guide(view){
     const [,kind,index]=view.split('-'), data=kind==='log'?updates:mechanics;
     const i=Number(index),[tag,title,body]=data[i];
-    const link=(label,x,y,w,to)=>btn(label,[x,y,w,30],{'data-app':to});
+    const link=(label,x,y,w,to)=>btn(label,[x,y,w,30],{'data-app':to,...((to==='guide-'+kind+'-0')?{'data-current':'true'}:{})});
     return link('UPDATES',12,12,94,'guide-log-0')+link('GAME MECHANICS',112,12,150,'guide-play-0')+link('VOICES',268,12,98,'voices')+
       link('CLOSE',378,12,88,'close')+
       '<div class="rbc-ui-frame" style="'+UI.at(14,54,452,155)+'"></div>'+
       text(69,(kind==='log'?(i+1)+'/'+data.length+'   PATCH ':'')+tag+'  /  '+title,'rbm-gold',26,428)+
-      '<div style="position:absolute;'+UI.at(40,100,400,101)+';font-size:'+UI.gp(10)+';line-height:1.6;text-align:center;overflow:auto">'+body+'</div>'+
+      '<div data-copy style="position:absolute;'+UI.at(40,94,400,107)+';font-size:'+UI.gp(10)+';line-height:1.6;text-align:center;overflow:auto">'+body+'</div>'+
       (i?link('PREV',14,222,90,'guide-'+kind+'-'+(i-1)):'')+
       (kind==='log'?link('BUILD '+running,139,222,202,'build'):text(231,(i+1)+' / '+data.length,'rbm-gold',170,140))+
       (i+1<data.length?link('NEXT',376,222,90,'guide-'+kind+'-'+(i+1)):'');
@@ -235,6 +239,23 @@
       "#rbm a.rbc-ui-btn{text-decoration:none;color:inherit}" +
       "#rbm p.rbm-t{font-size:" + UI.gp(6) + ";line-height:1.6;color:inherit}#rbm p.rbm-gold{color:" + gold + ";font-size:" + UI.gp(7) + "}" +
       "#rbm .rbm-big{gap:" + UI.gp(9) + ";font-size:" + UI.gp(13) + "}#rbm .rbm-small{white-space:nowrap;font-size:" + UI.gp(7.5) + "}";
+    css.textContent+=`
+      #rbc-home:not(.rbh-show-slots){background:#071525}
+      #rbc-home:not(.rbh-show-slots) #rbm{--rbc-ui-fill:#132c47;--rbc-ui-line:#597790;
+        background:repeating-linear-gradient(118deg,transparent 0 9%,#15314a44 9% 11%),#071525}
+      #rbm h1{letter-spacing:.04em;text-shadow:0 .14em #234567}
+      #rbm .rbm-big{--rbc-ui-line:#6de3dc;--rbc-ui-fill:#0e414a}
+      #rbm [data-row="2"]{--rbc-ui-line:#ffcd64;--rbc-ui-fill:#47301c}
+      #rbm .rbm-big b{color:var(--rbc-ui-line)}
+      #rbm .rbm-big small{max-width:91%;line-height:1.6;font-size:.54em;color:#f1f6ff}
+      #rbm .rbm-big:before{content:"";width:28%;aspect-ratio:2;background:center / contain no-repeat var(--diagram)}
+      #rbm [data-row="1"]{--diagram:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 22'%3E%3Cpath fill='none' stroke='%236de3dc' stroke-width='2' d='M6 16V6h9m-3-3 3 3-3 3M21 16V2m-3 3 3-3 3 3M35 16v-5l7-7m-4 0h4v4'/%3E%3Cpath fill='white' d='M3 15h6v6H3zm15 0h6v6h-6zm14 0h6v6h-6z'/%3E%3C/svg%3E")}
+      #rbm [data-row="2"]{--diagram:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 22'%3E%3Cpath fill='%23ffcd64' d='M22 0l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1zM1 8h8v2H1zm34 0h8v2h-8zM4 13h7v2H4zm29 0h7v2h-7z'/%3E%3C/svg%3E")}
+      #rbm .rbc-ui-btn:focus-visible,#rbm .rbc-ui-btn:active{--rbc-ui-line:white;--rbc-ui-fill:#20506b}
+      #rbm-app .rbc-ui-frame{background-color:#0f2438}
+      #rbm-app [data-current]{--rbc-ui-fill:#0c434b;--rbc-ui-line:#6de3dc;color:#8ffff4}
+      #rbm-app [data-copy]{color:#eef6ff;text-wrap:pretty;overscroll-behavior:contain}
+    `;
     document.head.appendChild(css);
     const btns = menu.querySelectorAll("[data-row]");
     let shown;

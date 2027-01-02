@@ -4,6 +4,12 @@
 const networks={nflespn:'NFL ESPN',nflnbc:'NFL NBC',nflfox:'NFL FOX',cbs:'CBS',nfltnf:'NFL TNF',nflnetflix:'NFL Netflix',espn:'ESPN',abc:'ABC',fox:'FOX',nbc:'NBC',cfp:'CFP'};
 const key='rbu-local-calls-v1';
 let bank={},revision=0;
+const modes=['Broadcast','Recorded only','Key plays'];
+let mode='Broadcast';
+try{
+  const saved=w.localStorage.getItem('rbu.boothMode');
+  if(modes.includes(saved))mode=saved;
+}catch(_){}
 function validate(pack){
   if(pack?.format!=='rbu-calls-v1'||!pack.clips||!Object.keys(pack.clips).length)throw Error('Select a Gameday calls pack.');
   const next={};
@@ -36,6 +42,23 @@ function open(){
   const [close,listen,remove,preview,store]=dialog.querySelectorAll('button');
   const [pack,file,offset,length]=dialog.querySelectorAll('input');
   const select=dialog.querySelector('select'),status=dialog.querySelector('p');
+  const field=d.createElement('label'),choice=d.createElement('select'),hint=d.createElement('p');
+  choice.setAttribute('aria-label','Commentary style');
+  modes.forEach(name=>choice.add(new w.Option(name,name)));
+  choice.value=mode;
+  field.style.cssText='display:flex;align-items:center;justify-content:space-between;clear:both;padding-top:8px;border-top:1px solid #38526f';
+  field.append('Commentary ',choice);
+  status.before(field,hint);
+  function explain(){
+    hint.style.cssText='color:#a7e6ef;margin:5px 0 12px;font-size:14px';
+    hint.textContent=mode==='Key plays'?'Scores, takeaways and major calls. Less chatter between plays.':
+      mode==='Recorded only'?'Play-by-play without spoken stat updates.':'Recorded calls plus live analysis when an English device voice is available.';
+  }
+  explain();
+  choice.onchange=()=>{
+    mode=choice.value;explain();
+    try{w.localStorage.setItem('rbu.boothMode',mode);}catch(_){hint.textContent+=' Saved for this session only.';}
+  };
   Object.entries(networks).forEach(([id,name])=>select.add(new w.Option(name,id)));
   let audio,source;
   function stop(){if(source){source.stop();source=null;}}
@@ -104,5 +127,5 @@ function open(){
   dialog.onclose=()=>{stop();audio?.close();dialog.remove();};
   report();d.body.append(dialog);dialog.showModal();
 }
-w.RBBooth={open,get revision(){return revision;},has:id=>!!bank[id],read:id=>bytes(bank[id])};
+w.RBBooth={open,get mode(){return mode;},get revision(){return revision;},has:id=>!!bank[id],read:id=>bytes(bank[id])};
 })(window);

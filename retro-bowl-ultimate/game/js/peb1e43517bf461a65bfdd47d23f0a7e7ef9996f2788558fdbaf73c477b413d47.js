@@ -146,7 +146,7 @@
     try{
       if(!engine.hotRoute(target.p,route,c))return false;
       state.hotUsed=true;
-      state.hotLabel=target.label+' '+ROUTES.find(function(r){return r[0]===route;})[1];
+      state.hotLabel=target.label.replace('WR ','')+' '+ROUTES.find(function(r){return r[0]===route;})[1];
       menu='closed';selected=null;return true;
     }catch(e){console.warn('[Play control] route failed',e);return false;}
   }
@@ -172,7 +172,7 @@
     var guiW=Number(root.display_get_gui_width());
     if(!(guiW>0)||!gml('instance_create_layer')||!gml('layer_create'))return;
     var layer=root.layer_create(-950,'RBC27PlayCall'),h=26,gap=4;
-    var x0=lib.cornerX(),y=lib.cornerY(h),w=Math.min(92,Math.floor((guiW-x0-12-gap)/2));
+    var x0=lib.cornerX(),y=lib.cornerY(h),w=Math.min(103,Math.floor((guiW-x0-12-gap)/2));
     if(w<50){try{root.layer_destroy(layer);}catch(_){}return;}
     native={layer:layer,key:key,rects:[],buttons:[]};
     function add(x,by,width,height,label,action,kind){
@@ -218,7 +218,7 @@
     if((menu==='calls'&&state.locked)||((menu==='targets'||menu==='routes')&&!canHot(c))){
       menu='closed';selected=null;
     }
-    var plan=c.rbOffensePlan,key=[menu,selected,clockChoices(c).length,root.display_get_gui_width(),plan&&plan.serial,targets(c).map(function(t){return t.slot;}).join(',')].join('|');
+    var plan=c.rbOffensePlan,key=[menu,selected,menu==='calls'?clockChoices(c).length:0,root.display_get_gui_width(),root.display_get_gui_height?.(),plan&&plan.serial,menu==='targets'?targets(c).map(function(t){return t.slot;}).join(','):''].join('|');
     // Room changes can destroy the buttons but retain the named layer.
     if(native&&((menu==='closed'&&native.buttons.length!==2)||!native.buttons.length||native.buttons.some(e=>!e.b||e.b.visible===false||
       (e.b.id!=null&&typeof root.instance_exists==='function'&&!root.instance_exists(e.b.id)))))destroy();
@@ -226,10 +226,10 @@
     if(!native){build(c,key);if(!native)return;}
     native.buttons.forEach(function(e){
       if(e.kind==='call'){
-        e.b.gmltext=state.locked?LABELS[state.call]+'\r\nLOCKED':'CALL\r\n1 / SNAP';
+        e.b.gmltext=state.locked?LABELS[state.call]:'CALL';
         e.b.gmlcolour=state.locked?GRAY:colour();
       }else if(e.kind==='hot'){
-        e.b.gmltext=state.hotUsed?state.hotLabel:'HOT\r\nROUTE';
+        e.b.gmltext=state.hotUsed?state.hotLabel:'HOT ROUTE';
         e.b.gmlcolour=state.hotUsed?GOLD:canHot(c)?colour():GRAY;
       }else e.b.gmlcolour=colour();
     });
@@ -253,6 +253,7 @@
     locked:function(){return state.locked;},pick:function(call){return pick(controller(),call);},
     canCall:function(){return canCall(controller());},targets:function(){return targets(controller()).map(function(t){return {label:t.label,slot:t.slot};});},
     hotRoute:function(slot,route){return hot(controller(),slot,route);},
+    expanded:function(){return !!native&&menu!=='closed';},
     pointerOnButtons:pointerOnButtons
   };
 })(typeof window!=='undefined'?window:null);

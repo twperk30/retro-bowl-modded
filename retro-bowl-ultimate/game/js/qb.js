@@ -22,7 +22,7 @@ function add(name,fn){R.modifiers(name).add('qb35',fn);}
 const enabled=()=>w.RBC27Settings?.get('qbMechanics')!==false;
 const local=(p,c)=>R.modifiers('control.localPlayer').apply(true,{player:p,cont:c});
 const stick={id:null,x:0,y:0,force:0};
-let pad,knob,owner;
+let pad,knob,owner,paint;
 function center(){
   stick.id=null;stick.force=stick.x=stick.y=0;
   if(knob)knob.style.transform='';
@@ -32,7 +32,9 @@ function track(e){
   const dx=e.clientX-stick.cx,dy=e.clientY-stick.cy;
   const distance=Math.hypot(dx,dy),r=clamp(distance/stick.radius,0,1);
   stick.x=dx/(distance||1);stick.y=dy/(distance||1);
-  stick.force=clamp((r-.13)/.87,0,1);
+  // Leave space for thumb jitter and give walking more of the stick travel.
+  const input=clamp((r-.13)/.87,0,1);
+  stick.force=input*(.68+.32*input);
   knob.style.transform='translate('+stick.x*r*stick.radius+'px,'+stick.y*r*stick.radius+'px)';
 }
 // Keep this pointer off the canvas. The engine can then use its first
@@ -40,9 +42,9 @@ function track(e){
 function createPad(){
   pad=w.document.createElement('div');
   pad.id='qb-stick';
-  pad.style.cssText='position:fixed;z-index:10;top:54%;transform:translateY(-50%);width:clamp(88px,26vmin,144px);aspect-ratio:1;box-sizing:border-box;background:#08193266;border:3px solid #ffffffa6;border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:grid;place-items:center';
+  pad.style.cssText='position:fixed;z-index:10;top:54%;transform:translateY(-50%);width:clamp(88px,26vmin,144px);aspect-ratio:1;box-sizing:border-box;background:radial-gradient(circle,#0c254488 25%,#08193244 26%,#08193266 65%,#081932aa 66%);border:3px solid #ffffffa6;border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:grid;place-items:center';
   knob=w.document.createElement('div');
-  knob.style.cssText='pointer-events:none;width:36%;aspect-ratio:1;border:3px solid white;border-radius:50%;background:#342556cf;box-shadow:0 3px #08193277';
+  knob.style.cssText='pointer-events:none;width:36%;aspect-ratio:1;border:3px solid white;border-radius:50%;background:#103455de;box-shadow:0 3px #08193277';
   pad.append(knob);
   pad.onpointerdown=e=>{
     e.preventDefault();
@@ -59,7 +61,7 @@ function createPad(){
   w.document.body.append(pad);
 }
 function available(c,b){
-  if(!active(c)||!enabled()||!b||b.gmlis_dead||+c.gmlstate!==2||w.global?.gmlgamepad||
+  if(!active(c)||!enabled()||!b||w.RBC27PlayCall?.expanded?.()||b.gmlis_dead||+c.gmlstate!==2||w.global?.gmlgamepad||
      w.instance_exists(w.YYASSET_REF(0x4f)))return false;
   const state=+b.gmlstate;
   if(state!==5&&(c.gmlrunning_play||c.rbOffensePlan?.call==='run'||![0,1,2,18].includes(state)))return false;
@@ -74,9 +76,12 @@ w.RBC27DefenseControls.onFrame?.((c,b)=>{
   if(!pad)createPad();
   if(owner!==c){center();owner=c;pad.style.display='grid';}
   const stress=+b.gmlstate===2 ? w.RBC27MatchSkills?.pressure(holder(b),c)||0 : 0;
+  const right=w.RBC27Settings.get('qbRight');
+  const key=(right?3:0)+(stress>.62?2:stress>.15?1:0);
+  if(key===paint)return;
+  paint=key;
   pad.style.borderColor=stress>.62?'#ff535c':stress>.15?'#ffcb53':'#ffffffa6';
   pad.style.boxShadow=stress>.15?'0 0 0 4px #10182a88, inset 0 0 14px #ff9b3377':'none';
-  const right=w.RBC27Settings.get('qbRight');
   pad.style.left=right?'auto':'max(5vw,env(safe-area-inset-left))';
   pad.style.right=right?'max(5vw,env(safe-area-inset-right))':'auto';
 });
@@ -99,7 +104,8 @@ function drive(q,c,b){
   const dy=q.y<=135&&stick.y<0||q.y>=465&&stick.y>0?0:stick.y;
   steer(q,q.x+dx,q.y+dy,stick.force*Math.hypot(dx,dy));
   // Bleed off sprint momentum when easing back to a walk.
-  const brake=stick.force===0 ? .64 :.9+.1*stick.force;
+  const turn=dx*q.hspeed+dy*q.vspeed<0;
+  const brake=stick.force===0?.64:turn?.78:.9+.1*stick.force;
   q.hspeed*=brake;q.vspeed*=brake;
 }
 add('control.qbStick',(v,{player,cont,ball})=>{
@@ -234,7 +240,9 @@ add('pass.released',(v,{ball:b})=>{
   if(!active(c)||+b.gmlstate!==3)return v;
   s.pending=a;
   if(a.moving&&Number.isFinite(b.gmldirec)){
-    b.gmldirec+=(Math.random()-.5)*(4.6-.35*a.skill)*clamp(a.pace/1.6,.25,1)*(a.across?1.15:1);
+    const movement=clamp(a.pace/1.6,.15,1);
+    const platform=a.across?1.12:a.pressure?.9:.65;
+    b.gmldirec+=(Math.random()-.5)*(4.6-.35*a.skill)*movement*platform;
   }
   return v;
 });
