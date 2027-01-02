@@ -353,9 +353,14 @@
       var byId=new Set(blockers.map(function(b){return b.id;}));
       var reads=ds.map(function(d){return {x:d.x-p.x,y:d.y-p.y,vx:Number(d.hspeed)||0,vy:Number(d.vspeed)||0,risk:1+(attr(d,'speed')-speed)*.045+(attr(d,'strength')-power)*.035,blocked:byId.has(d.gmltackling)};});
       var blocks=blockers.map(function(b){return {x:b.x-p.x,y:b.y-p.y,engaged:ds.some(function(d){return d.gmltackling===b.id;})};});
+      var settling=teammate&&root.RBContact41?.settling(c,p,b);
       var best=-Infinity,angle=0;
       [0,-15,15,-30,30,-48,48,-65,65].forEach(function(a){
         var score=visionLane(a,p.rbVisionAngle,dir,p.y,reads,blocks,level,hurry,protect,need);
+        if(settling){
+          var radians=a*Math.PI/180,x=dir*8*Math.cos(radians),y=8*Math.sin(radians);
+          for(var d of reads)if(!d.blocked)score-=Math.max(0,16-Math.hypot(d.x+d.vx*2-x,d.y+d.vy*2-y))*2;
+        }
         if(score>best){best=score;angle=a;}
       });
       // Read approaching defenders and choose a bounded evasive move.
@@ -399,7 +404,7 @@
           try{root.gml_Script_s_fieldtxt(p,p,move);}catch(_){}
         }
       }
-      p.rbVisionAngle=angle;p.rbVisionNext=t+Math.max(105,290-speed*9-level*85);
+      p.rbVisionAngle=angle;p.rbVisionNext=t+(settling?65:Math.max(105,290-speed*9-level*85));
     }
     var a=(t<p.rbJukeUntil?p.rbJukeAngle:p.rbVisionAngle)*Math.PI/180;
     // Apply every frame, including during a juke, without changing the move roll.

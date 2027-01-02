@@ -3,12 +3,18 @@
 'use strict';
 const R=w.RBC27,lib=w.RBC27DefenseControls?.lib,games=new WeakMap();
 let final=null;
-const side=()=>({plays:0,pass:0,comp:0,sacks:0,third:0,made:0,chunk:0,best:0,streak:0,picks:0,fourth:0,converted:0,history:[]});
+const side=()=>({flags:0,penaltyYards:0,plays:0,pass:0,comp:0,sacks:0,third:0,made:0,chunk:0,best:0,streak:0,picks:0,fourth:0,converted:0,history:[]});
 function book(c){
   if(!games.has(c))games.set(c,{teams:[side(),side()],seq:0,highlights:[],snap:null,story:null,topics:[],last:-3});
   return games.get(c);
 }
 const eligible=c=>c&&!R.online()&&!R.bothHuman?.()&&!R.master()?.gmlgamepractice;
+function penalty(c,against,q,kind,yards){
+  const s=book(c),a=s.teams[against];
+  a.flags++;a.penaltyYards+=yards;s.story=null;
+  s.highlights.push({o:against,q,label:kind+' / '+Math.round(yards)+' YD'});
+  if(s.highlights.length>12)s.highlights.shift();
+}
 function snap(c,b){
   if(!eligible(c)||+c.gmlstate!==2||!b)return;
   const s=book(c),st=+b.gmlstate;
@@ -34,6 +40,7 @@ function resolve(c,b,state,holder){
   if(!p||!b||p.done||!eligible(c)||+c.gmlstate===3)return;
   if(![4,6,7,8,9,10,11,12,13].includes(state)||Math.abs(p.dir)!==1)return;
   p.done=true;
+  if(w.RBContact41?.waived(c,b,state))return;
   const td=state===6&&!p.int,intercept=p.int||state===9,sack=state===11;
   const caught=p.pass&&!intercept&&(p.caught||!!holder?.gmloffense&&state!==7);
   const spot=Number.isFinite(b.gmlxdead)?b.gmlxdead:+b.x;
@@ -98,7 +105,7 @@ function next(c){
 function finish(c){
   final=null;
   const s=games.get(c);
-  if(!eligible(c)||!s?.seq||!c.gmlteam_score)return;
+  if(!eligible(c)||(!s?.seq&&!s?.teams.some(a=>a.flags))||!c.gmlteam_score)return;
   final={at:Date.now(),score:[+c.gmlteam_score[0],+c.gmlteam_score[1]],teams:s.teams,highlights:s.highlights};
   games.delete(c);
 }
@@ -114,9 +121,11 @@ function attach(dialog,g){
   };
   panel.hidden=true;btn.setAttribute('aria-expanded','false');
   const table=doc.createElement('table');table.style.cssText='width:100%;font-size:.81em;table-layout:fixed;color:white;line-height:1.65';
-  for(const [label,metric] of [['LIVE SNAPS',(a,i)=>g.names[i]],['Plays',a=>a.plays],['Comp / Att',a=>a.comp+'/'+a.pass],
+  for(const [label,metric] of [['LIVE SNAPS',(a,i)=>g.names[i]],['Plays',a=>a.plays],['Flags / Yds',a=>a.flags+' / '+Math.round(a.penaltyYards)],['Comp / Att',a=>a.comp+'/'+a.pass],
     ['3rd down',a=>a.made+'/'+a.third],['4th down',a=>a.converted+'/'+a.fourth],['INT thrown',a=>a.picks],['Sacks taken',a=>a.sacks],['20+ yards',a=>a.chunk],['Long gain',a=>a.best+' YD']]){
-    const tr=table.insertRow();for(const str of [metric(f.teams[0],0),label,metric(f.teams[1],1)]){
+    const display=i=>label==='LIVE SNAPS'||label==='Flags / Yds'||f.teams[i].plays?
+      metric(f.teams[i],i):label==='Plays'?'NO SNAPS':'—';
+    const tr=table.insertRow();for(const str of [display(0),label,display(1)]){
       const cell=tr.insertCell();cell.textContent=str;cell.style.cssText='overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px solid #395270';
     }
     tr.cells[1].style.color='#ffda77';
@@ -152,5 +161,5 @@ if(R&&lib){
   R.modifiers('play.resolved').add('broadcast40',(v,x)=>{if(x)resolve(x.cont,x.ball,+x.state,x.holder);return v;});
   R.matchEnd.listen('broadcast40',{before(x){finish(x.inst?.gmlteam_score?x.inst:R.controller());}});
 }
-w.RBBroadcast40={next,attach,book,snap,resolve,finish,adjustBlitz};
+w.RBBroadcast40={penalty,next,attach,book,snap,resolve,finish,adjustBlitz};
 })(window);

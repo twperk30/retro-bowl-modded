@@ -51,6 +51,7 @@
 
   // Newest first. Each release owns a short page in the in-game log.
   const updates=[
+    ['4.1','CONTACT','Flags on offense, defense and special teams. Receivers read traffic sooner and a second defender cannot pile on right after a catch. Game Stats tracks accepted penalties and yards.'],
     ['4.0.1','FIELD RATINGS','My Player shows college ratings from 1 to 10 and NFL attributes from 1 to 99. NFL movement, contact, stamina and passing use the pro scale. Touchdowns now have one centered celebration.'],
     ['4.0','GAME DAY','Choose a booth style in Voices. Watch for smarter coverage after big completions, pressure from closing rushers and sharper cuts. Open Game Stats after the game for key plays.'],
     ['3.9','DRAFT NIGHT','Watch your college signing after your final decision. NFL Draft Night reveals your actual pick or free agency. Skip either scene or replay the draft from the result screen.'],
@@ -87,6 +88,8 @@
     ['36','LEGENDS','In College Coach, open the league screen, choose NFL, then LEGENDS. Historical players join future classes only.']
   ];
   const mechanics=[
+    ['RULES','PENALTIES','Solo only. The game checks contact and field position. It simulates rare calls like false starts and facemasks. A long block alone is legal. Holding has an eight-snap limit per team.'],
+    ['FLAGS','PASS CONTACT','DPI on a catchable pass costs up to 15 yards in school games or the spot in the NFL. Completions stand. A push-off costs 15 or 10. A late hit on the QB can add 15 to the catch.'],
     ['AUDIO','COMMENTARY','In Voices, pick Broadcast for live analysis, Recorded only for play-by-play, or Key plays for a quieter game. Analysis uses an English device voice when available.'],
     ['QB','POCKET PRESSURE','Move the stick a little to walk or push farther to run. The ring turns gold, then red as pressure builds. A free rusher closing fast is more dangerous than a blocked defender.'],
     ['FINAL','GAME STATS','After a college or NFL game, check Game Stats for third downs, sacks, long gains and the last 12 key plays. The box score counts live snaps only. Simulated drives are excluded.'],
@@ -97,7 +100,7 @@
   ];
   // The installed version ships with this script. Only a button press fetches
   // the published manifest. A development build precedes its stable release.
-  const running='4.0.1';
+  const running='4.1.0-dev1';
   function versionParts(value){
     const m=typeof value==='string'&&/^(\d+)\.(\d+)\.(\d+)(?:-dev(\d+))?$/.exec(value);
     if(!m)throw Error('Invalid build');

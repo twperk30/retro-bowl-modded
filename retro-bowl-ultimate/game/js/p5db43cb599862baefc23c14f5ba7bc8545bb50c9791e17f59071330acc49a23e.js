@@ -998,6 +998,8 @@
     // fields the native sim-to-live handoff uses.
     var directUserSideline=sideline && tx.humanKick && !onlineHeadToHead() &&
       (tx.humanTeam===0||tx.humanTeam===1);
+    if(!sideline&&!touchback&&!touchdown&&holder?.gmloffense&&root.RBContact41)
+      target=root.RBContact41.punt(cont,tx,target);
     cancel(cont);
     // The punt ran with drivedir flipped to the receiver-facing kickoff
     // convention and nothing flipped it back: native only switches drive

@@ -273,6 +273,7 @@ function fresh(){ S.passed=false; S.caught=false; S.done=false; S.run=0; S.cut=f
 function result(st){
   var m=live(), b=ball(); if(!m||!b) return;
   var prev=S.state; S.state=st; if(st===prev) return;
+  if(root.RBContact41?.waived(m,b,st)){S.done=true;S.over=true;return;}
   if(st===4){ tackled(); return; }
   if(st===13){ S.done=true; S.fumbled=true; say(react(0.5,['lookout','whoa','ohno'],pick('fumble','loose')),3); return; }
   if(st===0||st===18){ fresh(); return; }

@@ -201,7 +201,8 @@ add('match.step',(v,c)=>{
   if(!b)return v;
   if(old?.pending&&+b.gmlstate!==3){
     const st=+b.gmlstate;
-    if(st===9)finish(c,b,'INT');
+    if(w.RBContact41?.waived(c,b))old.pending=null;
+    else if(st===9)finish(c,b,'INT');
     else if(st===7||st===8)finish(c,b,st===8&&holder(b)?.gmloffense?'COMP':'MISS');
     else if([4,5,6].includes(st))finish(c,b,'COMP');
     else old.pending=null;
