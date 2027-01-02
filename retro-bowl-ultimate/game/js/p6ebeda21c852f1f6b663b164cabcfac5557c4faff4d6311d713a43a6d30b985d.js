@@ -257,7 +257,10 @@
   H.page('draftNight',x=>{
     const q=x.pro;
     if(!q)return notYet('DRAFT NIGHT');
-    if(!x.j.draftDay){x.j.draftDay=draftLine(q);H.news(x,'DRAFT NIGHT',x.j.draftDay);}
+    const debut=!x.j.draftDay;
+    if(debut){x.j.draftDay=draftLine(q);H.news(x,'DRAFT NIGHT',x.j.draftDay);}
+    const watch=()=>root.RBDecisions?.draft(q,title(x),x.pos,team);
+    if(debut)watch();
     const {box:b,text:t,logo,portrait}=H.ui,pick=q.entry.pick,club=q.entry.draftClub;
     const recent=!x.preview&&L().state()?.rbDrafts?.slice(-1)[0]?.picks;
     const tracker=(recent||[]).filter(r=>!pick||r.n<=pick).slice(-3);
@@ -278,7 +281,7 @@
     }
     out+=btn('FAMILY','family',9,197,85,32)+btn('DRAFT REPORT','scouting',99,197,116,32)+
       btn('PRESS CONFERENCE','media',220,197,131,32)+btn('ROOKIE YEAR',()=>H.home('hub'),356,197,115,32,'j-primary');
-    return {title:'DRAFT NIGHT',extra:out};
+    return {title:'DRAFT NIGHT',extra:out,footer:btn('REPLAY DRAFT',watch,183,238,252,27)};
   });
   function sign(x,o,choice){
     try{

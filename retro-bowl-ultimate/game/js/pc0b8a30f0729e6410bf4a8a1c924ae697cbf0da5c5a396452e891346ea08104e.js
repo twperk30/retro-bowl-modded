@@ -204,7 +204,11 @@
     function reveal(){
       if(!transitioning)return;
       if(C.room()===2){root.requestAnimationFrame(reveal);return;}
+      // The college save has committed. The presentation never advances the room.
+      const senior=st,athlete=o?.h;
       transitioning=false;close();st=null;o=null;
+      try{if(senior&&athlete)root.RBDecisions?.sign(athlete,S.committed(senior),senior.rows);}
+      catch(e){C.warn('signing ceremony',e);}
     }
     root.requestAnimationFrame(reveal);
   }

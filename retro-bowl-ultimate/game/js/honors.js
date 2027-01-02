@@ -22,7 +22,7 @@ function college(a){
 function timeline(cards){
   let end=0;
   return cards.map(card=>{
-    const start=end,announce=start+(card.finalists.length>1?5:2.6);
+    const start=end,announce=start+(card.scene?4.6:card.finalists.length>1?5:2.6);
     end=announce+5.4;
     return {...card,start,announce,end};
   });
@@ -153,7 +153,7 @@ function play(cards){
   const doc=w.document;
   if(!cards.length||playing||!doc?.body||R?.online())return false;
   const show=timeline(cards),d=doc.createElement('dialog'),cv=doc.createElement('canvas');
-  d.id='rb-honors';d.setAttribute('aria-label',cards[0].induction?'Hall of Fame induction':cards[0].title==='Heisman Trophy'?'Heisman ceremony':'NFL Honors');
+  d.id='rb-honors';d.setAttribute('aria-label',cards[0].scene?cards[0].title:cards[0].induction?'Hall of Fame induction':cards[0].title==='Heisman Trophy'?'Heisman ceremony':'NFL Honors');
   d.style.cssText='position:fixed;inset:0;background:#080e20;width:100%;height:100%;max-width:none;max-height:none;padding:0;margin:0;border:0;overflow:hidden;color:white';
   cv.style.cssText='width:100%;height:100%;object-fit:contain;image-rendering:pixelated';
   const g=cv.getContext('2d');if(!g)return false;
@@ -227,11 +227,12 @@ function play(cards){
       const announced=time>=card.announce,key=card.title+announced;
       if(prev!==key){
         prev=key;
-        say(announced?name(card.winner)+'. '+team(card.winner):card.title+'.');
+        say(announced?(card.reveal||name(card.winner)+'. '+team(card.winner)):(card.intro||card.title+'.'));
       }
       const width=Math.max(480,Math.min(760,Math.round(270*d.clientWidth/Math.max(d.clientHeight,1))));
       if(cv.width!==width){cv.width=width;cv.height=270;}
-      frame(g,show,time,width,270,still);
+      if(card.scene)card.scene(g,card,time,width,still);
+      else frame(g,show,time,width,270,still);
       id=w.requestAnimationFrame(tick);
     }catch(_){close();}
   }
